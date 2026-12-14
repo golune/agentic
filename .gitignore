@@ -1,0 +1,30 @@
+# Binaries
+agentic
+*.exe
+
+# Go
+*.exe
+~*.exe
+*.exe~
+vendor/
+*.test
+*.prof
+
+# Editor/IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local config/data (not tracked)
+agentic.json
+*.db
+.sessions/
+
+# Reference repositories (kept separate from production code)
+references/
