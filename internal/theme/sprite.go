@@ -10,7 +10,7 @@ type Character struct {
 }
 
 func (c *Character) Pixels(seconds float64, intro bool) [48][64]byte {
-	return c.frame(seconds, intro).pix
+	return c.PixelsAtSize(seconds, intro, 64, 48)
 }
 
 func Ease(v float64) float64 { v = max(0, min(1, v)); return v * v * (3 - 2*v) }
@@ -20,6 +20,7 @@ func Ease(v float64) float64 { v = max(0, min(1, v)); return v * v * (3 - 2*v) }
 type sprite struct {
 	pix    [48][64]byte
 	dx, dy int
+	mouth  expression
 }
 
 func (s *sprite) put(x, y int, c byte) {
@@ -75,4 +76,46 @@ func (s *sprite) poly(c byte, points ...int) {
 			}
 		}
 	}
+}
+
+// Keep the corners of a small smile visible during bobbing. Sampling
+// individual rows of a two-pixel curve can leave just two isolated dots.
+type expression struct {
+	x, y         int
+	open         bool
+	line, tongue byte
+}
+
+func (s *sprite) smile(x, y int, open bool, line, tongue byte) {
+	s.mouth = expression{x + s.dx, y + s.dy, open, line, tongue}
+}
+
+// PixelsAtSize samples the art at the terminal's half-block resolution.
+// Fine facial features are inked at the destination resolution.
+func (c *Character) PixelsAtSize(seconds float64, intro bool, w, h int) [48][64]byte {
+	return c.frame(seconds, intro).raster(w, h)
+}
+
+func (s sprite) raster(w, h int) [48][64]byte {
+	w, h = min(w, 64), min(h, 48)
+	var dst sprite
+	for j := range h {
+		for i := range w {
+			dst.pix[j][i] = s.pix[(2*j+1)*24/h][(2*i+1)*32/w]
+		}
+	}
+	m := s.mouth
+	if m.line != 0 {
+		x, y := (m.x*w+32)/64, m.y*h/48
+		half := max(1, (3*w+32)/64)
+		if m.open {
+			dst.line(x-half, y, x+half, y, 0, m.line)
+			dst.line(x-half+1, y+1, x+half-1, y+1, 0, m.tongue)
+		} else {
+			dst.put(x-half, y, m.line)
+			dst.put(x+half, y, m.line)
+			dst.line(x-half+1, y+1, x+half-1, y+1, 0, m.line)
+		}
+	}
+	return dst.pix
 }

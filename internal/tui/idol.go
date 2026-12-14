@@ -26,12 +26,11 @@ func (m *Model) drawArt(scr uv.Screen, r image.Rectangle, t float64, intro bool)
 		}
 		return
 	}
-	pixels := m.character.Pixels(t, intro)
+	pixels := m.character.PixelsAtSize(t, intro, w, 2*h)
 	inks := m.character.Inks
 	for y := range h {
 		for x := range w {
-			i := (2*x + 1) * 32 / w
-			a, b := pixels[(4*y+1)*12/h][i], pixels[(4*y+3)*12/h][i]
+			a, b := pixels[2*y][x], pixels[2*y+1][x]
 			if a == 0 && b == 0 {
 				continue
 			}

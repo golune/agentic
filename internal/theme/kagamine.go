@@ -9,7 +9,7 @@ import (
 // mouth and white. Deep navy and turquoise give the eyes contrast.
 var kagamineInks = []color.Color{
 	nil, rgb(0x391c20), rgb(0xae4823), rgb(0xff9328), rgb(0xffd325), rgb(0xfff684),
-	rgb(0xffe4c7), rgb(0xffab83), rgb(0xd74654), rgb(0xffffff), rgb(0x292536),
+	rgb(0xffe4c7), rgb(0xffab83), rgb(0x973f48), rgb(0xffffff), rgb(0x292536),
 	rgb(0x1d91bf), rgb(0x81faff), rgb(0xced3f0), rgb(0xff8893), rgb(0x562908),
 }
 
@@ -110,8 +110,7 @@ func sibling(t float64, rin bool) sprite {
 		s.oval(32+d*15, 24, 2, 5, 10)
 		s.line(32+d*16, 21, 32+d*16, 26, 1, 9)
 	}
-	s.oval(32, 31, 3, 2+int(cheer+.5), 8)
-	s.line(31, 32, 33, 32, 0, 14)
+	s.smile(32, 31, cheer > .7 && math.Sin(beat*2) > .1, 8, 14)
 	if rin {
 		s.poly(3, 17, 16, 27, 10, 45, 12, 49, 20, 43, 19, 45, 22, 27, 17, 29, 20, 20, 17, 17, 25)
 		s.poly(4, 17, 15, 27, 9, 44, 11, 47, 18, 41, 16, 43, 20, 25, 14, 27, 18, 20, 15, 17, 21)
@@ -183,13 +182,14 @@ func portal(actor sprite, t, distance float64) sprite {
 		}
 	}
 	if scale > .01 {
+		pixels := actor.raster(64, 48)
 		sn, cs := math.Sincos((1 - scale) * 1.6)
 		for y := range 48 {
 			for x := range 64 {
 				u, v := (float64(x)-31.5)/scale, (float64(y)-23.5)/scale
 				i, j := int(math.Round(31.5+cs*u-sn*v)), int(math.Round(23.5+sn*u+cs*v))
-				if i >= 0 && j >= 0 && i < 64 && j < 48 && actor.pix[j][i] != 0 {
-					s.put(x, y, actor.pix[j][i])
+				if i >= 0 && j >= 0 && i < 64 && j < 48 && pixels[j][i] != 0 {
+					s.put(x, y, pixels[j][i])
 				}
 			}
 		}

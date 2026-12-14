@@ -8,7 +8,7 @@ import (
 var gumiInks = []color.Color{
 	nil, rgb(0x192822), rgb(0x275431), rgb(0x58981e), rgb(0x8cd82f), rgb(0xd9ff56),
 	rgb(0xffe8df), rgb(0xff9eba), rgb(0xcb3649), rgb(0xfffdff), rgb(0xff942e),
-	rgb(0xe0def2), rgb(0xff4267), rgb(0x423548), rgb(0xffdf49),
+	rgb(0xe0def2), rgb(0xff4267), rgb(0x423548), rgb(0xffdf49), rgb(0x953d50),
 }
 
 // The reference has a 29-beat phrase at ten beats per second. The microphone
@@ -75,8 +75,7 @@ func gumiFrame(t float64, _ bool) sprite {
 		s.poly(2, 32+d*15, 15, 32+d*17, 21, 32+d*16, 39, 32+d*12, 34, 32+d*13, 20)
 		s.line(32+d*15, 19, 32+d*14, 35, 1, 4)
 	}
-	s.oval(32, 31, 3, 2+round(math.Sin(beat*5)), 8)
-	s.line(31, 32, 33, 32, 0, 7)
+	s.smile(32, 30, math.Sin(beat*3) > .25, 15, 7)
 	// Layered fringe and the long center point between the eyes.
 	s.poly(2, 14, 17, 22, 10, 43, 9, 50, 18, 46, 26, 39, 15, 35, 24, 33, 21, 31, 26, 28, 16, 18, 25, 19, 19, 16, 22)
 	s.poly(4, 14, 16, 23, 9, 42, 8, 49, 17, 46, 23, 39, 13, 35, 22, 33, 19, 31, 23, 28, 14, 19, 23, 21, 17, 16, 20)
@@ -94,7 +93,7 @@ func gumiFrame(t float64, _ bool) sprite {
 		s.oval(x, y, 3, 3, 13)
 		s.oval(x, y, 2, 2, 6)
 		if d < 0 {
-			mx, my := x+round(2*sing-2*spread), y-5+round(6*spread)
+			mx, my := x-round(2*spread), y-5+round(2*sing+6*spread)
 			s.line(x, y+1, mx, my, 1, 1)
 			s.oval(mx, my, 3, 3, 1)
 			s.oval(mx, my, 2, 2, 13)
