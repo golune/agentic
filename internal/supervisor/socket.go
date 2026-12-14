@@ -2,6 +2,7 @@ package supervisor
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -16,6 +17,9 @@ import (
 // Connect starts a detached copy of this executable only when necessary.
 // Bind before re-exec so the first client can connect without polling.
 func Connect(dir string, limit int) (net.Conn, error) {
+	if !filepath.IsAbs(dir) {
+		return nil, errors.New("socket_dir must be absolute")
+	}
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
 	}
@@ -35,8 +39,10 @@ func Connect(dir string, limit int) (net.Conn, error) {
 		return nil, err
 	}
 	path := filepath.Join(dir, "agentic.sock")
-	if c, e := net.Dial("unix", path); e == nil {
+	if c, e := net.DialTimeout("unix", path, 2*time.Second); e == nil {
 		return c, nil
+	} else if !errors.Is(e, syscall.ENOENT) && !errors.Is(e, syscall.ECONNREFUSED) {
+		return nil, e
 	}
 	if fi, e := os.Lstat(path); e == nil && fi.Mode()&os.ModeSocket != 0 {
 		if err = os.Remove(path); err != nil {
@@ -77,7 +83,12 @@ func Serve(limit int) error {
 		return err
 	}
 	defer ln.Close()
-	return newHub(limit, "recent.json").serve(ln.(*net.UnixListener))
+	listener, ok := ln.(*net.UnixListener)
+	if !ok {
+		return errors.New("expected Unix listener")
+	}
+	listener.SetUnlinkOnClose(true)
+	return newHub(limit, "recent.json").serve(listener)
 }
 
 type client struct {
@@ -91,12 +102,12 @@ func (s *hub) serve(ln *net.UnixListener) error {
 	for {
 		s.mu.Lock()
 		idle := s.idle()
-		s.mu.Unlock()
 		if idle {
 			ln.SetDeadline(time.Now().Add(5 * time.Second))
 		} else {
 			ln.SetDeadline(time.Time{})
 		}
+		s.mu.Unlock()
 		c, err := ln.Accept()
 		if err != nil {
 			if e, ok := err.(net.Error); ok && e.Timeout() {

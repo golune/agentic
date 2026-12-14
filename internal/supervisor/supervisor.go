@@ -273,6 +273,9 @@ func (s *hub) handle(c *client, r session.Request) error {
 				p.vt.SendMouse(uv.MouseMotionEvent(r.Mouse))
 			}
 		case "key", "paste", "interrupt":
+			if p.PID != 0 && len(p.in) >= cap(p.in)-8 {
+				return errors.New("agent input queue full")
+			}
 			if p.Status != "running" {
 				return errors.New("session stopped")
 			}
@@ -303,12 +306,15 @@ func (p *process) send(text string) error {
 	if p.rpc != nil {
 		return p.prompt(text)
 	}
+	if len(p.in) >= cap(p.in)-8 {
+		return errors.New("agent input queue full")
+	}
 	if strings.Contains(text, "\n") {
 		p.vt.Paste(text)
+		p.vt.SendText("\r")
 	} else {
-		p.vt.SendText(text)
+		p.vt.SendText(text + "\r")
 	}
-	p.vt.SendText("\r")
 	return nil
 }
 
@@ -365,7 +371,7 @@ func (s *hub) launch(p *process) (err error) {
 // Drain terminal queries independently. A stalled child must never block
 // the hub while another session is receiving output.
 func terminalInput(vt *cvt.Emulator, in chan<- string, done <-chan struct{}) {
-	b := make([]byte, 32768)
+	b := make([]byte, 4*32768+16)
 	for {
 		n, err := vt.Read(b)
 		if err != nil {

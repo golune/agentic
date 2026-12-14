@@ -68,16 +68,20 @@ func (m *Model) resize() {
 		sizeList(m.menu, l.menu)
 	}
 	if d := m.dialog; d != nil {
-		width := min(68, w-2)
+		width := min(68, w-l.side.Dx()-2)
 		height := 5
 		if d.items != nil {
 			height += max(1, min(10, d.items.Len()))
 		}
 		if d.review != "" {
-			height = h
+			height = min(h-2, 5+strings.Count(ansi.Hardwrap(d.review, width-4, true), "\n"))
 		}
 		height = min(h, height)
-		left, top := (w-width)/2, (h-height)/2
+		// Adapted from Crush common.CenterRect. Center in the conversation
+		// column when the sidebar is visible so it stays readable behind a picker.
+		area := image.Rect(l.side.Dx(), 0, w, h)
+
+		left, top := area.Min.X+area.Dx()/2-width/2, area.Dy()/2-height/2
 		l.modal = image.Rect(left, top, left+width, top+height)
 		d.field.SetWidth(width - 7)
 		l.items = image.Rect(left+2, top+3, left+width-2, top+height-2)
@@ -148,7 +152,7 @@ func (m *Model) View() tea.View {
 	if m.dialog != nil && !m.layout.modal.Empty() {
 		overlay = m.overlay
 	}
-	v.Content, v.Cursor = m.renderer.frame(m.width, m.height, false, m.draw, overlay)
+	v.Content, v.Cursor = m.renderer.frame(m.width, m.height, m.reuseBackdrop, m.draw, overlay)
 	if v.Cursor != nil && !image.Pt(v.Cursor.X, v.Cursor.Y).In(image.Rect(0, 0, m.width, m.height)) {
 		v.Cursor = nil
 	}
@@ -209,6 +213,10 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		}
 	}
 	if m.menu != nil {
+		band := l.menu
+		band.Max.X = l.editor.Max.X
+		draw(scr, band, "")
+		tint(scr, band, c.BG, c.FG)
 		drawPicker(scr, l.menu, m.menu)
 		footer = "↑↓ choose   Tab complete   Enter run   Esc cancel   // forward"
 		if m.width < 68 {
@@ -390,6 +398,11 @@ func drawPicker(scr uv.Screen, r image.Rectangle, l *list.FilterableList) {
 func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	d, c, l := m.dialog, m.colors, m.layout
 	r := l.modal
+	// Suppress the portions of long terminal rows on either side of the
+	// dialog. They can otherwise look like part of a permission question.
+	band := image.Rect(l.side.Dx(), r.Min.Y, m.width, r.Max.Y)
+	draw(scr, band, "")
+	tint(scr, band, c.BG, c.FG)
 	draw(scr, r, "")
 	defer tint(scr, r, c.Surface, c.FG)
 	x, y, w := r.Min.X+2, r.Min.Y+1, r.Dx()-4
@@ -403,7 +416,18 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	}
 	row(scr, x, y+1, w, d.field.View())
 	if d.items != nil {
-		drawPicker(scr, l.items, d.items)
+		if d.items.Len() == 0 && d.field.Value() == "" {
+			text := "No sessions yet · Ctrl+N to launch"
+			if d.name == "new" {
+				text = "No agents found · /refresh"
+			}
+			if d.name == "resources" {
+				text = "Reading /proc…"
+			}
+			draw(scr, l.items, text)
+		} else {
+			drawPicker(scr, l.items, d.items)
+		}
 	}
 	row(scr, x, r.Max.Y-2, w, paint(c.Muted, "Enter select   Esc cancel"))
 	cur := d.field.Cursor()

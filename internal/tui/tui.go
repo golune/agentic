@@ -23,12 +23,13 @@ import (
 )
 
 type Model struct {
-	cfg    *config.Service
-	agents []discovery.Agent
-	cwd    string
-	input  *json.Decoder
-	out    chan<- session.Request
-	Err    error
+	reuseBackdrop bool
+	cfg           *config.Service
+	agents        []discovery.Agent
+	cwd           string
+	input         *json.Decoder
+	out           chan<- session.Request
+	Err           error
 	session.Snapshot
 	width, height              int
 	layout                     layout
@@ -134,6 +135,7 @@ func (m *Model) working() bool {
 }
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
+	m.reuseBackdrop = false
 	if e, ok := msg.(tea.MouseMsg); ok && m.direct {
 		mouse := uv.Mouse(e.Mouse())
 		r := m.layout.chat
@@ -185,6 +187,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = v.Width, v.Height
 	case tea.KeyPressMsg:
+		m.reuseBackdrop = m.dialog != nil && m.notice == ""
 		m.notice = ""
 		cmd = m.key(v)
 	case tea.PasteMsg:

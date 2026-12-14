@@ -234,7 +234,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 			}
 			opts = append(opts, choice{s.ID, label})
 		}
-		if name == "resources" {
+		if name == "resources" && len(m.Sessions) > 0 {
 			m.show(name, "Sampling CPU and memory…", []choice{})
 			sessions := m.Sessions
 			return func() tea.Msg { return resources(sessions) }

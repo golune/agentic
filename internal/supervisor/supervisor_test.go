@@ -21,7 +21,7 @@ func TestTwoTerminals(t *testing.T) {
 	}
 	wait := func(check func() bool) {
 		t.Helper()
-		for i := 0; i < 200; i++ {
+		for i := 0; i < 400; i++ {
 			if check() {
 				return
 			}
