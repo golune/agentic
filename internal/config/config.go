@@ -17,7 +17,7 @@ const DefaultConfigFile = "agentic.json"
 type Theme string
 
 const (
-	// ThemeDark is the default dark theme (Crush-like Charmtone palette).
+	ThemeMiku Theme = "miku"
 	ThemeDark Theme = "dark"
 	// ThemeLight is the light theme variant.
 	ThemeLight Theme = "light"
@@ -27,11 +27,15 @@ const (
 
 // AllThemes returns every supported theme name.
 func AllThemes() []Theme {
-	return []Theme{ThemeDark, ThemeLight, ThemeCharm}
+	return []Theme{ThemeMiku, ThemeDark, ThemeLight, ThemeCharm}
 }
 
 // Config is the Agentic configuration.
 type Config struct {
+	Animations    string `json:"animations"`
+	FPS           int    `json:"fps"`
+	ReducedMotion bool   `json:"reduced_motion"`
+
 	Collapsed bool `json:"collapsed"`
 	// Version is the config schema version.
 	Version int `json:"version"`
@@ -49,8 +53,8 @@ type Config struct {
 func DefaultConfig() *Config {
 	home, _ := os.UserHomeDir()
 	return &Config{
-		Version:              1,
-		Theme:                ThemeDark,
+		Version: 1,
+		Theme:   ThemeMiku, Animations: "maximal", FPS: 24,
 		SocketDir:            filepath.Join(home, ".local", "state", "agentic", "run"),
 		OutputBufferMaxLines: 10000,
 	}
@@ -93,6 +97,14 @@ func (s *Service) load() error {
 	}
 	if cfg.OutputBufferMaxLines == 0 {
 		cfg.OutputBufferMaxLines = 10000
+	}
+	if cfg.FPS < 1 || cfg.FPS > 60 {
+		cfg.FPS = 24
+	}
+	switch cfg.Animations {
+	case "off", "minimal", "normal", "maximal":
+	default:
+		cfg.Animations = "maximal"
 	}
 	s.config = cfg
 	return nil
@@ -150,7 +162,7 @@ func (s *Service) Path() string {
 // validTheme reports whether t is a known theme.
 func validTheme(t Theme) bool {
 	switch t {
-	case ThemeDark, ThemeLight, ThemeCharm:
+	case ThemeMiku, ThemeDark, ThemeLight, ThemeCharm:
 		return true
 	}
 	return false

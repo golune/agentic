@@ -23,7 +23,6 @@ func model(t *testing.T) (*Model, chan session.Request) {
 	out := make(chan session.Request, 256)
 	m := NewModel(cfg, []discovery.Agent{discovery.KnownAgents["codex"]}, "/work/猫", nil, out)
 	m.Update(tea.WindowSizeMsg{Width: 90, Height: 24})
-	<-out
 	return m, out
 }
 func typeText(m *Model, text string) {
@@ -88,7 +87,6 @@ func TestLayout(t *testing.T) {
 func TestComposer(t *testing.T) {
 	m, out := model(t)
 	m.Update(active())
-	<-out
 	for _, text := range []string{"query q/猫", "//help", "/rename my project"} {
 		typeText(m, text)
 		press(m, tea.KeyEnter)

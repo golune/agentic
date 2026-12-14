@@ -8,8 +8,8 @@ import (
 
 func TestDefaultConfig(t *testing.T) {
 	c := DefaultConfig()
-	if c.Theme != ThemeDark {
-		t.Fatalf("expected dark theme, got %s", c.Theme)
+	if c.Theme != ThemeMiku {
+		t.Fatalf("expected miku theme, got %s", c.Theme)
 	}
 	if c.OutputBufferMaxLines != 10000 {
 		t.Fatalf("expected 10000 buffer lines, got %d", c.OutputBufferMaxLines)

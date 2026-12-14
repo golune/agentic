@@ -10,10 +10,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/kilocode/agentic/internal/config"
-	"github.com/kilocode/agentic/internal/discovery"
 	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/supervisor"
 	"github.com/kilocode/agentic/internal/tui"
+	"net"
 )
 
 func main() {
@@ -38,22 +38,30 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	agents, err := discovery.NewDiscovery().Discover()
-	if err != nil {
-		return err
-	}
 	cwd, err := os.Getwd()
 	if err != nil {
 		return err
 	}
-	conn, err := supervisor.Connect(cfg.Config().SocketDir, cfg.Config().OutputBufferMaxLines)
-	if err != nil {
-		return err
-	}
-	defer conn.Close()
 	out := make(chan session.Request, 128)
 	done := make(chan error, 1)
+	ready := make(chan net.Conn, 1)
+	dir, limit := cfg.Config().SocketDir, cfg.Config().OutputBufferMaxLines
+	m := tui.NewModel(cfg, nil, cwd, nil, out)
+	m.Connect = func() (*json.Decoder, error) {
+		conn, err := supervisor.Connect(dir, limit)
+		ready <- conn
+		if err != nil {
+			return nil, err
+		}
+		return json.NewDecoder(conn), nil
+	}
 	go func() {
+		conn := <-ready
+		if conn == nil {
+			done <- nil
+			return
+		}
+		defer conn.Close()
 		enc := json.NewEncoder(conn)
 		for r := range out {
 			conn.SetWriteDeadline(time.Now().Add(3 * time.Second))
@@ -65,7 +73,7 @@ func run() error {
 		}
 		done <- nil
 	}()
-	m := tui.NewModel(cfg, agents, cwd, json.NewDecoder(conn), out)
+
 	_, err = tea.NewProgram(m, tea.WithEnvironment(os.Environ())).Run()
 	m.SaveDraft()
 	close(out)

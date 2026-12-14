@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"image"
 	"strings"
-	"time"
 
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textarea"
@@ -24,6 +23,7 @@ import (
 )
 
 type Model struct {
+	installed     int
 	reuseBackdrop bool
 	cfg           *config.Service
 	agents        []discovery.Agent
@@ -38,7 +38,9 @@ type Model struct {
 	colors              style.Palette
 	editor              textarea.Model
 	spinner             *anim.Anim
-	ticking             bool
+	motion              motion
+	Connect             func() (*json.Decoder, error)
+	scanned, linked     bool
 	sidebar, collapsed  bool
 	positions           map[string]int
 	expanded            map[string]bool
@@ -48,7 +50,7 @@ type Model struct {
 	notice              string
 	chat                chatCache
 }
-type tick time.Time
+
 type discovered []discovery.Agent
 type disconnected struct{ err error }
 
@@ -75,6 +77,7 @@ func NewModel(cfg *config.Service, agents []discovery.Agent, cwd string, in *jso
 }
 
 func (m *Model) setAgents(agents []discovery.Agent) {
+	m.installed = len(agents)
 	m.agents = adapters.Modes(agents)
 	m.home = 0
 }
@@ -86,7 +89,19 @@ func (m *Model) theme() {
 	m.spinner = anim.New(anim.Settings{NoScramble: true, Label: "working", LabelColor: c.Primary, GradColorA: c.Primary, GradColorB: c.Accent})
 	m.chat = chatCache{}
 }
-func (m *Model) Init() tea.Cmd { return m.read }
+func (m *Model) Init() tea.Cmd {
+	if m.Connect == nil {
+		return m.read
+	}
+	m.motion.begin(m.level())
+	return tea.Batch(func() tea.Msg {
+		d, err := m.Connect()
+		if err != nil {
+			return disconnected{err}
+		}
+		return d
+	}, func() tea.Msg { a, _ := discovery.NewDiscovery().Discover(); return discovered(a) }, m.animate())
+}
 func (m *Model) read() tea.Msg {
 	var f session.Snapshot
 	if err := m.input.Decode(&f); err != nil {
@@ -130,6 +145,10 @@ func (m *Model) working() bool {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.reuseBackdrop = false
+	if _, ok := msg.(tea.MouseMsg); ok && m.motion.intro {
+		m.motion.skip()
+		return m, m.animate()
+	}
 	if e, ok := msg.(tea.MouseMsg); ok && m.direct() {
 		mouse := uv.Mouse(e.Mouse())
 		r := m.layout.chat
@@ -150,10 +169,22 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	switch v := msg.(type) {
+	case *json.Decoder:
+		m.input = v
+		cmd = m.read
 	case disconnected:
 		m.Err = fmt.Errorf("supervisor disconnected: %w", v.err)
 		return m, tea.Quit
 	case session.Snapshot:
+		m.linked = true
+		if m.Active != v.Active || len(v.Sessions) != len(m.Sessions) {
+			m.motion.burst()
+		}
+		for i, s := range v.Sessions {
+			if i < len(m.Sessions) && m.Sessions[i].ID == s.ID && ((m.Sessions[i].Busy && s.Phase == "completed") || (m.Sessions[i].PID != 0 && s.PID == 0)) {
+				m.motion.burst()
+			}
+		}
 		changed := v.Active != m.Active
 		if changed {
 			m.positions[m.Active] = m.scroll
@@ -187,10 +218,15 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = v.Width, v.Height
 	case tea.KeyPressMsg:
+		if m.motion.intro {
+			m.motion.skip()
+			return m, m.animate()
+		}
 		m.reuseBackdrop = m.dialog != nil && m.notice == ""
 		m.notice = ""
 		cmd = m.key(v)
 	case tea.PasteMsg:
+		m.motion.skip()
 		if m.direct() {
 			m.op("paste", v.Content)
 		} else if m.dialog != nil && m.dialog.form != nil {
@@ -216,14 +252,20 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		} else {
 			m.scrollBy(d)
 		}
-	case tick:
-		m.ticking = false
+	case animTickMsg:
+		if !m.motion.accept(v) {
+			return m, nil
+		}
+		m.motion.step()
 		if m.spinner.TakeDrawn() {
 			m.spinner.Advance()
 		}
 	case discovered:
 		m.setAgents(v)
-		m.notice = fmt.Sprintf("Found %d agents", len(v))
+		if m.scanned {
+			m.notice = fmt.Sprintf("Found %d agents", len(v))
+		}
+		m.scanned = true
 	case resourcesMsg:
 		if m.dialog != nil && m.dialog.name == "resources" {
 			m.show("resources", "Resources · CPU / RSS", v)
@@ -236,9 +278,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	m.resize()
-	if !m.ticking && m.working() {
-		m.ticking = true
-		cmd = tea.Batch(cmd, tea.Tick(4*anim.FrameInterval(), func(t time.Time) tea.Msg { return tick(t) }))
+	if motion := m.animate(); motion != nil {
+		cmd = tea.Batch(cmd, motion)
 	}
 	return m, cmd
 }
@@ -422,7 +463,13 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 }
 func (m *Model) selectSession(id string) {
 	m.SaveDraft()
-	m.request(session.Request{Op: "select", ID: id})
+	r := session.Request{Op: "select", ID: id}
+	for _, s := range m.Sessions {
+		if s.ID == id && !s.Structured() {
+			r.Width, r.Height = m.nativeSize()
+		}
+	}
+	m.request(r)
 	m.sidebar = false
 }
 func (m *Model) collapse() {

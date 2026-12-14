@@ -147,6 +147,9 @@ func (m *Model) launch(f *creation) error {
 	}
 	m.SaveDraft()
 	r := session.Request{Op: "new", Agent: f.agent, Title: f.title, Text: path, Model: f.model}
+	if adapters.For(f.agent.ID).Protocol == adapters.Native {
+		r.Width, r.Height = m.nativeSize()
+	}
 	if m.Active == "" && adapters.For(f.agent.ID).Protocol != adapters.Native {
 		r.Draft = m.editor.Value()
 	}

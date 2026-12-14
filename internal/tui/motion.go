@@ -1,0 +1,189 @@
+package tui
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+	"math"
+	"strings"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/kilocode/agentic/internal/tui/style"
+)
+
+type motion struct {
+	animClock
+	start, pulse time.Time
+	t, energy    float64
+	intro        bool
+}
+
+func (a *motion) begin(level int) { a.start = a.clock(); a.intro = level >= 2 }
+func (a *motion) reset() {
+	a.gen++
+	a.running = false
+	a.t = 0
+	a.start = a.clock()
+	a.pulse = time.Time{}
+	a.energy = 0
+}
+func (a *motion) skip()  { a.intro = false }
+func (a *motion) burst() { a.pulse = a.clock() }
+func (a *motion) step() {
+	now := a.clock()
+	if a.start.IsZero() {
+		a.start = now
+	}
+	a.t = now.Sub(a.start).Seconds()
+	a.energy = 1 - ease(now.Sub(a.pulse).Seconds())
+	if a.t >= 1.65 {
+		a.skip()
+	}
+}
+func ease(v float64) float64 { v = max(0, min(1, v)); return v * v * (3 - 2*v) }
+func (m *Model) level() int {
+	cfg := m.cfg.Config()
+	if cfg.ReducedMotion {
+		return 0
+	}
+	switch cfg.Animations {
+	case "off":
+		return 0
+	case "minimal":
+		return 1
+	case "normal":
+		return 2
+	}
+	return 3
+}
+func (m *Model) animate() tea.Cmd {
+	lvl := m.level()
+	if lvl == 0 {
+		return nil
+	}
+	fps := max(1, m.cfg.Config().FPS)
+	if !m.motion.intro {
+		if m.Active != "" && !m.working() {
+			fps = min(fps, 6)
+		}
+		if lvl == 1 {
+			fps = min(fps, 5)
+		}
+		if lvl == 2 {
+			fps = min(fps, 12)
+		}
+	}
+	return m.motion.ensure(time.Second/time.Duration(fps), func() bool {
+		if m.dialog != nil && m.dialog.review != "" {
+			return false
+		}
+		return m.motion.intro || m.working() || lvl >= 2
+	})
+}
+func blend(a, b color.Color, t float64) color.Color {
+	ar, ag, ab, _ := a.RGBA()
+	br, bg, bb, _ := b.RGBA()
+	f := func(x, y uint32) uint8 { return uint8((float64(x)*(1-t) + float64(y)*t) / 257) }
+	return color.RGBA{f(ar, br), f(ag, bg), f(ab, bb), 255}
+}
+func (m *Model) glow(phase float64) color.Color {
+	c := m.colors
+	if m.level() < 2 {
+		return c.Primary
+	}
+	return blend(c.Primary, c.Accent, .5+.5*math.Sin(m.motion.t*3+phase))
+}
+func (m *Model) wave(n int) string {
+	var b strings.Builder
+	n = max(0, n)
+	for i := range n {
+		v := math.Sin(float64(i)*.72+m.motion.t*6) + math.Cos(float64(i)*.4-m.motion.t*4)
+		b.WriteRune([]rune("▁▂▃▄▅▆▇█")[int(3.5+1.7*v)])
+	}
+	return style.ApplyForegroundGrad(lipgloss.NewStyle(), b.String(), m.glow(0), m.glow(math.Pi))
+}
+
+// Stateless particle trajectories stay bounded regardless of uptime.
+func (m *Model) particles(scr uv.Screen, r image.Rectangle) {
+	if r.Empty() || m.level() < 2 {
+		return
+	}
+	t := m.motion.t
+	n := r.Dx() * r.Dy() / 75
+	if m.level() == 2 {
+		n /= 2
+	}
+	for _, s := range m.Sessions {
+		if s.Busy {
+			n += 4
+		}
+	}
+	glyphs := []rune("·⋅⋆✦·♪✧♫∘♪")
+	for i := range min(n+int(m.motion.energy*20), 140) {
+		x := r.Min.X + int(math.Mod(float64(i*47)+5+4*math.Sin(t+float64(i)), float64(r.Dx())))
+		y := r.Max.Y - 1 - int(math.Mod(float64(i*31)+t*(1+float64(i%5)*.43), float64(r.Dy())))
+		fg := blend(m.colors.BG, m.glow(float64(i)), .52+.35*math.Sin(t*3+float64(i)))
+		scr.SetCell(x, y, &uv.Cell{Content: string(glyphs[i%len(glyphs)]), Width: 1, Style: uv.Style{Fg: fg}})
+	}
+}
+func (m *Model) logo(scr uv.Screen, x, y, w int, progress float64) {
+	// Five-pixel display alphabet, paired into terminal cells.
+	glyphs := [][5]int{{14, 17, 31, 17, 17}, {15, 16, 23, 17, 15}, {31, 16, 30, 16, 31}, {17, 25, 21, 19, 17}, {31, 4, 4, 4, 4}, {31, 4, 4, 4, 31}, {15, 16, 16, 16, 15}}
+	if w < 41 {
+		row(scr, x, y, w, bold(m.glow(0), "A G E N T I C"))
+		return
+	}
+	for i, g := range glyphs {
+		for j := range 5 {
+			col := i*6 + j
+			if col >= int(progress*42) {
+				return
+			}
+			fg := m.glow(float64(col) / 12)
+			for k := range 3 {
+				mask := 1 << (4 - j)
+				n := 0
+				if g[k*2]&mask != 0 {
+					n++
+				}
+				if k < 2 && g[k*2+1]&mask != 0 {
+					n += 2
+				}
+				if n > 0 {
+					scr.SetCell(x+col, y+k, &uv.Cell{Width: 1, Content: string([]rune(" ▀▄█")[n]), Style: uv.Style{Fg: fg}})
+				}
+			}
+		}
+	}
+}
+func (m *Model) startup(scr uv.Screen, r image.Rectangle) {
+	c := m.colors
+	t := m.motion.t
+	m.particles(scr, r)
+	w, h := r.Dx(), r.Dy()
+	x, y := max(1, (w-42)/2), max(0, h-7)
+	art := image.Rect(0, 0, w, max(0, y))
+	if w >= 72 && h >= 13 {
+		x = w/2 + 2
+		y = h/2 - 4
+		art = image.Rect(0, 1, w/2, h-1)
+	}
+	shift := int((1 - ease(t*2.8)) * float64(art.Dx()) * .6)
+	drawIdol(scr, art.Sub(image.Pt(shift, 0)), t, true)
+	m.logo(scr, x, y, w-x, ease((t+.1)*1.6))
+	scan := "◌  Discovering agents"
+	if m.scanned {
+		scan = fmt.Sprintf("◆  %d CLIs detected", m.installed)
+	}
+	link := "◌  Connecting to supervisor"
+	if m.linked {
+		link = "◆  Supervisor connected"
+	}
+	row(scr, x, y+3, w-x, m.wave(min(26, w-x)))
+	row(scr, x, y+4, w-x, paint(c.Primary, scan))
+	row(scr, x, y+5, w-x, paint(c.FG, link))
+	row(scr, x, y+6, w-x, paint(c.Muted, "Any key to skip"))
+}

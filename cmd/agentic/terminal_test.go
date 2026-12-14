@@ -41,12 +41,20 @@ func TestTerminal(t *testing.T) {
 			}
 		}
 	}()
+	if err := os.Mkdir(filepath.Join(home, "test space"), 0700); err != nil {
+		t.Fatal(err)
+	}
 	for _, name := range []string{"codex", "kilo"} {
 		err := os.WriteFile(filepath.Join(home, name), []byte(`#!/bin/sh
 stty -echo
 echo "$$" >> "$HOME/pids"
 printf '\033[32mReady %s\033[0m 世界\n' "${0##*/}"
 while IFS= read -r line; do
+    if [ "$line" = history ]; then
+  i=0; while [ "$i" -lt 80 ]; do echo "history-$i"; i=$((i+1)); done
+  continue
+fi
+printf 'cwd %s\n' "$PWD"
     printf 'reply %s\n' "$line"
     printf 'progress'; sleep 0.15; printf '\rcomplete ✓\n'
 done
@@ -126,30 +134,44 @@ done
 				t.Fatalf("missing %q after %q\n%s", want, keys, vt.String())
 			}
 			if pass == 0 {
-				step("", "Start a session")
+				step("", "Any key to skip")
+				size(81, 21)
+				vt.Resize(81, 21)
+				cmd.Process.Signal(unix.SIGWINCH)
+				step(" ", "Start a session")
 				step("/th", "/theme")
 				step("eme\r", "Midnight")
 				step("\x1b", "Start a session")
-				step("/new codex\r", "Ready codex 世界")
+				step("/new codex ~/test space\r", "Ready codex 世界")
+				if strings.Contains(vt.String(), "Send a message") {
+					t.Fatal("native composer")
+				}
 				step("query/q\r", "progress")
 				step("", "complete ✓")
-				step("//help\r", "reply /help")
-				step("/new kilo\r", "Ready kilo 世界")
-				step("\t\x1b[B\r", "reply query/q")
+				step("", "cwd "+home+"/test space")
+				step("/help\r", "reply /help")
+				step("history\r", "history-79")
+				step("\x1b[5~", "F4 live")
+				step("\x1b[<64;45;9M", "↑ 20")
+				step("\x1bOQ", "Agentic  /  Commands")
+				step("new kilo\r", "Ready kilo 世界")
+				step("hello\r", "cwd "+home)
+				step("\x14\x1b[B\r", "↑ 20")
+				step("\x1bOS", "history-79")
 				size(46, 12)
 				vt.Resize(46, 12)
 				cmd.Process.Signal(unix.SIGWINCH)
-				step("", "Tab switch")
-				step("/s", "/sessions")
-				step("\x1b", "Tab switch")
+				step("", "F2 menu")
+				step("\x1bOQ", "Agentic  /  Commands")
+				step("detach\r", "Start a session")
 			} else {
 				step("", "Ready kilo 世界")
-				step("/stop\r", "1 live")
-				step("/switch\r", "Sessions · switch")
-				step("\x1b[B\r", "reply query/q")
-				step("/stop\r", "0 live")
+				step("\x1bOQstop\r", "1 live")
+				step("\x1bOR", "Sessions · sessions")
+				step("\x1b[B\r", "history-79")
+				step("\x1bOQstop\r", "0 live")
 			}
-			if _, err := io.WriteString(f, "/quit\r"); err != nil {
+			if _, err := io.WriteString(f, "\x11"); err != nil {
 				t.Fatal(err)
 			}
 			timeout := time.AfterFunc(5*time.Second, func() { cmd.Process.Kill() })

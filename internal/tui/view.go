@@ -24,6 +24,13 @@ type layout struct {
 	first, sideFirst                             int
 }
 
+func (m *Model) nativeSize() (int, int) {
+	w := m.width
+	if !m.collapsed && w >= 76 {
+		w -= min(27, w/4)
+	}
+	return w, m.height - 3
+}
 func (m *Model) resize() {
 	w, h := m.width, m.height
 	if w < 16 || h < 7 {
@@ -49,16 +56,20 @@ func (m *Model) resize() {
 		l.editor = image.Rectangle{}
 		l.chat = image.Rect(l.side.Dx(), 2, w, h-1)
 	}
-	if l.chat != m.layout.chat {
+	if m.native() && l.chat != m.layout.chat {
 		m.request(session.Request{Op: "resize", Width: l.chat.Dx(), Height: l.chat.Dy()})
 	}
 	if m.Active == "" {
 		m.editor.Placeholder = "Enter to launch  ·  / for commands"
 		width := min(62, w-4)
 		start := max(1, (w-width)/2)
+		if w >= 72 && h >= 17 {
+			start = w/2 + 1
+			width = min(w-start-2, 65)
+		}
 		top := 2
 		if h >= 17 {
-			top = 8 + min(5, (h-17)/4)
+			top = 8 + min(4, (h-17)/5)
 		} else if h >= 10 {
 			top = 4
 		}
@@ -170,7 +181,11 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		row(scr, 0, 0, m.width, paint(c.Primary, "Agentic · enlarge terminal"))
 		return nil
 	}
-	brand := style.ApplyBoldForegroundGrad(lipgloss.NewStyle(), "◆ Agentic", c.Primary, c.Accent)
+	if m.motion.intro {
+		m.startup(scr, b)
+		return nil
+	}
+	brand := style.ApplyBoldForegroundGrad(lipgloss.NewStyle(), "◆ Agentic", m.glow(0), m.glow(3.14))
 	live := 0
 	for _, s := range m.Sessions {
 		if s.PID > 0 {
@@ -187,6 +202,13 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	row(scr, 2, 0, m.width-3, brand)
 	if m.width > ansi.StringWidth(right)+16 {
 		row(scr, m.width-2-ansi.StringWidth(right), 0, ansi.StringWidth(right), paint(c.Muted, right))
+	}
+	if m.width >= 60 {
+		n := min(24, m.width-43)
+		row(scr, 15, 0, n, m.wave(n))
+		if m.motion.energy > 0 && m.level() >= 2 {
+			row(scr, 16+n, 0, 6, paint(m.glow(0), "✦ ♪ ✦"))
+		}
 	}
 	tint(scr, image.Rect(0, 0, m.width, 1), c.Surface, c.FG)
 	footer := ""
@@ -241,7 +263,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	panel := image.Rect(r.Min.X, r.Min.Y-1, r.Max.X, r.Max.Y+1)
 	r.Min.X++
 	draw(scr, r, m.editor.View())
-	bar := c.Primary
+	bar := m.glow(1)
 	if m.sidebar {
 		bar = c.Muted
 	}
@@ -264,14 +286,22 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 func (m *Model) welcome(scr uv.Screen) {
 	r, c := m.layout.home, m.colors
 	x, w, y := r.Min.X, r.Dx(), r.Min.Y
+	if m.width >= 72 && m.height >= 17 {
+		art := image.Rect(1, 1, x-2, m.layout.editor.Min.Y-1)
+		m.particles(scr, art)
+		if art.Dy() >= 18 && len(m.Sessions) > 0 {
+			art.Max.Y -= 3
+			for i, path := range m.recentDirs() {
+				if i >= 2 {
+					break
+				}
+				row(scr, 3, art.Max.Y+i, art.Dx()-4, paint(c.Muted, "↳ "+clean(shortPath(path))))
+			}
+		}
+		drawIdol(scr, art, m.motion.t, false)
+	}
 	if m.height >= 17 {
-		logo := []string{"▄▀█ █▀▀ █▀▀ █▄░█ ▀█▀ █ █▀▀", "█▀█ █▄█ ██▄ █░▀█ ░█░ █ █▄▄"}
-		if w < 28 {
-			logo = []string{"", "A G E N T I C"}
-		}
-		for i, line := range logo {
-			row(scr, x, y-6+i, w, style.ApplyBoldForegroundGrad(lipgloss.NewStyle(), line, c.Primary, c.Accent))
-		}
+		m.logo(scr, x, y-6, w, 1)
 		row(scr, x, y-3, w, paint(c.Muted, clean(shortPath(m.cwd))))
 	}
 	if m.height >= 10 {
@@ -293,6 +323,9 @@ func (m *Model) welcome(scr uv.Screen) {
 			a := m.agents[idx]
 			title = a.Name
 			hint = string(adapters.For(a.ID).Protocol)
+			if w <= 24 {
+				title = hint + " " + title
+			}
 		} else {
 			s := m.Sessions[idx-len(m.agents)]
 			title = s.Title
@@ -310,8 +343,8 @@ func (m *Model) welcome(scr uv.Screen) {
 			fg = c.Primary
 		}
 		line := bold(fg, clean(title))
-		if w > 36 {
-			line += strings.Repeat(" ", max(2, 26-ansi.StringWidth(line))) + paint(c.Muted, clean(hint))
+		if w > 24 {
+			line += strings.Repeat(" ", max(2, min(24, w-9)-ansi.StringWidth(line))) + paint(c.Muted, clean(hint))
 		}
 		row(scr, x, i, w, paint(fg, " "+prefix)+line)
 		tint(scr, image.Rect(x, i, x+w, i+1), bg, c.FG)
@@ -335,7 +368,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 			if v.Status == "error" || v.Permission != "" {
 				icon = bold(c.Warning, "!")
 			} else if v.Busy {
-				icon = paint(c.Accent, "◉")
+				icon = paint(m.glow(float64(i)), "◉")
 			}
 			prefix := " "
 			if m.sidebar && i == m.index {
@@ -371,7 +404,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	}
 	if s.Initializing {
 		status = paint(c.Muted, "Connecting…")
-	} else if s.Structured() && m.working() {
+	} else if s.Structured() && m.working() && m.level() > 0 {
 		status = m.spinner.Render()
 	}
 	if m.Offset+m.scroll > 0 {
@@ -417,7 +450,7 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	draw(scr, r, "")
 	defer tint(scr, r, c.Surface, c.FG)
 	x, y, w := r.Min.X+2, r.Min.Y+1, r.Dx()-4
-	row(scr, x, y, w, bold(c.Primary, d.title))
+	row(scr, x, y, w, bold(c.Primary, clean(d.title)))
 	if d.review != "" {
 		lines := strings.Split(ansi.Hardwrap(d.review, w, true), "\n")
 		d.offset = min(d.offset, max(0, len(lines)-(r.Dy()-4)))

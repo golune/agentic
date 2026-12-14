@@ -36,7 +36,7 @@ var commands = []choice{
 	{"resources", "Sample CPU and memory"},
 	{"broadcast", "Message all ready sessions"},
 	{"refresh", "Scan for agents"},
-	{"theme", "Choose colors"},
+	{"theme", "Choose colors"}, {"animations", "Motion and frame rate"},
 	{"settings", "Dashboard settings"},
 	{"clear", "Clear visible history"},
 	{"help", "Keyboard and commands"},
@@ -261,13 +261,37 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		m.show("help", "Agentic · F2 commands · F3 sessions", commands)
 	case "settings":
 		m.show("settings", "Settings", []choice{{"sidebar", "Toggle sidebar · Ctrl+B"},
-			{"theme", "Choose theme"},
+			{"theme", "Choose theme"}, {"animations", "Motion and frame rate"},
 			{"resources", "Sample resources"}})
 	case "sidebar":
 		m.collapse()
+	case "animations":
+		if arg == "" {
+			cfg := m.cfg.Config()
+			m.show(name, fmt.Sprintf("Motion  /  %s  ·  %d fps", cfg.Animations, cfg.FPS), []choice{
+				{"maximal", "Maximal   /   full spectrum"}, {"normal", "Normal   /   softer ambience"}, {"minimal", "Minimal   /   activity only"}, {"off", "Off   /   static"}, {"reduced", "Reduced motion"}, {"fps 12", "12 fps"}, {"fps 24", "24 fps"}, {"fps 30", "30 fps"}, {"fps 60", "60 fps"}})
+			return nil
+		}
+		cfg := m.cfg.Config()
+		switch arg {
+		case "maximal", "normal", "minimal", "off":
+			cfg.Animations = arg
+			cfg.ReducedMotion = false
+		case "reduced":
+			cfg.ReducedMotion = true
+		default:
+			n, err := strconv.Atoi(strings.TrimPrefix(arg, "fps "))
+			if err != nil || n < 1 || n > 60 {
+				m.notice = "Use /animations fps 1–60"
+				return nil
+			}
+			cfg.FPS = n
+		}
+		m.motion.reset()
+		m.notice = "Motion · " + arg
 	case "theme":
 		if arg == "" {
-			m.show(name, "Theme", []choice{{"dark", "Midnight · dark"},
+			m.show(name, "Theme", []choice{{"miku", "Miku · cyan / sakura"}, {"dark", "Midnight · dark"},
 				{"light", "Daylight · light"},
 				{"charm", "Candy · charm"}})
 			return nil
