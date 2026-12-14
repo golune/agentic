@@ -13,6 +13,12 @@ The simulated messages and CLI names demonstrate routing and layout.
 
 ![Directory completion and suggestions](frames/directory.png)
 
+## Teto at 96 × 24
+
+![Dashboard after selecting Kasane Teto in the theme picker](frames/teto.png)
+
+![Startup after relaunch with the saved preference](frames/teto-startup.png)
+
 ## Native mode at 80 × 20
 
 ![The child receives the slash command directly](frames/native.png)

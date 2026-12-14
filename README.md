@@ -133,6 +133,15 @@ recorded line breaks, so narrowing a terminal can crop long historical rows.
 
 ### Appearance
 
+Use **`/theme teto`** for Kasane Teto's crimson and brass palette, bouncing
+spiral curls and thumbs-down gesture. Use **`/theme miku`** for cyan and
+pink with Miku's wink and peace sign. The character changes immediately on
+the welcome screen and appears at startup after a clean exit. In native
+focus use F2 and enter `theme teto`. Dark, light and charm show a waveform.
+Compact layouts prioritize the agent list when the artwork cannot fit.
+
+![Teto theme on the dashboard](docs/frames/teto.png)
+
 New configurations use the Miku theme and maximal motion at up to 24 fps.
 The intro runs alongside discovery and connection. A single animation clock
 drives the character, wordmark, notes, particles, focus accents and activity
@@ -165,7 +174,7 @@ repeat. Paths can contain spaces and may start with `~/`.
 | `/status`, `/resources` | Inspect status or sample Linux process CPU and RSS |
 | `/broadcast [text]` | Send to all running PTYs and ready structured sessions |
 | `/refresh` | Rescan executable directories |
-| `/theme [miku, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
+| `/theme [miku, teto, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
 | `/animations [preset]` | Set motion intensity or choose a frame rate |
 | `/clear` | Clear the current display and buffered history |
 | `/help`, `/quit` | Browse commands or close the dashboard |
@@ -223,7 +232,7 @@ Unit tests cover layouts down to 1 × 1, Unicode, filtering, history limits,
 structured messages and permission handling.
 
 Measured on Chimera Linux x86-64 with Go 1.27.3, CGO disabled and a
-96 × 24 PTY. The stripped static executable was 14,635,168 bytes.
+96 × 24 PTY. The stripped static executable was 14,651,552 bytes.
 
 | Six-second sample | Dashboard RSS | Supervisor RSS | CPU ticks, dashboard / supervisor |
 |---|---:|---:|---:|
@@ -240,6 +249,15 @@ Codex's alternate-screen sign-in UI. Protocol fixtures exercised model
 catalogs, usage, streaming and approvals. Authenticated turns, physical
 trackpad hardware and all other CLI versions remain unverified.
 
+## Adding character themes
+
+Add a palette and picker label to the [theme catalog](internal/theme/theme.go).
+For character art, supply an indexed color table and a function that draws
+a 64 × 48 sprite from elapsed seconds and the intro flag. Index zero is
+transparent. See [Teto](internal/theme/teto.go) for an example. The catalog
+drives validation, selection and rendering. The shared clock and half-block
+renderer handle motion preferences and terminal sizing.
+
 ## License
 
 MIT. See [LICENSE](LICENSE) for the Agentic and Crush copyright notices.
@@ -247,7 +265,7 @@ The frame renderer, list, completion rows, gradients, animation and supporting
 synchronization code were adapted from [Charm Crush](https://github.com/charmbracelet/crush/tree/46995314c5553e96f72e73a48e8d2ab1cc8feb34/internal/ui).
 The editor, layout, dialogs and Markdown pipeline also follow that reference.
 
-The Miku-inspired character in [idol.go](internal/tui/idol.go) is original
-procedural pixel art drawn with Unicode half blocks. The supplied `giphy.gif`
-informed the gesture and timing. No GIF frames, watermark or external
-graphics assets are bundled or required at runtime.
+The [Miku](internal/theme/miku.go) and [Teto](internal/theme/teto.go)
+animations are original procedural pixel art. The supplied `giphy.gif` and
+`teto.gif` were visual and timing references. Neither GIF is bundled or
+required at runtime.
