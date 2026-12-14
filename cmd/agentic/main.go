@@ -1,17 +1,14 @@
-// Package main is the entry point for Agentic, a unified terminal dashboard
-// for managing multiple AI coding agents.
 package main
 
 import (
-	"context"
-	"log/slog"
+	"encoding/json"
+	"fmt"
 	"os"
-	"os/signal"
-	"syscall"
+	"path/filepath"
+	"strconv"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
-
-	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/config"
 	"github.com/kilocode/agentic/internal/discovery"
 	"github.com/kilocode/agentic/internal/session"
@@ -20,63 +17,66 @@ import (
 )
 
 func main() {
-	if err := run(context.Background()); err != nil {
-		slog.Error("Agentic failed", "error", err)
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "agentic:", err)
 		os.Exit(1)
 	}
 }
-
-func run(ctx context.Context) error {
-	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
-
-	cfg, err := config.NewService(config.DefaultConfigFile)
+func run() error {
+	if len(os.Args) == 3 && os.Args[1] == "--serve" {
+		limit, err := strconv.Atoi(os.Args[2])
+		if err != nil {
+			return err
+		}
+		return supervisor.Serve(limit)
+	}
+	dir, err := os.UserConfigDir()
 	if err != nil {
 		return err
 	}
-
-	// Ensure runtime directories exist.
-	if err := os.MkdirAll(cfg.Config().DataDir, 0o755); err != nil {
+	cfg, err := config.NewService(filepath.Join(dir, "agentic", config.DefaultConfigFile))
+	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(cfg.Config().SocketDir, 0o755); err != nil {
+	agents, err := discovery.NewDiscovery().Discover()
+	if err != nil {
 		return err
 	}
-
-	svc := session.NewService(cfg.Config().OutputBufferMaxLines, log)
-	disc := discovery.NewDiscovery()
-	registry := adapters.Builtin()
-	sup := supervisor.NewSupervisor(svc, cfg.Config().SocketDir, log)
-
-	// Discover installed agents and cache the result.
-	if agents, err := disc.Discover(); err == nil {
-		cfg.SetDiscoveredAgents(agents)
-		_ = cfg.Save()
-	} else {
-		log.Warn("Initial agent discovery failed", "error", err)
+	cwd, err := os.Getwd()
+	if err != nil {
+		return err
 	}
-
-	model := tui.NewModel(ctx, svc, sup, registry, disc, cfg, log)
-
-	prog := tea.NewProgram(model, tea.WithOutput(os.Stdout), tea.WithInput(os.Stdin))
-
-	// Handle terminal signals gracefully without stopping background agents.
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+	conn, err := supervisor.Connect(cfg.Config().SocketDir, cfg.Config().OutputBufferMaxLines)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	out := make(chan session.Request, 128)
+	done := make(chan error, 1)
 	go func() {
-		<-sigCh
-		prog.Quit()
+		enc := json.NewEncoder(conn)
+		for r := range out {
+			conn.SetWriteDeadline(time.Now().Add(3 * time.Second))
+			if err := enc.Encode(r); err != nil {
+				conn.Close()
+				done <- err
+				return
+			}
+		}
+		done <- nil
 	}()
-
-	if _, err := prog.Run(); err != nil {
+	m := tui.NewModel(cfg, agents, cwd, json.NewDecoder(conn), out)
+	_, err = tea.NewProgram(m, tea.WithEnvironment(os.Environ())).Run()
+	m.SaveDraft()
+	close(out)
+	if e := <-done; err == nil {
+		err = e
+	}
+	if err != nil {
 		return err
 	}
-
-	// Persist config on exit.
-	_ = cfg.Save()
-
-	// Closing the dashboard does not stop background agent sessions. They
-	// continue under the supervisor and can be reconnected via their Unix
-	// domain sockets the next time Agentic is opened.
-	sup.Shutdown()
-	return nil
+	if m.Err != nil {
+		return m.Err
+	}
+	return cfg.Save()
 }

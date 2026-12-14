@@ -15,9 +15,9 @@ func TestDefaultConfig(t *testing.T) {
 		t.Fatalf("expected 10000 buffer lines, got %d", c.OutputBufferMaxLines)
 	}
 	home, _ := os.UserHomeDir()
-	expected := filepath.Join(home, ".local", "share", "agentic")
-	if c.DataDir != expected {
-		t.Fatalf("expected data dir %s, got %s", expected, c.DataDir)
+	expected := filepath.Join(home, ".local", "state", "agentic", "run")
+	if c.SocketDir != expected {
+		t.Fatalf("expected socket dir %s, got %s", expected, c.SocketDir)
 	}
 }
 

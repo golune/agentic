@@ -8,9 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
-
-	"github.com/kilocode/agentic/internal/discovery"
 )
 
 // DefaultConfigFile is the default path to the Agentic config file.
@@ -35,24 +32,17 @@ func AllThemes() []Theme {
 
 // Config is the Agentic configuration.
 type Config struct {
+	Collapsed bool `json:"collapsed"`
 	// Version is the config schema version.
 	Version int `json:"version"`
 	// Theme is the active UI theme.
 	Theme Theme `json:"theme"`
-	// DataDir is the directory used to persist session state and sockets.
-	DataDir string `json:"data_dir"`
 	// SocketDir is the directory for Unix domain sockets used to reconnect
 	// to background sessions.
 	SocketDir string `json:"socket_dir"`
 	// OutputBufferMaxLines bounds the number of output lines retained per
 	// session to avoid unbounded memory growth.
 	OutputBufferMaxLines int `json:"output_buffer_max_lines"`
-	// DiscoveredAgents caches the last agent discovery result.
-	DiscoveredAgents []discovery.Agent `json:"discovered_agents,omitempty"`
-	// LastRefresh records when agents were last discovered.
-	LastRefresh time.Time `json:"last_refresh,omitempty"`
-	// ShowResourcePanel controls whether CPU/memory is shown in the sidebar.
-	ShowResourcePanel bool `json:"show_resource_panel"`
 }
 
 // DefaultConfig returns a config with sensible defaults.
@@ -61,10 +51,8 @@ func DefaultConfig() *Config {
 	return &Config{
 		Version:              1,
 		Theme:                ThemeDark,
-		DataDir:              filepath.Join(home, ".local", "share", "agentic"),
-		SocketDir:            filepath.Join(home, ".local", "state", "agentic", "sockets"),
+		SocketDir:            filepath.Join(home, ".local", "state", "agentic", "run"),
 		OutputBufferMaxLines: 10000,
-		ShowResourcePanel:    true,
 	}
 }
 
@@ -124,7 +112,19 @@ func (s *Service) Save() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(s.path, data, 0o644)
+	f, err := os.CreateTemp(filepath.Dir(s.path), ".agentic-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	_, err = f.Write(data)
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(f.Name(), s.path)
 }
 
 // Config returns the current configuration.
@@ -140,39 +140,6 @@ func (s *Service) SetTheme(t Theme) error {
 	}
 	s.config.Theme = t
 	return nil
-}
-
-// SetDataDir updates the data directory.
-func (s *Service) SetDataDir(dir string) {
-	s.config.DataDir = strings.TrimSpace(dir)
-}
-
-// SetSocketDir updates the socket directory.
-func (s *Service) SetSocketDir(dir string) {
-	s.config.SocketDir = strings.TrimSpace(dir)
-}
-
-// SetOutputBufferMaxLines bounds the output buffer size.
-func (s *Service) SetOutputBufferMaxLines(n int) {
-	if n > 0 {
-		s.config.OutputBufferMaxLines = n
-	}
-}
-
-// SetShowResourcePanel toggles the resource panel.
-func (s *Service) SetShowResourcePanel(v bool) {
-	s.config.ShowResourcePanel = v
-}
-
-// SetDiscoveredAgents caches the discovered agent list.
-func (s *Service) SetDiscoveredAgents(agents []discovery.Agent) {
-	s.config.DiscoveredAgents = agents
-	s.config.LastRefresh = time.Now()
-}
-
-// DiscoveredAgents returns the cached discovered agents.
-func (s *Service) DiscoveredAgents() []discovery.Agent {
-	return s.config.DiscoveredAgents
 }
 
 // Path returns the config file path.
