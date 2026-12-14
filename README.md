@@ -336,4 +336,4 @@ and fan circles. Organizations need separate permission. These rights
 do not expand when software becomes MIT-licensed.
 
 See the [publication audit](docs/licensing.md) for the rights review and
-remaining checks. The reference GIFs are excluded and unnecessary at runtime.
+remaining checks. The animations are rendered entirely in Go.

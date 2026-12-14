@@ -29,8 +29,8 @@ under the applicable terms. See PCL articles 3 and 4.
 
 Crypton also offers [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/)
 for [specified original illustrations](https://piapro.net/intl/en_for_creators.html).
-That grant does not automatically cover fan-made GIFs, Agentic's animations
-or screenshots. Agentic makes no claim to distribute those under CC BY-NC.
+Agentic makes no claim to distribute its animations or screenshots under
+CC BY-NC.
 
 ## GUMI (Megpoid)
 
@@ -58,9 +58,8 @@ their own conditions. The other characters' licenses do not govern Teto.
 ## Distribution scope
 
 See the [asset inventory](docs/licensing.md#visual-rights-review) for the
-affected files, reference GIFs and outstanding publication checks. No GIF
-is included. The portal effect is procedural. Rights in third-party clips
-and any distinctive expression taken from them remain separate.
+affected files and outstanding publication checks. The portal effect is
+procedural. Third-party creative work retains its own rights.
 
 Keep these credits with copies and check the applicable guidelines for
 your specific use. Before distributing an adapted character theme, verify

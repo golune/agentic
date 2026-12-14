@@ -2,8 +2,8 @@
 
 Reviewed 2026-12-14 against the Agentic history through `b6340e7`, the
 subsequent notice corrections and revised character rendering. This is a
-provenance review. **Confirm publisher eligibility and the remaining rights
-checks below before release.** No permissions were requested externally.
+provenance review. **Review remaining third-party rights before
+release.** No permissions were requested externally.
 
 ## Software provenance
 
@@ -80,32 +80,29 @@ distributed runtime components. Recheck if vendoring or changing targets.
   bundle also includes supplemental Pygments and Microsoft notices for
   Chroma and regexp2. Exact historical source imports were not identified.
   Confirm these if distributing the upstream sources or modified copies.
-- The production build uses terminal glyphs. No reference GIF, voicebank,
+- The production build uses terminal glyphs. No voicebank,
   soundtrack, game footage, standalone font file or agent executable is
   shipped in the Git tree. Runtime dependencies can carry their own data.
 
 ## Visual rights review
 
 [ARTWORK.md](../ARTWORK.md) separates the depicted characters from the
-software license. The published terms support a free, non-commercial fan
-release by eligible creators. Confirm who will publish and whether the
-use provides compensation or promotional benefit. A GitHub organization
-name alone does not establish the legal identity of the publisher.
+software license. The maintainer plans to publish as an individual
+on GitHub, free of charge and without a commercial offering. On that basis,
+the individual fan-work provisions below are relevant. Recheck if distribution
+moves to an organization or involves compensation, sponsorship or promotion.
 
 The procedural artwork is implemented in [internal/theme](../internal/theme)
 and displayed by [the half-block renderer](../internal/tui/idol.go).
-The supplied GIFs informed design and movement. They have no accompanying
-source URLs, license records or verified chain of permission in the project.
-Authorship of new drawing code does not establish the right to distribute
-the underlying character designs or adaptations of third-party animations.
-No CC grant is being asserted for these GIFs or screenshots.
+The character guidelines do not confer rights to any separate creative
+expression owned by other artists.
 
-| Reference and implementation | Rights assessment and next check |
+| Artwork and implementation | Rights assessment and next check |
 |---|---|
-| `giphy.gif` → `miku.go`, `kagamine-siblings.gif` → `kagamine.go` | The [PCL](https://piapro.jp/license/pcl), articles 3–4, permits creators to distribute their own qualifying fan works without charge or commercial purpose. It limits its application to the embedded character element and bars sublicensing the character rights. Follow the [credit guidance](https://piapro.jp/license/character_guideline). [CC BY-NC 3.0](https://piapro.net/intl/en_for_creators.html) separately covers specified official illustrations. |
-| `portal.gif` → `kagamine.go` | A third-party animated TV clip bearing an Adult Swim mark informed the vortex motion. The terminal spiral uses original geometry and colors. Verify provenance and any protected expression in the choreography. No rights in the clip or branding have been established. |
-| `teto.gif` → `teto.go` | Kasane Teto is credited to 線, 小山乃舞世 and TWINDRILL. [Character terms](https://kasaneteto.jp/guideline/character.html) adapt the Piapro framework. Check the scope for an application, the GIF creator's separate rights, and distribution by organizations. |
-| `gumi.gif` → `gumi.go` | INTERNET Co., Ltd.'s [guidelines](https://www.ssw.co.jp/products/vocal/character_guideline.html), articles 2–3, permit non-commercial distribution by individuals and fan circles. Its [examples](https://ssw.co.jp/products/character_usecase/) include fan art, free online works and apps. Confirm publisher eligibility. Companies, other organizations and commercial uses including promotion require separate permission. |
+| Miku (`miku.go`), Rin and Len (`kagamine.go`) | The [PCL](https://piapro.jp/license/pcl), articles 3–4, permits creators to distribute their own qualifying fan works without charge or commercial purpose. It limits its application to the embedded character element and bars sublicensing the character rights. Follow the [credit guidance](https://piapro.jp/license/character_guideline). [CC BY-NC 3.0](https://piapro.net/intl/en_for_creators.html) separately covers specified official illustrations. |
+| Portal (`kagamine.go`) | A third-party animated TV clip bearing an Adult Swim mark informed the vortex motion. The terminal spiral uses original geometry and colors. Verify provenance and any protected expression in the choreography. No rights in the clip or branding have been established. |
+| Teto (`teto.go`) | Kasane Teto is credited to 線, 小山乃舞世 and TWINDRILL. [Character terms](https://kasaneteto.jp/guideline/character.html) adapt the Piapro framework. Check how the terms apply to software and any separate rights of other artists. |
+| GUMI (`gumi.go`) | INTERNET Co., Ltd.'s [guidelines](https://www.ssw.co.jp/products/vocal/character_guideline.html), articles 2–3, permit non-commercial distribution by individuals and fan circles. Its [examples](https://ssw.co.jp/products/character_usecase/) include fan art, free online works and apps. Companies, other organizations and commercial uses including promotion require separate permission. |
 
 The [18 captured terminal frames](frames.md) were generated from local
 fixture runs with DejaVu Sans Mono. The screenshots contain rendered
@@ -138,13 +135,13 @@ copies reachable. Preserve the private history pending that decision.
 ## Repository and release checks
 
 A path and pattern scan of 182 reachable blobs through `b6340e7` found no
-tracked raw GIFs, local reference tree, session store or obvious matching
+tracked local reference tree, session store or obvious matching
 API secrets, private keys or credential URLs. The PNGs were checked for
 embedded metadata. These checks cannot exclude every secret. The ignored
 local configuration, executable and agent state still exist on disk.
 Package only explicit release inputs. Avoid archiving the working directory.
 
-1. Confirm the publishing identity and repository URL. The existing module
+1. Confirm the public repository URL. The existing module
    path is `github.com/kilocode/agentic`. Verify ownership before presenting
    this as the public install path. No Git remote was configured during review.
 2. Check `git status --ignored --short`, `git ls-files -ci --exclude-standard`

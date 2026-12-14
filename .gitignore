@@ -1,6 +1,6 @@
 # Local checkouts, raw animation references and development assets
 /references/
-*.gif
+*.[gG][iI][fF]
 /.freebuff/
 /.codex/
 /.kilo/

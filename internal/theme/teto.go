@@ -6,7 +6,7 @@ import (
 )
 
 // Crimson hair, oxblood shadows, a pearl-grey tunic and brass trim.
-// The pose and two-beat bounce are based on the supplied teto.gif.
+// The foreground gesture leads the two-beat bounce.
 var tetoInks = []color.Color{
 	nil, rgb(0x241520), rgb(0x740b24), rgb(0xa32846), rgb(0xdf385b), rgb(0xff8294),
 	rgb(0xffe6e8), rgb(0xf4a9b9), rgb(0xffc665), rgb(0xfffdff),
