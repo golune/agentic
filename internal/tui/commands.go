@@ -14,6 +14,7 @@ import (
 	"github.com/kilocode/agentic/internal/config"
 	"github.com/kilocode/agentic/internal/discovery"
 	"github.com/kilocode/agentic/internal/session"
+	"github.com/kilocode/agentic/internal/theme"
 	"github.com/kilocode/agentic/internal/tui/list"
 )
 
@@ -294,9 +295,11 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		m.notice = "Motion · " + arg
 	case "theme":
 		if arg == "" {
-			m.show(name, "Theme", []choice{{"miku", "Miku · cyan / sakura"}, {"dark", "Midnight · dark"},
-				{"light", "Daylight · light"},
-				{"charm", "Candy · charm"}})
+			var choices []choice
+			for _, d := range theme.All() {
+				choices = append(choices, choice{string(d.ID), d.Label})
+			}
+			m.show(name, "Theme", choices)
 			return nil
 		}
 		if err := m.cfg.SetTheme(config.Theme(arg)); err != nil {

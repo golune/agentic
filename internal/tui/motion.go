@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/kilocode/agentic/internal/theme"
 	"github.com/kilocode/agentic/internal/tui/style"
 )
 
@@ -38,12 +39,12 @@ func (a *motion) step() {
 		a.start = now
 	}
 	a.t = now.Sub(a.start).Seconds()
-	a.energy = 1 - ease(now.Sub(a.pulse).Seconds())
+	a.energy = 1 - theme.Ease(now.Sub(a.pulse).Seconds())
 	if a.t >= 1.65 {
 		a.skip()
 	}
 }
-func ease(v float64) float64 { v = max(0, min(1, v)); return v * v * (3 - 2*v) }
+
 func (m *Model) level() int {
 	cfg := m.cfg.Config()
 	if cfg.ReducedMotion {
@@ -172,7 +173,7 @@ func (m *Model) startup(scr uv.Screen, r image.Rectangle) {
 		art = image.Rect(0, 1, w/2, h-1)
 		if h >= 17 && m.Active == "" {
 			// Land the artwork and title on their dashboard anchors.
-			k := ease((t - 1.25) / .4)
+			k := theme.Ease((t - 1.25) / .4)
 			move := func(from, to int) int { return from + int(math.Round(float64(to-from)*k)) }
 			x, y = move(x, m.layout.home.Min.X), move(y, m.layout.home.Min.Y-6)
 			bottom := m.layout.editor.Min.Y - 1
@@ -182,9 +183,9 @@ func (m *Model) startup(scr uv.Screen, r image.Rectangle) {
 			art = image.Rect(move(0, 1), 1, move(w/2, m.layout.home.Min.X-2), move(h-1, bottom))
 		}
 	}
-	shift := int((1 - ease(t*2.8)) * float64(art.Dx()) * .6)
-	drawIdol(scr, art.Sub(image.Pt(shift, 0)), t, true)
-	m.logo(scr, x, y, w-x, ease((t+.1)*1.6))
+	shift := int((1 - theme.Ease(t*2.8)) * float64(art.Dx()) * .6)
+	m.drawArt(scr, art.Sub(image.Pt(shift, 0)), t, true)
+	m.logo(scr, x, y, w-x, theme.Ease((t+.1)*1.6))
 	scan := "◌  Discovering agents"
 	if m.scanned {
 		scan = fmt.Sprintf("◆  %d CLIs detected", m.installed)

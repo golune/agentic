@@ -40,7 +40,7 @@ func TestSetTheme(t *testing.T) {
 
 func TestAllThemes(t *testing.T) {
 	themes := AllThemes()
-	if len(themes) < 4 {
-		t.Fatalf("expected at least 4 themes, got %d", len(themes))
+	if len(themes) < 5 {
+		t.Fatalf("expected at least 5 themes, got %d", len(themes))
 	}
 }

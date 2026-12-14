@@ -8,26 +8,33 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/kilocode/agentic/internal/theme"
 )
 
 // DefaultConfigFile is the default path to the Agentic config file.
 const DefaultConfigFile = "agentic.json"
 
 // Theme is the name of a color theme.
-type Theme string
+type Theme = theme.ID
 
 const (
-	ThemeMiku Theme = "miku"
-	ThemeDark Theme = "dark"
+	ThemeMiku = theme.Miku
+	ThemeTeto = theme.Teto
+	ThemeDark = theme.Dark
 	// ThemeLight is the light theme variant.
-	ThemeLight Theme = "light"
+	ThemeLight = theme.Light
 	// ThemeCharm is the Charmtone-inspired theme.
-	ThemeCharm Theme = "charm"
+	ThemeCharm = theme.Charm
 )
 
 // AllThemes returns every supported theme name.
 func AllThemes() []Theme {
-	return []Theme{ThemeMiku, ThemeDark, ThemeLight, ThemeCharm}
+	var ids []Theme
+	for _, d := range theme.All() {
+		ids = append(ids, d.ID)
+	}
+	return ids
 }
 
 // Config is the Agentic configuration.
@@ -161,11 +168,7 @@ func (s *Service) Path() string {
 
 // validTheme reports whether t is a known theme.
 func validTheme(t Theme) bool {
-	switch t {
-	case ThemeMiku, ThemeDark, ThemeLight, ThemeCharm:
-		return true
-	}
-	return false
+	return theme.Lookup(t).ID == t
 }
 
 // availableThemes returns a comma-separated list of theme names.

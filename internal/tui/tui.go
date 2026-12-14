@@ -17,9 +17,9 @@ import (
 	"github.com/kilocode/agentic/internal/config"
 	"github.com/kilocode/agentic/internal/discovery"
 	"github.com/kilocode/agentic/internal/session"
+	"github.com/kilocode/agentic/internal/theme"
 	"github.com/kilocode/agentic/internal/tui/anim"
 	"github.com/kilocode/agentic/internal/tui/list"
-	"github.com/kilocode/agentic/internal/tui/style"
 )
 
 type Model struct {
@@ -35,7 +35,8 @@ type Model struct {
 	width, height       int
 	layout              layout
 	renderer            frameRenderer
-	colors              style.Palette
+	colors              theme.Palette
+	character           *theme.Character
 	editor              textarea.Model
 	spinner             *anim.Anim
 	motion              motion
@@ -82,7 +83,8 @@ func (m *Model) setAgents(agents []discovery.Agent) {
 	m.home = 0
 }
 func (m *Model) theme() {
-	m.colors = style.PaletteFor(string(m.cfg.Config().Theme))
+	d := theme.Lookup(m.cfg.Config().Theme)
+	m.colors, m.character = d.Palette, d.Character
 	c := m.colors
 	s := textarea.StyleState{Text: lipgloss.NewStyle().Foreground(c.FG), Prompt: lipgloss.NewStyle().Foreground(c.Primary).Bold(true), Placeholder: lipgloss.NewStyle().Foreground(c.Muted), Selection: lipgloss.NewStyle().Background(c.Selected)}
 	m.editor.SetStyles(textarea.Styles{Focused: s, Blurred: s})

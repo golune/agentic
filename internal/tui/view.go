@@ -310,7 +310,7 @@ func (m *Model) welcome(scr uv.Screen) {
 				row(scr, 3, art.Max.Y+i, art.Dx()-4, paint(c.Muted, "↳ "+clean(shortPath(path))))
 			}
 		}
-		drawIdol(scr, art, m.motion.t, false)
+		m.drawArt(scr, art, m.motion.t, false)
 	}
 	if m.height >= 17 {
 		m.logo(scr, x, y-6, w, 1)

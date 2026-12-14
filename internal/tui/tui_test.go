@@ -196,3 +196,53 @@ func TestMotionLifecycle(t *testing.T) {
 		t.Fatal("clock failed to restart")
 	}
 }
+
+func TestCharacterThemeSwitch(t *testing.T) {
+	m, _ := model(t)
+	m.command("animations", "off")
+	original := m.View().Content
+	miku := m.character
+	if miku == nil {
+		t.Fatal("missing default character")
+	}
+	typeText(m, "/theme")
+	press(m, tea.KeyEnter)
+	if !strings.Contains(frame(t, m), "Kasane Teto") {
+		t.Fatal("theme missing from menu")
+	}
+	typeText(m, "teto")
+	press(m, tea.KeyEnter)
+	if m.character == nil || m.character == miku || m.cfg.Config().Theme != config.ThemeTeto || m.animate() != nil {
+		t.Fatal("wrong character or motion setting")
+	}
+	teto := m.View().Content
+	if original == teto {
+		t.Fatal("dashboard unchanged")
+	}
+	if err := m.cfg.Save(); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.NewService(m.cfg.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	restored := NewModel(cfg, nil, m.cwd, nil, m.out)
+	if restored.character != m.character || restored.colors != m.colors {
+		t.Fatal("theme lost after reload")
+	}
+	for _, d := range [][2]int{{128, 34}, {96, 24}, {72, 17}, {46, 12}, {16, 7}} {
+		m.Update(tea.WindowSizeMsg{Width: d[0], Height: d[1]})
+		for _, intro := range []bool{true, false} {
+			m.motion.intro = intro
+			frame(t, m)
+		}
+	}
+	m.command("theme", "dark")
+	if m.character != nil {
+		t.Fatal("stale character")
+	}
+	m.command("theme", "miku")
+	if m.character != miku {
+		t.Fatal("failed to restore Miku")
+	}
+}
