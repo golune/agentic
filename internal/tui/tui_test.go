@@ -51,7 +51,7 @@ func frame(t *testing.T, m *Model) string {
 	return s
 }
 func active() session.Snapshot {
-	return session.Snapshot{Active: "1", Sessions: []session.Session{{ID: "1", Title: strings.Repeat("猫🦊", 20), CWD: "/tmp/项目", Status: "running", PID: 1}, {ID: "2", Title: "B"}}, Lines: []string{"\x1b[32mhello 界\x1b[0m", strings.Repeat("猫", 120)}}
+	return session.Snapshot{Active: "1", Sessions: []session.Session{{ID: "1", AgentID: "codex-rpc", Title: strings.Repeat("猫🦊", 20), CWD: "/tmp/项目", Status: "running", PID: 1}, {ID: "2", Title: "B"}}, Messages: []session.Message{{Role: "You", Text: "hello 界"}}, Lines: []string{"\x1b[32mhello 界\x1b[0m", strings.Repeat("猫", 120)}}
 }
 func TestLayout(t *testing.T) {
 	m, _ := model(t)

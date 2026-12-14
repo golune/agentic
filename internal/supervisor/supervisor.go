@@ -35,7 +35,7 @@ type hub struct {
 }
 type process struct {
 	session.Session
-	vt      *cvt.Emulator
+	terminal
 	file    *os.File
 	cmd     *exec.Cmd
 	in      chan string
@@ -116,28 +116,7 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 		if p.vt == nil {
 			continue
 		}
-		vt := p.vt
-		back := vt.ScrollbackLen()
-		if vt.IsAltScreen() {
-			back = 0
-		}
-		v.offset = min(max(v.offset, 0), back)
-		f.Offset = v.offset
-		for y := back - v.offset; y < back-v.offset+vt.Height(); y++ {
-			if y < back {
-				f.Lines = append(f.Lines, vt.Scrollback().Line(y).Render())
-				continue
-			}
-			line := make(uv.Line, vt.Width())
-			for x := range line {
-				if cell := vt.CellAt(x, y-back); cell != nil {
-					line[x] = *cell
-				}
-			}
-			f.Lines = append(f.Lines, line.Render())
-		}
-		pos := vt.CursorPosition()
-		f.CursorX, f.CursorY, f.CursorVisible = pos.X, pos.Y, !vt.CursorHidden() && v.offset == 0
+		p.frame(&f, v.position(p.ID))
 	}
 	return f
 }
@@ -147,9 +126,16 @@ func (s *hub) handle(c *client, r session.Request) error {
 		if r.Agent.Executable == "" || !strings.HasPrefix(r.Agent.Executable, "/") {
 			return errors.New("missing executable")
 		}
-		p := &process{Session: session.Session{ID: rand.Text()[:10], Title: r.Agent.Name, Draft: r.Draft, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
+		title := r.Title
+		if title == "" {
+			title = r.Agent.Name
+		}
+		if _, err := adapters.Args(r.Agent.ID, r.Model); err != nil {
+			return err
+		}
+		p := &process{Session: session.Session{ID: rand.Text()[:10], Title: title, Model: r.Model, Draft: r.Draft, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
 		s.sessions = append([]*process{p}, s.sessions...)
-		c.active, c.offset = p.ID, 0
+		c.active = p.ID
 		s.save()
 		return s.launch(p)
 	}
@@ -179,18 +165,18 @@ func (s *hub) handle(c *client, r session.Request) error {
 		}
 		switch r.Op {
 		case "select", "resize":
-			if c.active != p.ID {
-				c.offset = 0
-			}
+
 			c.active = p.ID
 			p.w, p.h = c.w, c.h
 			if p.vt != nil && p.PID != 0 && (p.vt.Width() != c.w || p.vt.Height() != c.h) {
-				p.vt.SetScrollbackSize(min(s.limit, 250000/c.w))
+
 				p.vt.Resize(c.w, c.h)
 				return pty.Setsize(p.file, p.size())
 			}
 		case "scroll":
-			c.offset += r.Delta
+			p.scroll(c, r.Delta)
+		case "latest":
+			*c.position(p.ID) = position{}
 		case "draft":
 			p.Draft = r.Text
 		case "rename":
@@ -202,13 +188,15 @@ func (s *hub) handle(c *client, r session.Request) error {
 					p.vt = nil
 					return nil
 				}
+				p.rows = nil
+				p.head = 0
 				p.vt.ClearScrollback()
 				p.vt.WriteString("\x1b[2J\x1b[H")
 			}
 			if p.rpc != nil {
 				p.rpc.history = nil
 			}
-			c.offset = 0
+			*c.position(p.ID) = position{}
 		case "model", "cwd", "restart", "resume", "stop":
 			if r.Op == "resume" && p.PID != 0 {
 				return errors.New("already running")
@@ -251,7 +239,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 				}
 			})
 		case "send":
-			c.offset = 0
+			*c.position(p.ID) = position{}
 			return p.send(r.Text)
 		case "approve", "deny":
 			if p.rpc == nil || p.PID == 0 {
@@ -259,6 +247,20 @@ func (s *hub) handle(c *client, r session.Request) error {
 			}
 			return p.decide(r.Token, r.Op == "approve")
 		case "click", "wheel", "release", "motion":
+			if r.Op == "wheel" && p.vt != nil && (!p.mouse() || r.Mouse.Mod.Contains(uv.ModAlt) || c.position(p.ID).offset > 0) {
+				if p.vt.IsAltScreen() && !r.Mouse.Mod.Contains(uv.ModAlt) && c.position(p.ID).offset == 0 {
+					return nil
+				}
+				delta := 3
+				if r.Mouse.Button == uv.MouseWheelDown {
+					delta = -3
+				}
+				p.scroll(c, delta)
+				return nil
+			}
+			if c.position(p.ID).offset > 0 {
+				return nil
+			}
 			if p.vt == nil || p.Status != "running" {
 				return nil
 			}
@@ -282,6 +284,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 			if p.rpc != nil {
 				return p.interrupt()
 			}
+			*c.position(p.ID) = position{}
 			if r.Op == "paste" {
 				p.vt.Paste(r.Text)
 			} else if r.Op == "interrupt" {
@@ -353,8 +356,10 @@ func (s *hub) launch(p *process) (err error) {
 			return err
 		}
 		input, output = p.file, p.file
-		p.vt = cvt.NewEmulator(p.w, p.h)
-		p.vt.SetScrollbackSize(min(s.limit, 250000/max(1, p.w)))
+		p.terminal = newTerminal(p.w, p.h, s.limit)
+		for c := range s.clients {
+			delete(c.views, p.ID)
+		}
 	}
 	p.cmd, p.PID, p.Status = cmd, cmd.Process.Pid, "running"
 	p.in, p.done = make(chan string, 128), make(chan struct{})
@@ -422,13 +427,7 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 			n, err := r.Read(buf)
 			if n > 0 {
 				s.mu.Lock()
-				before := p.vt.ScrollbackLen()
-				p.vt.Write(buf[:n])
-				for c := range s.clients {
-					if c.active == p.ID && c.offset > 0 {
-						c.offset += max(0, p.vt.ScrollbackLen()-before)
-					}
-				}
+				s.writeTerminal(p, buf[:n])
 				p.Activity = time.Now()
 				for c := range s.clients {
 					if c.active == p.ID {

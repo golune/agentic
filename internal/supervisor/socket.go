@@ -92,10 +92,11 @@ func Serve(limit int) error {
 }
 
 type client struct {
-	active       string
-	w, h, offset int
-	notice       string
-	wake         chan struct{}
+	active string
+	w, h   int
+	views  map[string]*position
+	notice string
+	wake   chan struct{}
 }
 
 func (s *hub) serve(ln *net.UnixListener) error {

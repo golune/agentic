@@ -14,6 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/config"
 	"github.com/kilocode/agentic/internal/discovery"
 	"github.com/kilocode/agentic/internal/session"
@@ -31,19 +32,21 @@ type Model struct {
 	out           chan<- session.Request
 	Err           error
 	session.Snapshot
-	width, height              int
-	layout                     layout
-	renderer                   frameRenderer
-	colors                     style.Palette
-	editor                     textarea.Model
-	spinner                    *anim.Anim
-	ticking                    bool
-	sidebar, collapsed, direct bool
-	index, home, scroll        int
-	menu                       *list.FilterableList
-	dialog                     *dialog
-	notice                     string
-	chat                       chatCache
+	width, height       int
+	layout              layout
+	renderer            frameRenderer
+	colors              style.Palette
+	editor              textarea.Model
+	spinner             *anim.Anim
+	ticking             bool
+	sidebar, collapsed  bool
+	positions           map[string]int
+	expanded            map[string]bool
+	index, home, scroll int
+	menu                *list.FilterableList
+	dialog              *dialog
+	notice              string
+	chat                chatCache
 }
 type tick time.Time
 type discovered []discovery.Agent
@@ -65,27 +68,14 @@ func NewModel(cfg *config.Service, agents []discovery.Agent, cwd string, in *jso
 	ta.KeyMap.LineStart = key.NewBinding(key.WithKeys("home", "ctrl+a"))
 	ta.KeyMap.SelectAll = key.NewBinding(key.WithKeys("ctrl+shift+a"))
 	ta.Focus()
-	m := &Model{cfg: cfg, cwd: cwd, input: in, out: out, editor: ta, collapsed: cfg.Config().Collapsed}
+	m := &Model{positions: map[string]int{}, expanded: map[string]bool{}, cfg: cfg, cwd: cwd, input: in, out: out, editor: ta, collapsed: cfg.Config().Collapsed}
 	m.setAgents(agents)
 	m.theme()
 	return m
 }
 
 func (m *Model) setAgents(agents []discovery.Agent) {
-	m.agents = nil
-	for _, a := range agents {
-		m.agents = append(m.agents, a)
-		if a.ID == "kilo" || a.ID == "opencode" {
-			a.ID += "-acp"
-			a.Name += " · structured"
-			m.agents = append(m.agents, a)
-		}
-		if a.ID == "codex" {
-			a.ID = "codex-rpc"
-			a.Name = "Codex · structured"
-			m.agents = append(m.agents, a)
-		}
-	}
+	m.agents = adapters.Modes(agents)
 	m.home = 0
 }
 func (m *Model) theme() {
@@ -117,7 +107,7 @@ func (m *Model) op(op, text string) bool {
 	return m.request(session.Request{Op: op, Text: text, ID: m.Active})
 }
 func (m *Model) SaveDraft() {
-	if m.Active != "" {
+	if m.Active != "" && !m.native() {
 		m.op("draft", m.editor.Value())
 	}
 }
@@ -129,6 +119,10 @@ func (m *Model) current() *session.Session {
 	}
 	return nil
 }
+func (m *Model) native() bool { s := m.current(); return s != nil && !s.Structured() }
+func (m *Model) direct() bool {
+	return m.native() && m.current().PID != 0 && !m.sidebar && m.dialog == nil
+}
 func (m *Model) working() bool {
 	s := m.current()
 	return s != nil && s.PID != 0 && s.Permission == "" && (s.Busy || time.Since(s.Activity) < 900*time.Millisecond)
@@ -136,7 +130,7 @@ func (m *Model) working() bool {
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	m.reuseBackdrop = false
-	if e, ok := msg.(tea.MouseMsg); ok && m.direct {
+	if e, ok := msg.(tea.MouseMsg); ok && m.direct() {
 		mouse := uv.Mouse(e.Mouse())
 		r := m.layout.chat
 		if image.Pt(mouse.X, mouse.Y).In(r) {
@@ -161,18 +155,21 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case session.Snapshot:
 		changed := v.Active != m.Active
-		m.Snapshot = v
-		if s := m.current(); s == nil || s.PID == 0 {
-			m.direct = false
+		if changed {
+			m.positions[m.Active] = m.scroll
 		}
+		m.Snapshot = v
 		if d := m.dialog; d != nil && d.review != "" && (m.current() == nil || m.current().RequestID != d.token) {
 			m.dialog = nil
 		}
 		if changed {
-			m.direct, m.sidebar, m.menu, m.dialog, m.scroll = false, false, nil, nil, 0
+			m.sidebar, m.menu, m.dialog, m.scroll = false, nil, nil, m.positions[v.Active]
+			m.chat = chatCache{}
 			m.editor.Reset()
 			if s := m.current(); s != nil {
-				m.editor.SetValue(s.Draft)
+				if s.Structured() {
+					m.editor.SetValue(s.Draft)
+				}
 				for i, r := range m.Sessions {
 					if r.ID == s.ID {
 						m.index = i
@@ -191,11 +188,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.notice = ""
 		cmd = m.key(v)
 	case tea.PasteMsg:
-		if m.direct {
+		if m.direct() {
 			m.op("paste", v.Content)
+		} else if m.dialog != nil && m.dialog.form != nil {
+			m.formKey(v)
 		} else if m.dialog != nil {
 			m.dialog.edit(v)
-		} else if !m.sidebar {
+		} else if !m.sidebar && !m.native() {
 			cmd = m.edit(v)
 		}
 	case tea.MouseClickMsg:
@@ -229,7 +228,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	default:
 		if m.dialog != nil {
 			m.dialog.edit(msg)
-		} else if !m.direct && !m.sidebar {
+		} else if !m.native() && !m.sidebar {
 			cmd = m.edit(msg)
 		}
 	}
@@ -268,26 +267,54 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	if m.dialog != nil {
 		return m.dialogKey(k)
 	}
-	if key == "ctrl+t" {
-		if s := m.current(); s != nil && !s.Structured() && s.PID != 0 {
-			m.direct = !m.direct
-			m.sidebar = false
-			m.menu = nil
+	switch key {
+	case "f2":
+		m.show("help", "Agentic  /  Commands", commands)
+		return nil
+	case "f3":
+		return m.command("sessions", "")
+	case "f4":
+		m.scroll = 0
+		if m.native() {
+			m.op("latest", "")
 		}
 		return nil
-	}
-	if m.direct {
-		m.request(session.Request{ID: m.Active, Op: "key", Key: uv.KeyPressEvent(k)})
+	case "ctrl+t":
+		if m.layout.side.Empty() {
+			return m.command("sessions", "")
+		}
+		m.sidebar = !m.sidebar
 		return nil
-	}
-	switch key {
-	case "ctrl+q":
-		return tea.Quit
 	case "ctrl+b":
 		m.collapse()
 		return nil
 	case "ctrl+n":
 		return m.command("new", "")
+	case "ctrl+q":
+		return tea.Quit
+	case "f6":
+		m.expanded[m.Active] = !m.expanded[m.Active]
+		m.chat = chatCache{}
+		return nil
+	}
+	if m.native() && !m.sidebar {
+		switch key {
+		case "alt+pgup", "alt+pgdown", "pgup", "pgdown":
+			if strings.HasPrefix(key, "alt+") || m.Offset > 0 || (!m.Alternate && !m.MouseReporting) {
+				d := max(1, m.layout.chat.Dy()-1)
+				if strings.HasSuffix(key, "pgdown") {
+					d = -d
+				}
+				m.scrollBy(d)
+				return nil
+			}
+		}
+		if m.direct() {
+			m.request(session.Request{ID: m.Active, Op: "key", Key: uv.KeyPressEvent(k)})
+		}
+		return nil
+	}
+	switch key {
 	case "ctrl+p":
 		m.review()
 		return nil
@@ -363,7 +390,8 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		}
 		if m.Active == "" {
 			if m.home < len(m.agents) {
-				return m.command("new", m.agents[m.home].ID)
+				m.create(m.agents[m.home])
+				return nil
 			}
 			if i := m.home - len(m.agents); i < len(m.Sessions) {
 				return m.command("resume", m.Sessions[i].ID)

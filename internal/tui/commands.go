@@ -3,7 +3,7 @@ package tui
 import (
 	"fmt"
 	"os"
-	"path/filepath"
+
 	"strconv"
 	"strings"
 	"time"
@@ -44,6 +44,8 @@ var commands = []choice{
 }
 
 type dialog struct {
+	form               *creation
+	hint, problem      string
 	name, title, token string
 	field              textinput.Model
 	items              *list.FilterableList
@@ -92,7 +94,12 @@ func (d *dialog) edit(msg tea.Msg) {
 	before := d.field.Value()
 	d.field, _ = d.field.Update(msg)
 	if d.items != nil && before != d.field.Value() {
-		d.items.SetFilter(d.field.Value())
+		q := d.field.Value()
+		if d.name == "help" {
+			q = strings.TrimPrefix(q, "/")
+			q, _, _ = strings.Cut(q, " ")
+		}
+		d.items.SetFilter(q)
 		d.items.SelectFirst()
 	}
 }
@@ -130,6 +137,10 @@ func (m *Model) review() {
 }
 func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 	d := m.dialog
+	if d.form != nil {
+		m.formKey(k)
+		return nil
+	}
 	key := k.String()
 	switch key {
 	case "esc", "ctrl+c":
@@ -150,6 +161,13 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 		}
 		return nil
 	}
+	if d.name == "help" && key == "enter" {
+		raw := strings.TrimPrefix(d.field.Value(), "/")
+		if name, arg, ok := strings.Cut(raw, " "); ok {
+			m.dialog = nil
+			return m.command(name, strings.TrimSpace(arg))
+		}
+	}
 	if key != "enter" {
 		d.edit(k)
 		return nil
@@ -167,6 +185,13 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 	}
 	m.dialog = nil
 	switch d.name {
+	case "new":
+		for _, a := range m.agents {
+			if a.ID == value {
+				m.create(a)
+				return nil
+			}
+		}
 	case "help", "settings":
 		return m.command(value, "")
 	case "sessions", "switch", "status", "resources":
@@ -186,7 +211,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		if arg == "" {
 			opts := []choice{}
 			for _, a := range m.agents {
-				opts = append(opts, choice{a.ID, fmt.Sprintf("%-21s %s", a.Name, a.Executable)})
+				opts = append(opts, choice{a.ID, fmt.Sprintf("%-16s %-4s  %s", a.Name, adapters.For(a.ID).Protocol, a.Executable)})
 			}
 			m.show("new", "New session · "+shortPath(m.cwd), opts)
 			return nil
@@ -195,19 +220,11 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		if dir == "" {
 			dir = m.cwd
 		}
-		path, err := resolveDir(dir)
-		if err != nil {
-			m.notice = err.Error()
-			return nil
-		}
 		for _, a := range m.agents {
 			if a.ID == id || a.Basename == id {
-				m.SaveDraft()
-				draft := ""
-				if m.Active == "" {
-					draft = m.editor.Value()
+				if err := m.launch(&creation{agent: a, path: dir}); err != nil {
+					m.notice = err.Error()
 				}
-				m.request(session.Request{Op: "new", Agent: a, Text: path, Draft: draft})
 				return nil
 			}
 		}
@@ -228,9 +245,9 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		}
 		opts := []choice{}
 		for _, s := range m.Sessions {
-			label := fmt.Sprintf("%s  %s  %s  %s", s.Title, s.Status, s.ID, shortPath(s.CWD))
+			label := fmt.Sprintf("%s  %s  %s  %s", s.Title, s.State(), s.ID, shortPath(s.CWD))
 			if name == "status" {
-				label = fmt.Sprintf("%s  %s  PID %d  %s  %s", s.Title, s.Status, s.PID, s.Model, s.Detail)
+				label = fmt.Sprintf("%s  %s  PID %d  %s  %s", s.Title, s.State(), s.PID, s.Model, s.Detail)
 			}
 			opts = append(opts, choice{s.ID, label})
 		}
@@ -241,7 +258,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		}
 		m.show(name, "Sessions · "+name, opts)
 	case "help":
-		m.show("help", "Commands · // native · Ctrl+T terminal", commands)
+		m.show("help", "Agentic · F2 commands · F3 sessions", commands)
 	case "settings":
 		m.show("settings", "Settings", []choice{{"sidebar", "Toggle sidebar · Ctrl+B"},
 			{"theme", "Choose theme"},
@@ -270,12 +287,24 @@ func (m *Model) command(name, arg string) tea.Cmd {
 			return nil
 		}
 		if arg == "" {
+			if name == "cwd" {
+				m.createStep(&creation{}, "cwd")
+				return nil
+			}
+			if name == "model" && len(m.current().Models) > 0 {
+				var opts []choice
+				for _, model := range m.current().Models {
+					opts = append(opts, choice{model, model})
+				}
+				m.show("model", "Choose model · restarts process", opts)
+				return nil
+			}
 			titles := map[string]string{"rename": "Rename session", "cwd": "Directory · restarts process", "model": "Model ID · restarts process", "broadcast": "Send to all ready sessions"}
 			m.show(name, titles[name], nil)
 			return nil
 		}
 		if name == "cwd" {
-			path, err := resolveDir(arg)
+			path, err := resolveDir(m.cwd, arg)
 			if err != nil {
 				m.notice = err.Error()
 				return nil
@@ -309,27 +338,6 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		m.notice = "Unknown command · use // to forward"
 	}
 	return nil
-}
-func resolveDir(dir string) (string, error) {
-	if dir == "~" || strings.HasPrefix(dir, "~/") {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return "", err
-		}
-		dir = filepath.Join(home, dir[1:])
-	}
-	path, err := filepath.Abs(dir)
-	if err != nil {
-		return "", err
-	}
-	fi, err := os.Stat(path)
-	if err != nil {
-		return "", err
-	}
-	if !fi.IsDir() {
-		return "", fmt.Errorf("%s is not a directory", path)
-	}
-	return path, nil
 }
 
 type resourcesMsg []choice

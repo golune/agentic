@@ -1,0 +1,102 @@
+package supervisor
+
+import (
+	"charm.land/cvt"
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
+	"github.com/kilocode/agentic/internal/session"
+)
+
+// CVT owns parsing and the live grid. Drain its primary rows into a compact
+// rendered ring after each read. Count pushes even when the ring is full.
+type terminal struct {
+	vt          *cvt.Emulator
+	modes       map[ansi.Mode]bool
+	rows        []string
+	head, limit int
+}
+type position struct {
+	offset int
+	unread bool
+}
+
+func (c *client) position(id string) *position {
+	if c.views == nil {
+		c.views = map[string]*position{}
+	}
+	if c.views[id] == nil {
+		c.views[id] = &position{}
+	}
+	return c.views[id]
+}
+func newTerminal(w, h, limit int) terminal {
+	t := terminal{vt: cvt.NewEmulator(w, h), limit: limit, modes: map[ansi.Mode]bool{}}
+	modes := t.modes
+	t.vt.SetCallbacks(cvt.Callbacks{
+		EnableMode:  func(mode ansi.Mode) { modes[mode] = true },
+		DisableMode: func(mode ansi.Mode) { delete(modes, mode) },
+	})
+	t.vt.SetScrollbackSize(min(limit, 16384))
+	return t
+}
+func (t *terminal) mouse() bool {
+	return t.modes[ansi.ModeMouseX10] || t.modes[ansi.ModeMouseNormal] || t.modes[ansi.ModeMouseHighlight] || t.modes[ansi.ModeMouseButtonEvent] || t.modes[ansi.ModeMouseAnyEvent]
+}
+func (s *hub) writeTerminal(p *process, b []byte) {
+	p.vt.Write(b)
+	n := p.vt.ScrollbackLen()
+	sb := p.vt.Scrollback()
+	for i := range n {
+		line := sb.Line(i).Render()
+		if len(p.rows) < p.limit {
+			p.rows = append(p.rows, line)
+		} else {
+			p.rows[p.head] = line
+			p.head = (p.head + 1) % p.limit
+		}
+	}
+	p.vt.ClearScrollback()
+	for c := range s.clients {
+		if pos := c.views[p.ID]; pos != nil && pos.offset > 0 {
+			pos.offset = min(len(p.rows), pos.offset+n)
+			pos.unread = true
+		}
+	}
+}
+func (t *terminal) frame(f *session.Snapshot, pos *position) {
+	vt := t.vt
+	back := len(t.rows)
+	f.Alternate, f.MouseReporting = vt.IsAltScreen(), t.mouse()
+	pos.offset = min(max(0, pos.offset), back)
+	f.Offset, f.Unread = pos.offset, pos.unread
+	for y := -pos.offset; y < vt.Height()-pos.offset; y++ {
+		switch {
+		case y < 0:
+			f.Lines = append(f.Lines, t.rows[(t.head+back+y)%back])
+		case f.Alternate && pos.offset > 0:
+			// History override must not splice the alternate application into main history.
+			f.Lines = append(f.Lines, "")
+		default:
+			line := make(uv.Line, vt.Width())
+			for x := range line {
+				if cell := vt.CellAt(x, y); cell != nil {
+					line[x] = *cell
+				}
+			}
+			f.Lines = append(f.Lines, line.Render())
+		}
+	}
+	pt := vt.CursorPosition()
+	f.CursorX, f.CursorY, f.CursorVisible = pt.X, pt.Y, !vt.CursorHidden() && pos.offset == 0
+}
+func (p *process) scroll(c *client, delta int) {
+	pos := c.position(p.ID)
+	if len(p.rows) == 0 && delta > 0 {
+		c.notice = "No primary history · F4 live"
+		return
+	}
+	pos.offset = min(len(p.rows), max(0, pos.offset+delta))
+	if pos.offset == 0 {
+		pos.unread = false
+	}
+}

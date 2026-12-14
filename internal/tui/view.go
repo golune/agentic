@@ -13,6 +13,7 @@ import (
 	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/tui/list"
 	"github.com/kilocode/agentic/internal/tui/style"
@@ -44,6 +45,10 @@ func (m *Model) resize() {
 	height := max(1, m.editor.Height())
 	l.editor = image.Rect(x, h-2-height, w-1, h-2)
 	l.chat = image.Rect(x, 2, w-1, l.editor.Min.Y-1)
+	if m.native() {
+		l.editor = image.Rectangle{}
+		l.chat = image.Rect(l.side.Dx(), 2, w, h-1)
+	}
 	if l.chat != m.layout.chat {
 		m.request(session.Request{Op: "resize", Width: l.chat.Dx(), Height: l.chat.Dy()})
 	}
@@ -161,7 +166,7 @@ func (m *Model) View() tea.View {
 func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	c, l := m.colors, m.layout
 	defer tint(scr, b, c.BG, c.FG)
-	if l.editor.Empty() {
+	if l.chat.Empty() {
 		row(scr, 0, 0, m.width, paint(c.Primary, "Agentic · enlarge terminal"))
 		return nil
 	}
@@ -184,23 +189,21 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		row(scr, m.width-2-ansi.StringWidth(right), 0, ansi.StringWidth(right), paint(c.Muted, right))
 	}
 	tint(scr, image.Rect(0, 0, m.width, 1), c.Surface, c.FG)
-	footer := "/ commands   Tab sessions   Ctrl+N new   Ctrl+T terminal   Ctrl+Q quit"
+	footer := ""
 	if s := m.current(); s != nil {
 		m.drawSession(scr, s)
-		if m.width < 74 {
-			footer = "/ commands   Tab switch   ^T terminal   ^Q quit"
-		}
-		if m.width < 51 {
-			footer = "/ menu  Tab switch  ^T PTY  ^Q quit"
-		}
-		if s.Structured() {
-			footer = "/ commands   Tab switch   Ctrl+C interrupt   Ctrl+Q quit"
+		footer = "/ commands   F3 sessions   F6 tools   Ctrl+C interrupt   ^Q quit"
+		if m.native() {
+			footer = "F2 commands   F3 sessions   ^T focus   F4 latest   ^Q quit"
+			if m.width < 61 {
+				footer = "F2 menu  F3 switch  F4 live  ^Q quit"
+			}
+			if m.width < 40 {
+				footer = "F2 menu  F3 switch"
+			}
 		}
 		if m.sidebar {
-			footer = "↑↓ navigate   Enter select   Tab compose   Ctrl+B collapse"
-		}
-		if m.direct {
-			footer = "DIRECT   Ctrl+T return to composer   ·   All other keys go to the agent"
+			footer = "Agentic   ↑↓ navigate   Enter select   Esc return"
 		}
 		if s.Permission != "" {
 			footer = bold(c.Warning, "Approval pending   Ctrl+P review")
@@ -228,16 +231,14 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	}
 	row(scr, 2, m.height-1, m.width-3, footer)
 	tint(scr, image.Rect(0, m.height-1, m.width, m.height), c.BG, c.Muted)
-	r := l.editor
-	panel := image.Rect(r.Min.X, r.Min.Y-1, r.Max.X, r.Max.Y+1)
-	if m.direct {
-		row(scr, r.Min.X+1, r.Min.Y, r.Dx()-2, bold(c.Accent, "● Native terminal  ·  Ctrl+T to compose"))
-		tint(scr, panel, c.Surface, c.FG)
-		if m.CursorVisible && image.Pt(m.CursorX, m.CursorY).In(image.Rect(0, 0, l.chat.Dx(), l.chat.Dy())) {
+	if m.native() {
+		if m.direct() && m.CursorVisible && image.Pt(m.CursorX, m.CursorY).In(image.Rect(0, 0, l.chat.Dx(), l.chat.Dy())) {
 			return tea.NewCursor(l.chat.Min.X+m.CursorX, l.chat.Min.Y+m.CursorY)
 		}
 		return nil
 	}
+	r := l.editor
+	panel := image.Rect(r.Min.X, r.Min.Y-1, r.Max.X, r.Max.Y+1)
 	r.Min.X++
 	draw(scr, r, m.editor.View())
 	bar := c.Primary
@@ -291,12 +292,7 @@ func (m *Model) welcome(scr uv.Screen) {
 		if idx < len(m.agents) {
 			a := m.agents[idx]
 			title = a.Name
-			hint = a.Basename
-			if a.ID == "codex-rpc" {
-				hint = "app-server"
-			} else if strings.HasSuffix(a.ID, "-acp") {
-				hint = "ACP"
-			}
+			hint = string(adapters.For(a.ID).Protocol)
 		} else {
 			s := m.Sessions[idx-len(m.agents)]
 			title = s.Title
@@ -347,7 +343,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 			}
 			row(scr, 0, y, w-1, prefix+icon+" "+clean(v.Title))
 			if y+1 < l.side.Max.Y {
-				row(scr, 3, y+1, w-4, paint(c.Muted, clean(filepath.Base(v.CWD))))
+				row(scr, 3, y+1, w-4, paint(c.Muted, v.State()+" · "+clean(filepath.Base(v.CWD))))
 			}
 			if v.ID == s.ID || m.sidebar && i == m.index {
 				tint(scr, image.Rect(0, y, w, min(y+2, l.side.Max.Y)), c.Selected, c.FG)
@@ -357,17 +353,32 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	}
 	r := l.chat
 	title := bold(c.Primary, clean(s.Title)) + "  " + paint(c.Muted, clean(shortPath(s.CWD)+"  "+s.Model))
-	status := paint(c.Success, s.Status)
+	status := paint(c.Success, s.State())
+	if m.native() && s.PID > 0 {
+		status = bold(c.Primary, "◆ PTY")
+		if !m.direct() {
+			status = bold(c.Accent, "Agentic")
+		}
+	}
+	if s.Structured() && s.Tokens > 0 {
+		title += "  " + paint(c.Primary, fmt.Sprintf("%d tok", s.Tokens))
+	}
+	if s.Structured() && s.Window > 0 {
+		title += "  " + paint(c.Success, fmt.Sprintf("%d%% ctx", s.Used*100/s.Window))
+	}
 	if s.PID == 0 {
 		status = paint(c.Warning, s.Status)
 	}
 	if s.Initializing {
 		status = paint(c.Muted, "Connecting…")
-	} else if m.working() {
+	} else if s.Structured() && m.working() {
 		status = m.spinner.Render()
 	}
 	if m.Offset+m.scroll > 0 {
-		status = paint(c.Accent, fmt.Sprintf("↑ %d", m.Offset+m.scroll))
+		status = paint(c.Accent, fmt.Sprintf("↑ %d · F4 live", m.Offset+m.scroll))
+		if m.Unread {
+			status = bold(c.Warning, "↓ New · F4 live")
+		}
 	}
 	width := ansi.StringWidth(status)
 	row(scr, r.Min.X, 1, r.Dx()-width-1, title)
@@ -429,7 +440,15 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 			drawPicker(scr, l.items, d.items)
 		}
 	}
-	row(scr, x, r.Max.Y-2, w, paint(c.Muted, "Enter select   Esc cancel"))
+	hint := "Enter select   Esc cancel"
+	if d.hint != "" {
+		hint = d.hint
+	}
+	if d.problem != "" {
+		row(scr, x, r.Max.Y-2, w, paint(c.Warning, clean(d.problem)))
+	} else {
+		row(scr, x, r.Max.Y-2, w, paint(c.Muted, hint))
+	}
 	cur := d.field.Cursor()
 	if cur != nil {
 		cur.X += x
@@ -447,6 +466,10 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 		}
 		if pt.In(l.items) && m.dialog.items != nil {
 			if selectRow(m.dialog.items, l.items, pt) {
+				if m.dialog.form != nil {
+					m.formKey(tea.KeyPressMsg{Code: tea.KeyTab})
+					return nil
+				}
 				return m.dialogKey(tea.KeyPressMsg{Code: tea.KeyEnter})
 			}
 		}
@@ -457,6 +480,10 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 			return m.key(tea.KeyPressMsg{Code: tea.KeyEnter})
 		}
 		return
+	}
+	if pt.In(l.chat) && m.native() {
+		m.sidebar = false
+		return nil
 	}
 	if pt.In(l.side) && y >= 4 {
 		i := l.sideFirst + (y-4)/2
@@ -473,7 +500,7 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 		}
 	} else if pt.In(l.editor) {
 		m.sidebar = false
-		m.direct = false
+
 	}
 	return nil
 }

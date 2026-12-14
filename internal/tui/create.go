@@ -1,0 +1,251 @@
+package tui
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/kilocode/agentic/internal/adapters"
+	"github.com/kilocode/agentic/internal/discovery"
+	"github.com/kilocode/agentic/internal/session"
+	"golang.org/x/sys/unix"
+)
+
+type creation struct {
+	agent              discovery.Agent
+	path, title, model string
+}
+
+func expand(base, path string) (string, error) {
+	if path == "~" || strings.HasPrefix(path, "~/") {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return "", err
+		}
+		return filepath.Join(home, path[1:]), nil
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(base, path)
+	}
+	return filepath.Clean(path), nil
+}
+func resolveDir(base, path string) (string, error) {
+	dir, err := expand(base, path)
+	if err != nil {
+		return "", err
+	}
+	fi, err := os.Stat(dir)
+	if err != nil {
+		return "", err
+	}
+	if !fi.IsDir() {
+		return "", fmt.Errorf("not a directory · %s", dir)
+	}
+	if err = unix.Access(dir, unix.R_OK|unix.X_OK); err != nil {
+		return "", fmt.Errorf("%v · %s", err, dir)
+	}
+	return dir, nil
+}
+func (m *Model) recentDirs() []string {
+	var dirs []string
+	for _, s := range m.Sessions {
+		if s.CWD != "" && !slices.Contains(dirs, s.CWD) {
+			dirs = append(dirs, s.CWD)
+		}
+	}
+	return dirs
+}
+func (m *Model) directories() {
+	d := m.dialog
+	q := d.field.Value()
+	opts := []choice{}
+	d.problem = ""
+	if q == "" {
+		for _, path := range m.recentDirs() {
+			opts = append(opts, choice{path, "Recent   " + shortPath(path)})
+		}
+	}
+	prefix, part := filepath.Split(q)
+	if q == "~" {
+		prefix, part = "~/", ""
+	}
+	parent, err := expand(m.cwd, prefix)
+	if err == nil {
+		var entries []os.DirEntry
+		entries, err = os.ReadDir(parent)
+		if err == nil {
+			if part == "" {
+				opts = append(opts, choice{filepath.Dir(parent), "↰  " + shortPath(filepath.Dir(parent))})
+			}
+			for _, e := range entries {
+				if !strings.HasPrefix(e.Name(), part) || part == "" && strings.HasPrefix(e.Name(), ".") {
+					continue
+				}
+				path := filepath.Join(parent, e.Name())
+				if !e.IsDir() {
+					if e.Type()&os.ModeSymlink == 0 {
+						continue
+					}
+					fi, err := os.Stat(path)
+					if err != nil || !fi.IsDir() {
+						continue
+					}
+				}
+				opts = append(opts, choice{path, "▸  " + e.Name() + "/"})
+			}
+		}
+	}
+	if err != nil {
+		d.problem = err.Error()
+	}
+	d.items = m.picker(opts, "")
+	d.items.SetSelected(-1)
+}
+func (m *Model) create(a discovery.Agent) {
+	m.createStep(&creation{agent: a}, "directory")
+}
+func (m *Model) createStep(f *creation, step string) {
+	m.show(step, "", nil)
+	d := m.dialog
+	d.form = f
+	mode := string(adapters.For(f.agent.ID).Protocol)
+	d.title = "New  /  " + f.agent.Name + "  ·  " + mode
+	d.hint = "Enter next   ^S launch   ^T mode   Esc back"
+	switch step {
+	case "directory", "cwd":
+		d.title += "   /   Directory"
+		if step == "cwd" {
+			d.title = "Change directory · restarts process"
+		}
+		d.field.Placeholder = shortPath(m.cwd)
+		d.field.SetValue(f.path)
+		d.hint = "↑↓ browse  Tab complete  Enter use  ^S launch  ^T mode"
+		if step == "cwd" {
+			d.hint = "↑↓ browse   Tab complete   Enter restart   Esc cancel"
+		}
+		m.directories()
+	case "title":
+		d.field.Placeholder = "Session name · " + f.agent.Name
+		d.field.SetValue(f.title)
+	case "modelID":
+		d.field.Placeholder = "Model ID · blank for agent default"
+		d.field.SetValue(f.model)
+		d.hint = "Enter launch   ^T mode   Esc back"
+	}
+	d.field.CursorEnd()
+}
+func (m *Model) launch(f *creation) error {
+	path, err := resolveDir(m.cwd, f.path)
+	if err != nil {
+		return err
+	}
+	if _, err = adapters.Args(f.agent.ID, f.model); err != nil {
+		return err
+	}
+	m.SaveDraft()
+	r := session.Request{Op: "new", Agent: f.agent, Title: f.title, Text: path, Model: f.model}
+	if m.Active == "" && adapters.For(f.agent.ID).Protocol != adapters.Native {
+		r.Draft = m.editor.Value()
+	}
+	if !m.request(r) {
+		return fmt.Errorf("queue full · try again")
+	}
+	m.dialog = nil
+	return nil
+}
+func (m *Model) formKey(msg tea.Msg) {
+	d := m.dialog
+	f := d.form
+	k := ""
+	if key, ok := msg.(tea.KeyPressMsg); ok {
+		k = key.String()
+	}
+	dir := d.name == "directory" || d.name == "cwd"
+	switch k {
+	case "esc", "ctrl+c":
+		switch d.name {
+		case "title":
+			m.createStep(f, "directory")
+		case "modelID":
+			m.createStep(f, "title")
+		default:
+			m.dialog = nil
+		}
+		return
+	case "ctrl+t":
+		if d.name == "cwd" {
+			return
+		}
+		for _, a := range m.agents {
+			if a.ID != f.agent.ID && adapters.For(a.ID).Base == adapters.For(f.agent.ID).Base {
+				f.agent = a
+				d.title = "New  /  " + a.Name + "  ·  " + string(adapters.For(a.ID).Protocol)
+				if dir {
+					d.title += "   /   Directory"
+				}
+				return
+			}
+		}
+		d.problem = "Only native PTY available"
+		return
+	case "up", "down":
+		if dir {
+			d.move(direction(k))
+		}
+		return
+	case "tab", "enter", "ctrl+s":
+		if dir {
+			if k == "tab" && d.items.Selected() < 0 {
+				for i, item := range d.items.Items() {
+					if strings.HasPrefix(item.(*CompletionItem).Text(), "▸") {
+						d.items.SetSelected(i)
+						break
+					}
+				}
+			}
+			if item, ok := d.items.SelectedItem().(*CompletionItem); ok {
+				d.field.SetValue(filepath.Clean(item.Value().(string)) + "/")
+				d.field.CursorEnd()
+				m.directories()
+			}
+			if k == "tab" {
+				return
+			}
+			path, err := resolveDir(m.cwd, d.field.Value())
+			if err != nil {
+				d.problem = err.Error()
+				return
+			}
+			if d.name == "cwd" {
+				m.dialog = nil
+				m.op("cwd", path)
+				return
+			}
+			f.path = path
+			if k != "ctrl+s" {
+				m.createStep(f, "title")
+				return
+			}
+		} else if d.name == "title" {
+			f.title = strings.TrimSpace(d.field.Value())
+			if adapters.For(f.agent.ID).Model && k != "ctrl+s" {
+				m.createStep(f, "modelID")
+				return
+			}
+		} else {
+			f.model = strings.TrimSpace(d.field.Value())
+		}
+		if err := m.launch(f); err != nil {
+			d.problem = err.Error()
+		}
+	default:
+		before := d.field.Value()
+		d.field, _ = d.field.Update(msg)
+		if dir && before != d.field.Value() {
+			m.directories()
+		}
+	}
+}

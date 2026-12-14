@@ -2,7 +2,7 @@
 package session
 
 import (
-	"strings"
+	"github.com/kilocode/agentic/internal/adapters"
 	"time"
 
 	uv "github.com/charmbracelet/ultraviolet"
@@ -11,6 +11,9 @@ import (
 
 // Session is a value snapshot, never a pointer to mutable process state.
 type Session struct {
+	Phase                                                 string
+	Tokens, Used, Window                                  int64
+	Models                                                []string
 	ID, Title, AgentID, AgentName, Executable, CWD, Model string
 	Status, Detail, Draft, Permission, RequestID          string
 	PID                                                   int
@@ -18,10 +21,11 @@ type Session struct {
 	Busy, Initializing                                    bool
 }
 
-func (s Session) Structured() bool { return s.AgentID == "codex-rpc" || s.ACP() }
-func (s Session) ACP() bool        { return strings.HasSuffix(s.AgentID, "-acp") }
+func (s Session) Structured() bool { return adapters.For(s.AgentID).Protocol != adapters.Native }
+func (s Session) ACP() bool        { return adapters.For(s.AgentID).Protocol == adapters.ACP }
 
 type Request struct {
+	Title, Model               string
 	Op, ID, Text, Token, Draft string
 	Agent                      discovery.Agent
 	Width, Height, Delta       int
@@ -31,11 +35,36 @@ type Request struct {
 
 type Message struct{ Role, Text string }
 type Snapshot struct {
-	Sessions         []Session
-	Active, Notice   string
-	Lines            []string
-	Messages         []Message
-	Offset           int
-	CursorX, CursorY int
-	CursorVisible    bool
+	Alternate, MouseReporting, Unread bool
+	Sessions                          []Session
+	Active, Notice                    string
+	Lines                             []string
+	Messages                          []Message
+	Offset                            int
+	CursorX, CursorY                  int
+	CursorVisible                     bool
+}
+
+// State only claims a turn phase if the integration reported one.
+func (s Session) State() string {
+	switch {
+	case s.Status == "error":
+		return "failed"
+	case s.PID == 0:
+		return "offline"
+	case s.Status == "stopping":
+		return "stopping"
+	case s.Initializing:
+		return "connecting"
+	case s.Permission != "":
+		return "approval"
+	case !s.Structured():
+		return "PTY"
+	case s.Phase != "":
+		return s.Phase
+	case s.Busy:
+		return "working"
+	default:
+		return "idle"
+	}
 }
