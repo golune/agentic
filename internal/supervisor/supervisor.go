@@ -89,12 +89,15 @@ func (s *hub) checkIdle() {
 		s.listener.SetDeadline(time.Now())
 	}
 }
+func (c *client) signal() {
+	select {
+	case c.wake <- struct{}{}:
+	default:
+	}
+}
 func (s *hub) notify() {
 	for c := range s.clients {
-		select {
-		case c.wake <- struct{}{}:
-		default:
-		}
+		c.signal()
 	}
 }
 
@@ -144,7 +147,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 		if r.Agent.Executable == "" || !strings.HasPrefix(r.Agent.Executable, "/") {
 			return errors.New("missing executable")
 		}
-		p := &process{Session: session.Session{ID: rand.Text()[:10], Title: r.Agent.Name, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
+		p := &process{Session: session.Session{ID: rand.Text()[:10], Title: r.Agent.Name, Draft: r.Draft, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
 		s.sessions = append([]*process{p}, s.sessions...)
 		c.active, c.offset = p.ID, 0
 		s.save()
@@ -182,6 +185,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 			c.active = p.ID
 			p.w, p.h = c.w, c.h
 			if p.vt != nil && p.PID != 0 && (p.vt.Width() != c.w || p.vt.Height() != c.h) {
+				p.vt.SetScrollbackSize(min(s.limit, 250000/c.w))
 				p.vt.Resize(c.w, c.h)
 				return pty.Setsize(p.file, p.size())
 			}
@@ -194,6 +198,10 @@ func (s *hub) handle(c *client, r session.Request) error {
 			s.save()
 		case "clear":
 			if p.vt != nil {
+				if p.PID == 0 {
+					p.vt = nil
+					return nil
+				}
 				p.vt.ClearScrollback()
 				p.vt.WriteString("\x1b[2J\x1b[H")
 			}
@@ -318,6 +326,7 @@ func (s *hub) launch(p *process) (err error) {
 			return err
 		}
 		p.rpc = &codex{}
+		p.Initializing = true
 	} else {
 		p.file, err = pty.StartWithSize(cmd, p.size())
 		if err != nil {
@@ -325,7 +334,7 @@ func (s *hub) launch(p *process) (err error) {
 		}
 		input, output = p.file, p.file
 		p.vt = cvt.NewEmulator(p.w, p.h)
-		p.vt.SetScrollbackSize(s.limit)
+		p.vt.SetScrollbackSize(min(s.limit, 250000/max(1, p.w)))
 	}
 	p.cmd, p.PID, p.Status = cmd, cmd.Process.Pid, "running"
 	p.in, p.done = make(chan string, 128), make(chan struct{})
@@ -401,7 +410,11 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 					}
 				}
 				p.Activity = time.Now()
-				s.notify()
+				for c := range s.clients {
+					if c.active == p.ID {
+						c.signal()
+					}
+				}
 				s.mu.Unlock()
 			}
 			if err != nil {
@@ -427,6 +440,7 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 	} else {
 		p.Status = "stopped"
 	}
+	p.Initializing = false
 	p.PID, p.Busy, p.Permission, p.RequestID = 0, false, "", ""
 	if p.restart {
 		p.restart = false

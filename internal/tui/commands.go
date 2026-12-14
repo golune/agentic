@@ -21,7 +21,26 @@ import (
 type choice struct{ value, label string }
 
 var commands = []choice{
-	{"new", "Launch an agent"}, {"agents", "Browse installed agents"}, {"sessions", "Browse sessions"}, {"switch", "Select a session"}, {"model", "Set model and restart"}, {"cwd", "Change directory and restart"}, {"rename", "Edit session title"}, {"stop", "Terminate process"}, {"restart", "Start a fresh process"}, {"detach", "Return to dashboard"}, {"resume", "Attach or relaunch"}, {"status", "Inspect processes"}, {"resources", "Sample CPU and memory"}, {"broadcast", "Message all ready sessions"}, {"refresh", "Scan for agents"}, {"theme", "Choose colors"}, {"settings", "Dashboard settings"}, {"clear", "Clear visible history"}, {"help", "Keyboard and commands"}, {"quit", "Close dashboard"},
+	{"new", "Launch an agent"},
+	{"agents", "Browse installed agents"},
+	{"sessions", "Browse sessions"},
+	{"switch", "Select a session"},
+	{"model", "Set model and restart"},
+	{"cwd", "Change directory and restart"},
+	{"rename", "Edit session title"},
+	{"stop", "Terminate process"},
+	{"restart", "Start a fresh process"},
+	{"detach", "Return to dashboard"},
+	{"resume", "Attach or relaunch"},
+	{"status", "Inspect processes"},
+	{"resources", "Sample CPU and memory"},
+	{"broadcast", "Message all ready sessions"},
+	{"refresh", "Scan for agents"},
+	{"theme", "Choose colors"},
+	{"settings", "Dashboard settings"},
+	{"clear", "Clear visible history"},
+	{"help", "Keyboard and commands"},
+	{"quit", "Close dashboard"},
 }
 
 type dialog struct {
@@ -184,7 +203,11 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		for _, a := range m.agents {
 			if a.ID == id || a.Basename == id {
 				m.SaveDraft()
-				m.request(session.Request{Op: "new", Agent: a, Text: path})
+				draft := ""
+				if m.Active == "" {
+					draft = m.editor.Value()
+				}
+				m.request(session.Request{Op: "new", Agent: a, Text: path, Draft: draft})
 				return nil
 			}
 		}
@@ -220,12 +243,16 @@ func (m *Model) command(name, arg string) tea.Cmd {
 	case "help":
 		m.show("help", "Commands · // native · Ctrl+T terminal", commands)
 	case "settings":
-		m.show("settings", "Settings", []choice{{"sidebar", "Toggle sidebar · Ctrl+B"}, {"theme", "Choose theme"}, {"resources", "Sample resources"}})
+		m.show("settings", "Settings", []choice{{"sidebar", "Toggle sidebar · Ctrl+B"},
+			{"theme", "Choose theme"},
+			{"resources", "Sample resources"}})
 	case "sidebar":
 		m.collapse()
 	case "theme":
 		if arg == "" {
-			m.show(name, "Theme", []choice{{"dark", "Midnight · dark"}, {"light", "Daylight · light"}, {"charm", "Candy · charm"}})
+			m.show(name, "Theme", []choice{{"dark", "Midnight · dark"},
+				{"light", "Daylight · light"},
+				{"charm", "Candy · charm"}})
 			return nil
 		}
 		if err := m.cfg.SetTheme(config.Theme(arg)); err != nil {

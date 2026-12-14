@@ -25,7 +25,7 @@ type layout struct {
 
 func (m *Model) resize() {
 	w, h := m.width, m.height
-	if w < 16 || h < 6 {
+	if w < 16 || h < 7 {
 		m.layout = layout{}
 		return
 	}
@@ -64,7 +64,7 @@ func (m *Model) resize() {
 	}
 	if m.menu != nil {
 		y := l.editor.Min.Y - 1
-		l.menu = image.Rect(x, y-min(max(1, m.menu.Len()), min(8, y)), min(w-1, x+64), y)
+		l.menu = image.Rect(x, y-min(max(1, m.menu.Len()), min(8, max(1, y-2))), min(w-1, x+64), y)
 		sizeList(m.menu, l.menu)
 	}
 	if d := m.dialog; d != nil {
@@ -74,7 +74,7 @@ func (m *Model) resize() {
 			height += max(1, min(10, d.items.Len()))
 		}
 		if d.review != "" {
-			height = h - 2
+			height = h
 		}
 		height = min(h, height)
 		left, top := (w-width)/2, (h-height)/2
@@ -169,17 +169,29 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		}
 	}
 	right := fmt.Sprintf("%d sessions · %d live", len(m.Sessions), live)
+	if len(m.Sessions) == 1 {
+		right = fmt.Sprintf("1 session · %d live", live)
+	}
 	if len(m.Sessions) == 0 {
 		right = "Local workspace"
 	}
 	row(scr, 2, 0, m.width-3, brand)
-	if m.width > len(right)+16 {
-		row(scr, m.width-2-len(right), 0, len(right), paint(c.Muted, right))
+	if m.width > ansi.StringWidth(right)+16 {
+		row(scr, m.width-2-ansi.StringWidth(right), 0, ansi.StringWidth(right), paint(c.Muted, right))
 	}
 	tint(scr, image.Rect(0, 0, m.width, 1), c.Surface, c.FG)
 	footer := "/ commands   Tab sessions   Ctrl+N new   Ctrl+T terminal   Ctrl+Q quit"
 	if s := m.current(); s != nil {
 		m.drawSession(scr, s)
+		if m.width < 74 {
+			footer = "/ commands   Tab switch   ^T terminal   ^Q quit"
+		}
+		if m.width < 51 {
+			footer = "/ menu  Tab switch  ^T PTY  ^Q quit"
+		}
+		if s.AgentID == "codex-rpc" {
+			footer = "/ commands   Tab switch   Ctrl+C interrupt   Ctrl+Q quit"
+		}
 		if m.sidebar {
 			footer = "↑↓ navigate   Enter select   Tab compose   Ctrl+B collapse"
 		}
@@ -192,10 +204,16 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	} else {
 		m.welcome(scr)
 		footer = "↑↓ choose   Enter open   / commands   Ctrl+N new   Ctrl+Q quit"
+		if m.width < 66 {
+			footer = "↑↓ select   Enter open   / menu   ^Q quit"
+		}
 	}
 	if m.menu != nil {
 		drawPicker(scr, l.menu, m.menu)
 		footer = "↑↓ choose   Tab complete   Enter run   Esc cancel   // forward"
+		if m.width < 68 {
+			footer = "↑↓ select   Enter run   Esc back"
+		}
 	}
 	if m.notice != "" {
 		footer = paint(c.Warning, clean(m.notice))
@@ -333,7 +351,9 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	if s.PID == 0 {
 		status = paint(c.Warning, s.Status)
 	}
-	if m.working() {
+	if s.Initializing {
+		status = paint(c.Muted, "Connecting…")
+	} else if m.working() {
 		status = m.spinner.Render()
 	}
 	if m.Offset+m.scroll > 0 {
@@ -344,6 +364,9 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	row(scr, r.Max.X-width, 1, width, status)
 	if s.AgentID == "codex-rpc" {
 		m.drawChat(scr, r)
+		if len(m.Messages) == 0 && !s.Initializing && s.PID > 0 {
+			row(scr, r.Min.X, r.Min.Y+1, r.Dx(), paint(c.Muted, "Ready · send a prompt to start a turn"))
+		}
 	} else {
 		draw(scr, r, strings.Join(m.Lines, "\n"))
 	}
@@ -373,7 +396,7 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		lines := strings.Split(ansi.Hardwrap(d.review, w, true), "\n")
 		d.offset = min(d.offset, max(0, len(lines)-(r.Dy()-4)))
 		draw(scr, image.Rect(x, y+1, x+w, r.Max.Y-2), strings.Join(lines[d.offset:], "\n"))
-		row(scr, x, r.Max.Y-2, w, paint(c.Warning, "y approve once   n decline   Esc back"))
+		row(scr, x, r.Max.Y-2, w, paint(c.Warning, "y approve   n decline   Esc back"))
 		return nil
 	}
 	row(scr, x, y+1, w, d.field.View())
@@ -388,7 +411,7 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	}
 	return cur
 }
-func (m *Model) click(x, y int) {
+func (m *Model) click(x, y int) (cmd tea.Cmd) {
 	l := m.layout
 	pt := image.Pt(x, y)
 	if m.dialog != nil {
@@ -397,12 +420,16 @@ func (m *Model) click(x, y int) {
 			return
 		}
 		if pt.In(l.items) && m.dialog.items != nil {
-			selectRow(m.dialog.items, l.items, pt)
+			if selectRow(m.dialog.items, l.items, pt) {
+				return m.dialogKey(tea.KeyPressMsg{Code: tea.KeyEnter})
+			}
 		}
 		return
 	}
 	if m.menu != nil && pt.In(l.menu) {
-		selectRow(m.menu, l.menu, pt)
+		if selectRow(m.menu, l.menu, pt) {
+			return m.key(tea.KeyPressMsg{Code: tea.KeyEnter})
+		}
 		return
 	}
 	if pt.In(l.side) && y >= 4 {
@@ -414,15 +441,21 @@ func (m *Model) click(x, y int) {
 		i := l.first + y - l.home.Min.Y
 		if i < len(m.Sessions)+len(m.agents) {
 			m.home = i
+			if m.editor.Value() == "" {
+				return m.key(tea.KeyPressMsg{Code: tea.KeyEnter})
+			}
 		}
 	} else if pt.In(l.editor) {
 		m.sidebar = false
 		m.direct = false
 	}
+	return nil
 }
-func selectRow(l *list.FilterableList, r image.Rectangle, p image.Point) {
+func selectRow(l *list.FilterableList, r image.Rectangle, p image.Point) bool {
 	i, _ := l.ItemIndexAtPosition(p.X-r.Min.X, p.Y-r.Min.Y)
 	if i >= 0 {
 		l.SetSelected(i)
+		return true
 	}
+	return false
 }

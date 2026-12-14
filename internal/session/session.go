@@ -13,14 +13,14 @@ type Session struct {
 	Status, Detail, Draft, Permission, RequestID          string
 	PID                                                   int
 	Activity                                              time.Time
-	Busy                                                  bool
+	Busy, Initializing                                    bool
 }
 
 type Request struct {
-	Op, ID, Text, Token  string
-	Agent                discovery.Agent
-	Width, Height, Delta int
-	Key                  uv.KeyPressEvent
+	Op, ID, Text, Token, Draft string
+	Agent                      discovery.Agent
+	Width, Height, Delta       int
+	Key                        uv.KeyPressEvent
 }
 
 type Message struct{ Role, Text string }

@@ -57,7 +57,7 @@ func TestApprovalIsolation(t *testing.T) {
 	if p.Permission == "" || len(p.in) != 0 || p.decide("8", true) == nil {
 		t.Fatal("unsafe approval")
 	}
-	if err := p.decide("7", false); err != nil || !strings.Contains(<-p.in, "decline") {
+	if err := p.decide(p.RequestID, false); err != nil || !strings.Contains(<-p.in, "decline") {
 		t.Fatal(err)
 	}
 }

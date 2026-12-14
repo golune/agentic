@@ -1,6 +1,8 @@
 package supervisor
 
 import (
+	"bytes"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,8 +21,9 @@ type codex struct {
 	approvals    []approval
 }
 type approval struct {
-	id   json.RawMessage
-	text string
+	id    json.RawMessage
+	token string
+	text  string
 }
 
 func (p *process) writeRPC(msg object) error {
@@ -91,7 +94,7 @@ func (p *process) nextApproval() {
 	p.Permission, p.RequestID = "", ""
 	if len(p.rpc.approvals) > 0 {
 		q := p.rpc.approvals[0]
-		p.Permission, p.RequestID = q.text, string(q.id)
+		p.Permission, p.RequestID = q.text, q.token
 	}
 }
 func (p *process) decide(token string, allow bool) error {
@@ -102,7 +105,7 @@ func (p *process) decide(token string, allow bool) error {
 	if allow {
 		d = "accept"
 	}
-	if err := p.writeRPC(object{"id": json.RawMessage(token), "result": object{"decision": d}}); err != nil {
+	if err := p.writeRPC(object{"id": p.rpc.approvals[0].id, "result": object{"decision": d}}); err != nil {
 		return err
 	}
 	p.rpc.approvals = p.rpc.approvals[1:]
@@ -134,6 +137,10 @@ func (p *process) receive(b []byte) {
 	}
 	a := p.rpc
 	if m.Error != nil {
+		if p.Initializing {
+			p.Initializing = false
+			p.Status = "error"
+		}
 		p.add("Error", m.Error.Message, false)
 		p.Busy = false
 		return
@@ -149,6 +156,7 @@ func (p *process) receive(b []byte) {
 			p.call("thread/start", params)
 		case "2":
 			a.thread = m.Result.Thread.ID
+			p.Initializing = a.thread == ""
 		}
 		if m.Result.Turn.ID != "" {
 			a.turn = m.Result.Turn.ID
@@ -203,7 +211,9 @@ func (p *process) receive(b []byte) {
 			p.add("Error", "Approval too large or queue full. Declined.", false)
 			return
 		}
-		a.approvals = append(a.approvals, approval{m.ID, m.Method + "\n" + string(raw.Params)})
+		var detail bytes.Buffer
+		json.Indent(&detail, raw.Params, "", "  ")
+		a.approvals = append(a.approvals, approval{m.ID, rand.Text(), m.Method + "\n" + detail.String()})
 		p.nextApproval()
 	case "serverRequest/resolved":
 		for i, q := range a.approvals {

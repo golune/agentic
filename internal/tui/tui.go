@@ -86,7 +86,7 @@ func (m *Model) theme() {
 	c := m.colors
 	s := textarea.StyleState{Text: lipgloss.NewStyle().Foreground(c.FG), Prompt: lipgloss.NewStyle().Foreground(c.Primary).Bold(true), Placeholder: lipgloss.NewStyle().Foreground(c.Muted), Selection: lipgloss.NewStyle().Background(c.Selected)}
 	m.editor.SetStyles(textarea.Styles{Focused: s, Blurred: s})
-	m.spinner = anim.New(anim.Settings{Size: 5, Label: "Streaming", LabelColor: c.Primary, GradColorA: c.Primary, GradColorB: c.Accent})
+	m.spinner = anim.New(anim.Settings{NoScramble: true, Label: "Streaming", LabelColor: c.Primary, GradColorA: c.Primary, GradColorB: c.Accent})
 	m.chat = chatCache{}
 }
 func (m *Model) Init() tea.Cmd { return m.read }
@@ -135,6 +135,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case session.Snapshot:
 		changed := v.Active != m.Active
 		m.Snapshot = v
+		if s := m.current(); s == nil || s.PID == 0 {
+			m.direct = false
+		}
+		if d := m.dialog; d != nil && d.review != "" && (m.current() == nil || m.current().RequestID != d.token) {
+			m.dialog = nil
+		}
 		if changed {
 			m.direct, m.sidebar, m.menu, m.dialog, m.scroll = false, false, nil, nil, 0
 			m.editor.Reset()
@@ -165,7 +171,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmd = m.edit(v)
 		}
 	case tea.MouseClickMsg:
-		m.click(v.X, v.Y)
+		if v.Button == tea.MouseLeft {
+			cmd = m.click(v.X, v.Y)
+		}
 	case tea.MouseWheelMsg:
 		d := 3
 		if v.Button == tea.MouseWheelDown {
@@ -200,7 +208,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.resize()
 	if !m.ticking && m.working() {
 		m.ticking = true
-		cmd = tea.Batch(cmd, tea.Tick(2*anim.FrameInterval(), func(t time.Time) tea.Msg { return tick(t) }))
+		cmd = tea.Batch(cmd, tea.Tick(4*anim.FrameInterval(), func(t time.Time) tea.Msg { return tick(t) }))
 	}
 	return m, cmd
 }
@@ -330,14 +338,14 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 				return m.command("new", m.agents[m.home].ID)
 			}
 			if i := m.home - len(m.agents); i < len(m.Sessions) {
-				m.selectSession(m.Sessions[i].ID)
+				return m.command("resume", m.Sessions[i].ID)
 			}
 			return nil
 		}
 		if strings.TrimSpace(value) == "" {
 			return nil
 		}
-		if s := m.current(); s == nil || s.Status != "running" || s.Busy || s.Permission != "" {
+		if s := m.current(); s == nil || s.Status != "running" || s.Initializing || s.Busy || s.Permission != "" {
 			m.notice = "Session unavailable · check /status or Ctrl+P"
 			return nil
 		}
