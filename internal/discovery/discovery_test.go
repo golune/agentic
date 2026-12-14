@@ -1,6 +1,8 @@
 package discovery
 
 import (
+	"os"
+	"path/filepath"
 	"sort"
 	"testing"
 )
@@ -42,17 +44,6 @@ func TestKnownAgents(t *testing.T) {
 	}
 }
 
-func TestFindByID(t *testing.T) {
-	d := NewDiscovery()
-	a := d.FindByID("claude-code")
-	if a == nil || a.ID != "claude-code" {
-		t.Fatal("expected claude-code agent")
-	}
-	if d.FindByID("does-not-exist") != nil {
-		t.Fatal("expected nil for unknown agent")
-	}
-}
-
 func TestHasCapability(t *testing.T) {
 	a := KnownAgents["claude-code"]
 	if !a.HasCapability(CapChat) || !a.HasCapability(CapPTY) {
@@ -60,5 +51,19 @@ func TestHasCapability(t *testing.T) {
 	}
 	if a.HasCapability("nope") {
 		t.Fatal("should not support unknown capability")
+	}
+}
+func TestExtraDirsAndAliases(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", "")
+	for _, name := range []string{"a", "b"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("#!/bin/sh\nexit 1"), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d := Discovery{ExtraDirs: []string{dir}, Known: map[string]Agent{"a": {ID: "shared"}, "b": {ID: "shared"}}}
+	agents, err := d.Discover()
+	if err != nil || len(agents) != 1 || agents[0].Executable != filepath.Join(dir, "a") {
+		t.Fatal(agents, err)
 	}
 }

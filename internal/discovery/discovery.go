@@ -1,16 +1,14 @@
 // Package discovery locates installed AI coding agents on the system by
-// searching PATH and common executable installation directories. It detects
-// actual executable names and advertised capabilities rather than assuming
-// them.
+// searching PATH and common executable installation directories. It never executes candidates.
 package discovery
 
 import (
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strings"
+	"slices"
+	"sort"
 )
 
 // Capability describes a feature an agent may support.
@@ -210,6 +208,7 @@ func DefaultDirs() []string {
 		dirs = append(dirs,
 			filepath.Join(home, ".local", "bin"),
 			filepath.Join(home, ".cargo", "bin"),
+			filepath.Join(home, ".bun", "bin"), filepath.Join(home, ".kilo", "bin"),
 			filepath.Join(home, ".npm", "bin"),
 			filepath.Join(home, "go", "bin"),
 			filepath.Join(home, ".config", "npm", "bin"),
@@ -236,149 +235,38 @@ func NewDiscovery() *Discovery {
 	}
 }
 
-// Discover searches PATH and common directories for installed agents. It
-// does not execute unknown binaries; capabilities come from the known
-// registry and version output is collected best-effort.
+// Discover gives PATH precedence, resolving aliases once per logical agent.
 func (d *Discovery) Discover() ([]Agent, error) {
-	seen := make(map[string]struct{})
-	var agents []Agent
-
-	candidates := d.candidateExecutables()
-	for _, cand := range candidates {
-		exe, err := d.resolve(cand)
-		if err != nil || exe == "" {
-			continue
-		}
-		basename := filepath.Base(exe)
-		tmpl, ok := d.Known[basename]
-		if !ok {
-			// Unknown executable: skip rather than guess.
-			continue
-		}
-		if _, dup := seen[basename]; dup {
-			// Keep the first (earliest in search order) match.
-			continue
-		}
-		seen[basename] = struct{}{}
-
-		a := tmpl
-		a.Executable = exe
-		a.Basename = basename
-		a.Source = filepath.Dir(exe)
-		a.Installed = true
-		if ver, err := agentVersion(exe); err == nil && ver != "" {
-			a.Version = ver
-		}
-		agents = append(agents, a)
+	known := d.Known
+	if known == nil {
+		known = KnownAgents
 	}
-
-	sortAgents(agents)
-	return agents, nil
-}
-
-// FindByID returns the known agent with the given ID, or nil.
-func (d *Discovery) FindByID(id string) *Agent {
-	for _, a := range KnownAgents {
-		if a.ID == id {
-			c := a
-			return &c
-		}
+	var names []string
+	for name := range known {
+		names = append(names, name)
 	}
-	return nil
-}
-
-// candidateExecutables returns executable base names to look for, ordered
-// so preferred install locations are checked first.
-func (d *Discovery) candidateExecutables() []string {
-	// Build an ordered list of (dir, basename) pairs to probe.
-	type probe struct{ dir, base string }
-	var probes []probe
-
-	// PATH entries first.
-	if path := os.Getenv("PATH"); path != "" {
-		for _, entry := range filepath.SplitList(path) {
-			if entry == "" {
-				entry = "."
+	slices.Sort(names)
+	seen := map[string]bool{}
+	var out []Agent
+	dirs := append(filepath.SplitList(os.Getenv("PATH")), DefaultDirs()...)
+	for _, dir := range append(dirs, d.ExtraDirs...) {
+		if !filepath.IsAbs(dir) {
+			continue
+		}
+		for _, name := range names {
+			a := known[name]
+			if seen[a.ID] {
+				continue
 			}
-			probes = append(probes, probe{dir: entry})
-		}
-	}
-	// Then common dirs.
-	for _, dir := range DefaultDirs() {
-		probes = append(probes, probe{dir: dir})
-	}
-	for _, dir := range d.ExtraDirs {
-		probes = append(probes, probe{dir: dir})
-	}
-
-	// Expand each probe into (dir, basename) pairs for every known agent.
-	var out []probe
-	for _, p := range probes {
-		for base := range d.Known {
-			out = append(out, probe{dir: p.dir, base: base})
-		}
-	}
-	// We only need basenames for resolution; dedupe by base.
-	seen := make(map[string]struct{})
-	var bases []string
-	for _, p := range out {
-		if _, ok := seen[p.base]; ok {
-			continue
-		}
-		seen[p.base] = struct{}{}
-		bases = append(bases, p.base)
-	}
-	return bases
-}
-
-// resolve locates the executable, searching the given dir implicitly via
-// exec.LookPath semantics when dir is a PATH entry, and directly otherwise.
-func (d *Discovery) resolve(base string) (string, error) {
-	// If the base name contains a path separator, treat it as a path.
-	if strings.Contains(base, string(filepath.Separator)) {
-		if info, err := os.Stat(base); err == nil && !info.IsDir() && executable(info) {
-			return base, nil
-		}
-		return "", nil
-	}
-	return exec.LookPath(base)
-}
-
-// executable reports whether the file info describes an executable file.
-func executable(info os.FileInfo) bool {
-	m := info.Mode()
-	return !m.IsDir() && (m&0o111 != 0)
-}
-
-// agentVersion attempts to read the agent's version via --version or -v,
-// returning best-effort output without failing discovery.
-func agentVersion(exe string) (string, error) {
-	for _, args := range [][]string{{"--version"}, {"-v"}, {"version"}} {
-		out, err := exec.Command(exe, args...).CombinedOutput()
-		if err != nil {
-			continue
-		}
-		s := strings.TrimSpace(string(out))
-		if s != "" {
-			// Take the first non-empty line.
-			for _, line := range strings.Split(s, "\n") {
-				line = strings.TrimSpace(line)
-				if line != "" {
-					return line, nil
-				}
+			path, err := exec.LookPath(filepath.Join(dir, name))
+			if err != nil {
+				continue
 			}
+			seen[a.ID] = true
+			a.Executable, a.Basename, a.Source, a.Installed = path, name, dir, true
+			out = append(out, a)
 		}
 	}
-	return "", fmt.Errorf("no version output")
-}
-
-// sortAgents orders agents deterministically by name.
-func sortAgents(agents []Agent) {
-	for i := 0; i < len(agents); i++ {
-		for j := i + 1; j < len(agents); j++ {
-			if agents[j].Name < agents[i].Name {
-				agents[i], agents[j] = agents[j], agents[i]
-			}
-		}
-	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
+	return out, nil
 }
