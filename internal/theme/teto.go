@@ -5,12 +5,13 @@ import (
 	"math"
 )
 
-// Crimson hair, oxblood shadows, a pearl-grey tunic and brass trim.
+// Crimson hair and a slate-blue uniform with rose piping.
 // The foreground gesture leads the two-beat bounce.
 var tetoInks = []color.Color{
 	nil, rgb(0x241520), rgb(0x740b24), rgb(0xa32846), rgb(0xdf385b), rgb(0xff8294),
 	rgb(0xffe6e8), rgb(0xf4a9b9), rgb(0xffc665), rgb(0xfffdff),
-	rgb(0x48404d), rgb(0xada7b1), rgb(0xf9d8df),
+	rgb(0x304051), rgb(0x597486), rgb(0xf9d8df),
+	rgb(0xdf667c), rgb(0x42596a), rgb(0x91acbc),
 }
 
 func tetoFrame(t float64, intro bool) sprite {
@@ -40,26 +41,39 @@ func tetoFrame(t float64, intro bool) sprite {
 			}
 		}
 	}
-	// High collar, double buttons, epaulettes and diagonal strap.
-	s.dx = sway / 2
-	s.dy = bob / 2
-	s.poly(1, 7, 50, 10, 36, 21, 30, 31, 30, 43, 36, 46, 50)
-	s.poly(11, 9, 50, 12, 36, 23, 31, 30, 31, 41, 36, 44, 50)
-	s.poly(10, 20, 32, 33, 32, 32, 36, 26, 40, 21, 36)
-	s.line(32, 35, 31, 49, 1, 3)
+	// Bare shoulders and detached sleeves with rose bands.
+	s.dx, s.dy = sway/2, bob/2
 	for _, side := range []int{-1, 1} {
-		x := 26 + side*12
-		s.line(x-side*4, 33, x+side*3, 36, 3, 1)
-		s.line(x-side*4, 33, x+side*3, 36, 2, 8)
-		s.line(x-side*4, 32, x+side*3, 35, 0, 9)
-		for _, y := range []int{40, 45} {
-			s.oval(26+side*5, y, 2, 2, 10)
-			s.oval(26+side*5, y, 1, 1, 8)
-		}
+		x := 26 + side*13
+		s.line(x, 37, x+side*5, 44, 5, 1)
+		s.line(x, 37, x+side*5, 44, 4, 7)
+		s.line(x, 37, x+side*4, 42, 3, 6)
+		s.line(x+side*4, 42, x+side*8, 49, 5, 10)
+		s.line(x+side*4, 42, x+side*8, 49, 4, 14)
+		s.line(x+side, 44, x+side*7, 40, 1, 13)
 	}
-	s.line(37, 34, 21, 50, 2, 1)
-	s.line(37, 34, 21, 50, 0, 10)
-	s.line(28, 40, 30, 42, 0, 9)
+	// Sleeveless bodice, center placket and dark metal buttons.
+	s.poly(10, 13, 49, 15, 33, 21, 30, 31, 30, 37, 33, 39, 49)
+	s.poly(11, 15, 49, 16, 34, 21, 31, 31, 31, 36, 34, 37, 49)
+	s.poly(13, 24, 36, 28, 36, 28, 49, 24, 49)
+	for _, y := range []int{39, 45} {
+		s.oval(26, y, 1, 1, 10)
+		s.put(26, y-1, 15)
+	}
+	// V neckline, pointed collar and flap pockets.
+	s.poly(7, 20, 30, 32, 30, 26, 38)
+	s.poly(6, 21, 31, 31, 31, 26, 37)
+	for _, d := range []int{-1, 1} {
+		s.poly(10, 26, 37, 26+d*6, 31, 26+d*9, 32, 26+d*7, 40)
+		s.poly(11, 26+d*2, 36, 26+d*6, 31, 26+d*8, 32, 26+d*7, 38)
+		s.line(26+d*7, 32, 26+d*4, 37, 0, 13)
+		x := 26 + d*7
+		s.poly(10, x-4, 39, x+4, 39, x+4, 45, x+2, 47, x-2, 47, x-4, 45)
+		s.poly(14, x-3, 40, x+3, 40, x+3, 45, x+2, 46, x-2, 46, x-3, 45)
+		s.line(x-2, 40, x+2, 40, 1, 11)
+		s.line(x-3, 42, x+3, 42, 0, 10)
+		s.oval(x, 40, 1, 1, 13)
+	}
 	// Single curled forelock, ribbon and pointed fringe.
 	s.dx = sway
 	s.dy = bob
@@ -100,7 +114,8 @@ func tetoFrame(t float64, intro bool) sprite {
 		s.dy += round(22 * (1 - Ease(t/.35)))
 	}
 	s.oval(49, 24, 12, 11, 1)
-	s.oval(49, 23, 11, 10, 10)
+	s.oval(49, 23, 11, 10, 11)
+	s.oval(50, 24, 11, 10, 13)
 	s.oval(50, 25, 11, 10, 1)
 	s.line(54, 29, 54, 42, 4, 1)
 	s.line(54, 29, 54, 42, 3, 12)

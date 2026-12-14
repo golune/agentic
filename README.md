@@ -160,7 +160,7 @@ and carry over to startup after a clean exit.
 
 | Command | Palette and animation |
 |---|---|
-| `/theme miku` | Cyan and pink, wink and peace sign. Default |
+| `/theme miku` | Hatsune Miku in cyan and pink, with a wink and peace sign. Default |
 | `/theme teto` | Crimson and brass, bouncing curls and thumbs-down gesture |
 | `/theme kagamine` | Yellow, gold, amber and white. Rin and Len take turns every 5.6 seconds through a spinning portal |
 | `/theme gumi` | Green, lime and orange. GUMI winks, sings into a microphone and opens her arms |
@@ -175,7 +175,7 @@ layouts keep both tabs and give the available space to the list. Reduced
 motion makes tab changes immediate and holds each character theme on
 a still frame, with Rin shown for Kagamine.
 
-New configurations use the Miku theme and maximal motion at up to 24 fps.
+New configurations use the Hatsune Miku theme and maximal motion at up to 24 fps.
 The intro runs alongside discovery and connection. A single animation clock
 drives the character, wordmark, notes, particles, focus accents and activity
 indicators. Approval review pauses decorative motion. The active terminal

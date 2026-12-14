@@ -207,8 +207,11 @@ func TestCharacterThemeSwitch(t *testing.T) {
 	}
 	typeText(m, "/theme")
 	press(m, tea.KeyEnter)
-	if !strings.Contains(frame(t, m), "Kasane Teto") {
-		t.Fatal("theme missing from menu")
+	menu := frame(t, m)
+	for _, name := range []string{"Hatsune Miku", "Kasane Teto"} {
+		if !strings.Contains(menu, name) {
+			t.Fatalf("%s missing from theme menu", name)
+		}
 	}
 	typeText(m, "teto")
 	press(m, tea.KeyEnter)
@@ -243,7 +246,7 @@ func TestCharacterThemeSwitch(t *testing.T) {
 	}
 	m.command("theme", "miku")
 	if m.character != miku {
-		t.Fatal("failed to restore Miku")
+		t.Fatal("failed to restore Hatsune Miku")
 	}
 }
 

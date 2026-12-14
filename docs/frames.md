@@ -10,7 +10,7 @@ Hatsune Miku, Kagamine Rin and Kagamine Len © Crypton Future Media, Inc.
 GUMI © INTERNET Co., Ltd. Kasane Teto by 線, 小山乃舞世 and TWINDRILL.
 See [separate artwork terms](../ARTWORK.md).
 
-## Startup and welcome at 96 × 24
+## Hatsune Miku startup and welcome at 96 × 24
 
 ![Wink and foreground gesture during discovery](frames/intro.png)
 
@@ -18,9 +18,9 @@ See [separate artwork terms](../ARTWORK.md).
 
 ![Directory completion and suggestions](frames/directory.png)
 
-## Teto at 96 × 24
+## Kasane Teto at 96 × 24
 
-![Dashboard after selecting Kasane Teto in the theme picker](frames/teto.png)
+![Kasane Teto in her slate-blue and rose uniform on the dashboard](frames/teto.png)
 
 ![Startup after relaunch with the saved preference](frames/teto-startup.png)
 

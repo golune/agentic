@@ -32,7 +32,7 @@ func rgb(n uint32) color.Color {
 }
 
 var catalog = []Definition{
-	{Miku, "Miku · cyan / sakura",
+	{Miku, "Hatsune Miku · cyan / sakura",
 		Palette{rgb(0x070e19), rgb(0x0c1c2b), rgb(0x10394a), rgb(0xe2faff), rgb(0x83acc2), rgb(0x38f6e6), rgb(0xff71c3), rgb(0x6af7b4), rgb(0xffafcc)},
 		&Character{mikuInks, mikuFrame}},
 	{Teto, "Kasane Teto · crimson / brass",

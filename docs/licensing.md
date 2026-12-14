@@ -99,7 +99,7 @@ expression owned by other artists.
 
 | Artwork and implementation | Rights assessment and next check |
 |---|---|
-| Miku (`miku.go`), Rin and Len (`kagamine.go`) | The [PCL](https://piapro.jp/license/pcl), articles 3–4, permits creators to distribute their own qualifying fan works without charge or commercial purpose. It limits its application to the embedded character element and bars sublicensing the character rights. Follow the [credit guidance](https://piapro.jp/license/character_guideline). [CC BY-NC 3.0](https://piapro.net/intl/en_for_creators.html) separately covers specified official illustrations. |
+| Hatsune Miku (`miku.go`), Rin and Len (`kagamine.go`) | The [PCL](https://piapro.jp/license/pcl), articles 3–4, permits creators to distribute their own qualifying fan works without charge or commercial purpose. It limits its application to the embedded character element and bars sublicensing the character rights. Follow the [credit guidance](https://piapro.jp/license/character_guideline). [CC BY-NC 3.0](https://piapro.net/intl/en_for_creators.html) separately covers specified official illustrations. |
 | Portal (`kagamine.go`) | A third-party animated TV clip bearing an Adult Swim mark informed the vortex motion. The terminal spiral uses original geometry and colors. Verify provenance and any protected expression in the choreography. No rights in the clip or branding have been established. |
 | Teto (`teto.go`) | Kasane Teto is credited to 線, 小山乃舞世 and TWINDRILL. [Character terms](https://kasaneteto.jp/guideline/character.html) adapt the Piapro framework. Check how the terms apply to software and any separate rights of other artists. |
 | GUMI (`gumi.go`) | INTERNET Co., Ltd.'s [guidelines](https://www.ssw.co.jp/products/vocal/character_guideline.html), articles 2–3, permit non-commercial distribution by individuals and fan circles. Its [examples](https://ssw.co.jp/products/character_usecase/) include fan art, free online works and apps. Companies, other organizations and commercial uses including promotion require separate permission. |
@@ -109,7 +109,7 @@ fixture runs with DejaVu Sans Mono. The screenshots contain rendered
 glyphs, with no font files attached. Review the following paths under
 `docs/frames/` together with README previews and prior Git revisions.
 
-- Miku appears in `home.png`, `intro.png` and `directory.png`.
+- Hatsune Miku appears in `home.png`, `intro.png` and `directory.png`.
 - Teto appears in `teto.png` and `teto-startup.png`.
 - Rin, Len or their portal appear in `rin.png`, `len.png`, `enter.png`
   and `portal.png`.
