@@ -22,10 +22,28 @@ For a user-local installation, run `go install ./cmd/agentic` and put
 checkout is optional. The application has no browser or JavaScript runtime
 dependency. Individual agents may have their own requirements.
 
-Choose an agent with ↑/↓ and Enter, or click its name. A prompt typed on the
-welcome screen becomes a draft in the new session. Press Enter again when
-the agent is ready. For example, launch `/new codex ~/projects/api`, then
-`/new kilo ~/projects/web`. Use Tab, ↑/↓ and Enter to return to Codex.
+![Agentic dashboard with fixture agents](docs/frames/home.png)
+
+## Start a session
+
+Press any key to skip the intro. Choose an agent and mode with ↑/↓ and
+Enter, or click a row. **Ctrl+N** opens the searchable launcher anywhere
+outside a dialog. **Ctrl+T** in the setup form cycles available modes.
+
+1. Enter a directory, or leave it empty for the directory where you ran
+   Agentic. Relative paths use that same base, including in `/cwd`.
+   Use ↑/↓ and Tab to browse recent paths and subdirectories. Tab also
+   completes the first matching folder. Spaces are literal. Use `~` or
+   `~/` for your home. Paths are checked for read and traversal access
+   without shell expansion.
+2. Press Enter to accept the directory and choose an optional name and
+   model ID where supported. **Ctrl+S** launches with remaining defaults.
+3. Press **F3** to switch sessions. A welcome-screen prompt becomes a
+   draft when launching a structured session.
+
+For a shortcut, try `/new codex-rpc ~/projects/api` or
+`/new kilo ~/projects/web client`. In a native session press **F2** and
+enter `new codex-rpc ~/projects/api` to run an Agentic command.
 
 ## Agents
 
@@ -47,9 +65,10 @@ them. Only launch binaries you trust. The following IDs use native PTYs.
 | Aider | aider | aider |
 | Goose | goose | goose |
 
-Choose **structured** in the picker for Agentic-rendered Markdown, highlighted
-code, tool output, activity and approval review. These additional IDs depend
-on the installed CLI supporting the corresponding protocol.
+Choose **RPC** or **ACP** for Agentic's own conversation, Markdown, syntax
+highlighting, expandable tool output, approval review and composer. The
+picker offers these modes by installed executable. Compatibility depends
+on the CLI version and authentication.
 
 | ID | Transport |
 |---|---|
@@ -57,11 +76,17 @@ on the installed CLI supporting the corresponding protocol.
 | kilo-acp | Kilo Code acp over stdio |
 | opencode-acp | OpenCode acp over stdio |
 
-Native sessions preserve the CLI's own screens, commands and approval UI.
-Use **Ctrl+T** to interact directly with a login, permission prompt, menu
-or nested editor. Press Ctrl+T again to return. In the dashboard composer,
-`//help` sends `/help` to a native agent. Structured modes send text as a
-prompt and do not emulate the CLI's command interpreter.
+**PTY** gives the CLI the entire pane, including its own input, dialogs,
+colors and slash commands. Type `/help` directly to the CLI. The header
+shows **◆ PTY** for terminal focus and **Agentic** for dashboard focus.
+PTY status reflects the process. Agentic does not infer reasoning or
+approvals from terminal text.
+
+Structured sessions use protocol events for reasoning, generation, tool
+execution, completion and errors. Model lists and token or context usage
+appear when reported by the integration. Context percentage uses the
+last reported turn usage for Codex. The composer sends `//help` as literal
+prompt text beginning with `/help`. CLI command interpreters live in PTY mode.
 
 In structured sessions, **Ctrl+P** opens the pending permission request.
 Inspect the scope with ↑/↓, then choose y to approve or n to decline.
@@ -76,18 +101,50 @@ override flags are added.
 
 | Key | Action |
 |---|---|
-| Enter / Alt+Enter | Submit / insert newline |
-| / at the start | Search commands, ↑/↓ to select, Tab to complete, Enter to run |
-| Esc | Dismiss the menu or dialog |
-| Tab | Focus sidebar or open the session picker when collapsed |
-| Ctrl+B / Ctrl+N | Toggle sidebar / new session |
-| PgUp, PgDown, wheel | Scroll the conversation or normal-screen PTY history |
-| Ctrl+C | Clear the draft, or interrupt the selected agent when empty |
-| Ctrl+Q | Close the dashboard and keep agents alive |
+| F2 | Agentic palette, with optional leading slash and arguments |
+| F3 / F4 | Switch session / return to latest output |
+| Ctrl+T / Ctrl+B | Focus sidebar or return to pane / toggle sidebar |
+| Ctrl+N / Ctrl+Q | Create session / close dashboard while agents continue |
+| Enter / Alt+Enter | Submit / insert newline in the composer |
+| / in the composer | Search commands, ↑/↓ to select, Tab to complete, Enter to run |
+| Tab / Esc | Toggle sidebar from composer / dismiss a menu |
+| F6 / Ctrl+P | Expand or collapse structured tool blocks / review approval |
+| Ctrl+C | Clear composer or interrupt when empty. In PTY focus the CLI receives it |
 
-Direct terminal mode forwards keys and in-pane mouse events to the CLI.
-Ctrl+T stays reserved. The sidebar collapses below 76 columns. A terminal
-of at least 80 × 24 is recommended, especially for agents with their own UI.
+F2, F3, F4, Ctrl+T, Ctrl+B, Ctrl+N and Ctrl+Q are reserved in native focus.
+The sidebar collapses below 76 columns. Use F3 there. At least 80 × 24 with
+UTF-8 and true color is recommended.
+
+### Scrolling
+
+Wheel events, including terminal-encoded trackpad gestures, and Page Up/Down
+scroll structured conversations and primary-screen PTY history. When a CLI
+requests mouse reporting, Agentic forwards pane-relative events. Alternate
+screens keep their own contents and receive paging keys. Without mouse
+reporting, wheel input on the live alternate screen has no effect.
+
+**Alt+wheel** or **Alt+Page Up/Down** accesses primary history even during
+mouse capture if the outer terminal passes the modifier through. Once
+scrolled back, use ordinary scrolling or **F4** to follow live output.
+Typing into a PTY also returns to live output. The dashboard remembers
+positions across switches and marks new output below the viewport.
+Positions are local to the connected dashboard. Old rows retain their
+recorded line breaks, so narrowing a terminal can crop long historical rows.
+
+### Appearance
+
+New configurations use the Miku theme and maximal motion at up to 24 fps.
+The intro runs alongside discovery and connection. A single animation clock
+drives the character, wordmark, notes, particles, focus accents and activity
+indicators. Approval review pauses decorative motion. The active terminal
+pane belongs to its CLI, whose animations have independent settings.
+
+Use `/animations` for presets and frame rates, or `/animations fps 30`
+for a custom ceiling from 1 to 60. `normal` reduces ambient density and
+frame rate, `minimal` animates activity only, and `off` or `reduced`
+stops the clock and skips startup art in motion. Choosing a preset clears
+reduced motion. The corresponding JSON fields are `theme`, `animations`,
+`fps` and `reduced_motion`. Preferences are saved on clean exit.
 
 ## Commands
 
@@ -108,7 +165,8 @@ repeat. Paths can contain spaces and may start with `~/`.
 | `/status`, `/resources` | Inspect status or sample Linux process CPU and RSS |
 | `/broadcast [text]` | Send to all running PTYs and ready structured sessions |
 | `/refresh` | Rescan executable directories |
-| `/theme [dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
+| `/theme [miku, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
+| `/animations [preset]` | Set motion intensity or choose a frame rate |
 | `/clear` | Clear the current display and buffered history |
 | `/help`, `/quit` | Browse commands or close the dashboard |
 
@@ -123,7 +181,11 @@ Model names and provider login requirements depend on the agent.
 * Bubble Tea owns terminal setup, signals, alternate-screen cleanup and the
   single UI event loop. Ultraviolet draws clipped regions. Crush's frame
   renderer reuses screen buffers and serializes changed rows. The editor
-  grows to four lines. The activity timer stops when the selected agent is quiet.
+  grows to four lines. Idle session chrome runs at most six times per
+  second. Motion can be disabled entirely.
+* `internal/adapters` declares protocol and launch capabilities. Supervisor
+  protocol handlers translate ACP and Codex events into session snapshots.
+  The UI selects a presentation by capability. Integrations are compiled in.
 * A detached copy of the same binary owns processes and communicates via a
   private Unix socket. It inherits the environment of the dashboard that
   started it. It exits after five seconds with no clients or live agents.
@@ -136,8 +198,9 @@ Model names and provider login requirements depend on the agent.
   `~/.config/agentic/agentic.json`). The old project-local file is ignored.
   `socket_dir` defaults to `~/.local/state/agentic/run` and must be private
   (0700). It holds the socket and launch metadata for up to 20 recent
-  sessions. Configure `output_buffer_max_lines` up to 10,000. PTY scrollback
-  is also limited by a 250,000-cell budget at the current width. Structured
+  sessions. Configure `output_buffer_max_lines` from 1 to 10,000 (default
+  10,000) before starting the supervisor. This bounds each PTY history
+  ring. The live emulator is capped at 500 × 200 cells. Structured
   history retains up to 128 messages, roughly 256 KiB, with 64 KiB per message.
 * Live conversations, approvals and saved drafts stay in supervisor memory.
   **Restarting or relaunching creates a fresh agent process.** Recent metadata
@@ -160,19 +223,22 @@ Unit tests cover layouts down to 1 × 1, Unicode, filtering, history limits,
 structured messages and permission handling.
 
 Measured on Chimera Linux x86-64 with Go 1.27.3, CGO disabled and a
-96 × 24 PTY. The stripped static executable was 14,516,384 bytes.
+96 × 24 PTY. The stripped static executable was 14,635,168 bytes.
 
-| Idle state | Dashboard RSS | Supervisor RSS | CPU ticks over 6 s |
+| Six-second sample | Dashboard RSS | Supervisor RSS | CPU ticks, dashboard / supervisor |
 |---|---:|---:|---:|
-| Welcome | 22.1 MiB | 18.3 MiB | 0 each |
-| Two mock PTYs after a short exchange | 24.1 MiB | 19.9 MiB | 0 each |
+| Welcome, maximal at 24 fps | 25.4 MiB | 17.6 MiB | 114 / 0 |
+| Welcome, motion off | 25.8 MiB | 17.6 MiB | 0 / 0 |
+| Two idle mock PTYs, motion off | 25.3 MiB | 23.1 MiB | 0 / 0 |
 
-Samples use Linux /proc process counters, exclude child agents and can count
-shared pages in both RSS values. Zero observed ticks is a sampling limit.
-Streaming, large grids and retained history cost more. Real startup smoke
-tests reached Codex sign-in, Codex app-server readiness and Kilo's native
-and ACP interfaces. Authenticated model turns and other CLI versions were
-not verified. Mock agents exercised the conversation and approval flows.
+Linux /proc measurements exclude child agents. RSS includes shared pages.
+114 ticks at 100 Hz is 19% of one CPU core over six seconds. Zero ticks is
+a sampling limit. Streaming and large grids or histories can cost more.
+
+Isolated real CLI checks covered Kilo's mouse-driven command list and
+Codex's alternate-screen sign-in UI. Protocol fixtures exercised model
+catalogs, usage, streaming and approvals. Authenticated turns, physical
+trackpad hardware and all other CLI versions remain unverified.
 
 ## License
 
@@ -180,3 +246,8 @@ MIT. See [LICENSE](LICENSE) for the Agentic and Crush copyright notices.
 The frame renderer, list, completion rows, gradients, animation and supporting
 synchronization code were adapted from [Charm Crush](https://github.com/charmbracelet/crush/tree/46995314c5553e96f72e73a48e8d2ab1cc8feb34/internal/ui).
 The editor, layout, dialogs and Markdown pipeline also follow that reference.
+
+The Miku-inspired character in [idol.go](internal/tui/idol.go) is original
+procedural pixel art drawn with Unicode half blocks. The supplied `giphy.gif`
+informed the gesture and timing. No GIF frames, watermark or external
+graphics assets are bundled or required at runtime.

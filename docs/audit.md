@@ -40,3 +40,24 @@ process screens. Keep Glamour and Chroma for structured assistant text.
 Crush chat, permissions and workspace types depend on its own agent,
 database and tools. Agentic needs a separate protocol boundary for these.
 Keep PTY terminal grids intact, including their native approval UI.
+
+## Adaptive frontend follow-up
+
+The earlier shared composer reduced the PTY size and intercepted slash
+commands. Native focus now routes key, paste and pointer events into CVT.
+F2 provides a separate dashboard command path. The adapter catalog carries
+protocol and model capabilities into setup and presentation.
+
+The earlier offset belonged to the client as a whole. Switching sessions
+lost the viewport, and counting retained rows could not track output when
+a full buffer rolled over. Each client now has a position per session.
+The supervisor drains primary rows into a bounded ring, advances anchored
+positions on pushes and tracks new output. CVT mode callbacks distinguish
+mouse capture from local scrolling. An alternate grid never contributes
+synthetic rows to primary history. Shrinking a primary grid moves displaced
+rows into history before resizing so the cursor and most recent output survive.
+
+Crush's shared animation clock now coordinates decorative and activity
+updates. Generation checks invalidate old ticks when preferences change.
+Startup no longer waits for discovery and supervisor negotiation before
+drawing the first frame.
