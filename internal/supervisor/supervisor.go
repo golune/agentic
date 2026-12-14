@@ -1,341 +1,437 @@
-// Package supervisor launches and supervises agent background processes,
-// provides PTY-backed sessions, and exposes a Unix domain socket per session
-// so the TUI can detach and later reconnect to running agents.
+// Package supervisor owns the child processes and terminal grids independently
+// of the lifetime of any dashboard. All mutable session state is under hub.mu.
 package supervisor
 
 import (
-	"context"
+	"bufio"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
-	"log/slog"
 	"net"
 	"os"
 	"os/exec"
-	"path/filepath"
+	"slices"
+	"strings"
 	"sync"
 	"syscall"
+	"time"
 
+	"charm.land/cvt"
+	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/creack/pty"
-	"github.com/kilocode/agentic/internal/discovery"
+	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
 )
 
-// Proc supervises a single agent process.
-type Proc struct {
+type hub struct {
 	mu       sync.Mutex
-	Session  *session.Session
-	Cmd      *exec.Cmd
-	PTY      *os.File
-	Conn     net.Conn // current socket client, if any
-	Cancel   context.CancelFunc
-	Done     chan struct{}
-	Closing  bool
-	doneOnce sync.Once
+	sessions []*process
+	clients  map[*client]bool
+	listener *net.UnixListener
+	limit    int
+	recent   string
+}
+type process struct {
+	session.Session
+	vt      *cvt.Emulator
+	file    *os.File
+	cmd     *exec.Cmd
+	in      chan string
+	done    chan struct{}
+	restart bool
+	w, h    int
+	rpc     *codex
 }
 
-// Supervisor manages agent processes and their PTY/socket sessions.
-type Supervisor struct {
-	mu        sync.Mutex
-	procs     map[string]*Proc
-	service   *session.Service
-	socketDir string
-	log       *slog.Logger
-}
-
-// NewSupervisor creates a supervisor. socketDir is where per-session Unix
-// domain sockets are created.
-func NewSupervisor(service *session.Service, socketDir string, log *slog.Logger) *Supervisor {
-	if log == nil {
-		log = slog.Default()
-	}
-	if err := os.MkdirAll(socketDir, 0o755); err != nil {
-		log.Warn("Failed to create socket dir", "dir", socketDir, "error", err)
-	}
-	return &Supervisor{
-		procs:     make(map[string]*Proc),
-		service:   service,
-		socketDir: socketDir,
-		log:       log,
-	}
-}
-
-// Launch starts the agent for the given session in a PTY and begins
-// supervision. It returns an error if the session is already running or the
-// process cannot be started.
-func (s *Supervisor) Launch(ctx context.Context, sess *session.Session, agent discovery.Agent, args []string) error {
-	s.mu.Lock()
-	if _, exists := s.procs[sess.ID]; exists {
-		s.mu.Unlock()
-		return fmt.Errorf("session %s already running", sess.ID)
-	}
-	s.mu.Unlock()
-
-	// Build the command. Agents are launched in their assigned working
-	// directory so relative paths resolve naturally.
-	cmd := exec.CommandContext(ctx, agent.Executable, args...)
-	cmd.Dir = sess.CWD
-	cmd.Env = append(os.Environ(),
-		"AGENTIC_SESSION_ID="+sess.ID,
-		"AGENTIC_AGENT_ID="+agent.ID,
-	)
-
-	ptyFile, err := pty.Start(cmd)
-	if err != nil {
-		s.service.SetStatus(sess.ID, session.StatusError)
-		return fmt.Errorf("starting pty for %s: %w", sess.ID, err)
-	}
-
-	pid := cmd.Process.Pid
-	s.service.SetPID(sess.ID, pid)
-	s.service.SetStatus(sess.ID, session.StatusRunning)
-
-	proc := &Proc{
-		Session: sess.Clone(),
-		Cmd:     cmd,
-		PTY:     ptyFile,
-		Done:    make(chan struct{}),
-	}
-
-	s.mu.Lock()
-	s.procs[sess.ID] = proc
-	s.mu.Unlock()
-
-	// Listen for reconnect clients on a Unix domain socket.
-	socketPath := filepath.Join(s.socketDir, sess.ID+".sock")
-	os.Remove(socketPath)
-	listener, err := net.Listen("unix", socketPath)
-	if err == nil {
-		s.service.SetSocketPath(sess.ID, socketPath)
-		go s.acceptLoop(proc, listener)
-	} else {
-		s.log.Warn("Failed to listen on session socket", "session", sess.ID, "path", socketPath, "error", err)
-	}
-
-	// Pump PTY output into the session buffer and to socket clients.
-	go s.outputPump(proc)
-
-	// Reap the process when it exits.
-	go s.reap(proc)
-
-	return nil
-}
-
-// acceptLoop accepts Unix socket clients and relays their input to the PTY
-// while streaming PTY output back to them.
-func (s *Supervisor) acceptLoop(proc *Proc, listener net.Listener) {
-	defer listener.Close()
-	for {
-		conn, err := listener.Accept()
-		if err != nil {
-			return
+func newHub(limit int, path string) *hub {
+	s := &hub{clients: map[*client]bool{}, limit: min(max(limit, 1), 10000), recent: path}
+	var recent []session.Session
+	data, _ := os.ReadFile(path)
+	if json.Unmarshal(data, &recent) == nil {
+		for _, m := range recent {
+			s.sessions = append(s.sessions, &process{Session: m})
 		}
-		proc.mu.Lock()
-		if proc.Closing {
-			proc.mu.Unlock()
-			conn.Close()
-			return
-		}
-		proc.Conn = conn
-		proc.mu.Unlock()
-
-		go s.relay(proc, conn)
 	}
+	return s
 }
 
-// relay copies client input into the PTY and PTY output to the client until
-// either side closes.
-func (s *Supervisor) relay(proc *Proc, conn net.Conn) {
-	defer conn.Close()
-	proc.mu.Lock()
-	ptyFile := proc.PTY
-	proc.mu.Unlock()
-
-	if ptyFile == nil {
+// Only launch metadata goes to disk. Prompts, drafts and terminal contents
+// live exclusively in the supervisor's memory.
+func (s *hub) save() {
+	if s.recent == "" {
 		return
 	}
-
-	// Client -> PTY.
-	go func() {
-		_, _ = io.Copy(ptyFile, conn)
-		proc.mu.Lock()
-		if proc.Conn == conn {
-			proc.Conn = nil
-		}
-		proc.mu.Unlock()
-		_ = conn.Close()
-	}()
-
-	// PTY -> client.
-	_, _ = io.Copy(conn, ptyFile)
+	var recent []session.Session
+	for _, p := range s.sessions[:min(20, len(s.sessions))] {
+		recent = append(recent, session.Session{ID: p.ID, Title: p.Title, AgentID: p.AgentID, AgentName: p.AgentName, Executable: p.Executable, CWD: p.CWD, Model: p.Model, Status: "stopped"})
+	}
+	b, _ := json.Marshal(recent)
+	if os.WriteFile(s.recent+".tmp", b, 0600) == nil {
+		os.Rename(s.recent+".tmp", s.recent)
+	}
 }
 
-// outputPump reads PTY output, appends it to the session buffer, and
-// forwards it to any connected socket client.
-func (s *Supervisor) outputPump(proc *Proc) {
-	defer proc.closeDone()
-	proc.mu.Lock()
-	ptyFile := proc.PTY
-	proc.mu.Unlock()
-	if ptyFile == nil {
-		return
+func (s *hub) idle() bool {
+	if len(s.clients) > 0 {
+		return false
 	}
-	buf := make([]byte, 4096)
-	for {
-		n, err := ptyFile.Read(buf)
-		if n > 0 {
-			text := string(buf[:n])
-			// Split on newlines so each line is a discrete buffer entry.
-			for _, line := range splitLines(text) {
-				s.service.AppendOutput(proc.Session.ID, "stdout", line)
-			}
-			proc.mu.Lock()
-			conn := proc.Conn
-			proc.mu.Unlock()
-			if conn != nil {
-				_, _ = conn.Write(buf[:n])
-			}
+	for _, p := range s.sessions {
+		if p.PID != 0 {
+			return false
 		}
-		if err != nil {
-			if err != io.EOF {
-				s.log.Warn("PTY read ended", "session", proc.Session.ID, "error", err)
-			}
-			return
+	}
+	return true
+}
+func (s *hub) checkIdle() {
+	if s.listener != nil && s.idle() {
+		s.listener.SetDeadline(time.Now())
+	}
+}
+func (s *hub) notify() {
+	for c := range s.clients {
+		select {
+		case c.wake <- struct{}{}:
+		default:
 		}
 	}
 }
 
-// closeDone closes the proc's done channel exactly once.
-func (p *Proc) closeDone() {
-	p.doneOnce.Do(func() {
-		close(p.Done)
-	})
+func (s *hub) snapshot(v *client) session.Snapshot {
+	f := session.Snapshot{Active: v.active, Notice: v.notice}
+	v.notice = ""
+	for _, p := range s.sessions {
+		f.Sessions = append(f.Sessions, p.Session)
+		if p.ID != v.active {
+			continue
+		}
+		if p.rpc != nil {
+			f.Messages = slices.Clone(p.rpc.history)
+			continue
+		}
+		if p.vt == nil {
+			continue
+		}
+		vt := p.vt
+		back := vt.ScrollbackLen()
+		if vt.IsAltScreen() {
+			back = 0
+		}
+		v.offset = min(max(v.offset, 0), back)
+		f.Offset = v.offset
+		for y := back - v.offset; y < back-v.offset+vt.Height(); y++ {
+			if y < back {
+				f.Lines = append(f.Lines, vt.Scrollback().Line(y).Render())
+				continue
+			}
+			line := make(uv.Line, vt.Width())
+			for x := range line {
+				if cell := vt.CellAt(x, y-back); cell != nil {
+					line[x] = *cell
+				}
+			}
+			f.Lines = append(f.Lines, line.Render())
+		}
+		pos := vt.CursorPosition()
+		f.CursorX, f.CursorY, f.CursorVisible = pos.X, pos.Y, !vt.CursorHidden() && v.offset == 0
+	}
+	return f
 }
 
-// reap waits for the process to exit and updates session status.
-func (s *Supervisor) reap(proc *Proc) {
-	_ = proc.Cmd.Wait()
-	proc.mu.Lock()
-	proc.Closing = true
-	if proc.PTY != nil {
-		_ = proc.PTY.Close()
+func (s *hub) handle(c *client, r session.Request) error {
+	if r.Op == "new" {
+		if r.Agent.Executable == "" || !strings.HasPrefix(r.Agent.Executable, "/") {
+			return errors.New("missing executable")
+		}
+		p := &process{Session: session.Session{ID: rand.Text()[:10], Title: r.Agent.Name, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
+		s.sessions = append([]*process{p}, s.sessions...)
+		c.active, c.offset = p.ID, 0
+		s.save()
+		return s.launch(p)
 	}
-	if proc.Conn != nil {
-		_ = proc.Conn.Close()
-	}
-	proc.mu.Unlock()
-
-	s.service.SetStatus(proc.Session.ID, session.StatusStopped)
-	proc.closeDone()
-
-	s.mu.Lock()
-	delete(s.procs, proc.Session.ID)
-	s.mu.Unlock()
-}
-
-// SendInput writes text to the session's PTY so the running agent receives it.
-func (s *Supervisor) SendInput(sessionID, text string) error {
-	s.mu.Lock()
-	proc, ok := s.procs[sessionID]
-	s.mu.Unlock()
-	if !ok {
-		return fmt.Errorf("session %s is not running", sessionID)
-	}
-	proc.mu.Lock()
-	ptyFile := proc.PTY
-	proc.mu.Unlock()
-	if ptyFile == nil {
-		return fmt.Errorf("session %s has no active pty", sessionID)
-	}
-	if _, err := ptyFile.Write([]byte(text)); err != nil {
-		return fmt.Errorf("writing input to session %s: %w", sessionID, err)
-	}
-	return nil
-}
-
-// Stop signals the session's process to terminate and waits briefly.
-func (s *Supervisor) Stop(sessionID string) error {
-	s.mu.Lock()
-	proc, ok := s.procs[sessionID]
-	s.mu.Unlock()
-	if !ok {
-		return fmt.Errorf("session %s is not running", sessionID)
-	}
-	s.service.SetStatus(sessionID, session.StatusStopping)
-	proc.mu.Lock()
-	if proc.Cmd != nil && proc.Cmd.Process != nil {
-		_ = proc.Cmd.Process.Signal(syscall.SIGTERM)
-	}
-	proc.mu.Unlock()
-	return nil
-}
-
-// Kill force-terminates the session's process.
-func (s *Supervisor) Kill(sessionID string) error {
-	s.mu.Lock()
-	proc, ok := s.procs[sessionID]
-	s.mu.Unlock()
-	if !ok {
-		return fmt.Errorf("session %s is not running", sessionID)
-	}
-	s.service.SetStatus(sessionID, session.StatusStopping)
-	proc.mu.Lock()
-	if proc.Cmd != nil && proc.Cmd.Process != nil {
-		_ = proc.Cmd.Process.Kill()
-	}
-	proc.mu.Unlock()
-	return nil
-}
-
-// Running returns true if the session currently has a supervised process.
-func (s *Supervisor) Running(sessionID string) bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	_, ok := s.procs[sessionID]
-	return ok
-}
-
-// ProcFor returns the supervised process for a session, if running.
-func (s *Supervisor) ProcFor(sessionID string) (*Proc, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	p, ok := s.procs[sessionID]
-	return p, ok
-}
-
-// Shutdown stops all running processes.
-func (s *Supervisor) Shutdown() error {
-	s.mu.Lock()
-	procs := make([]*Proc, 0, len(s.procs))
-	for _, p := range s.procs {
-		procs = append(procs, p)
-	}
-	s.mu.Unlock()
-	for _, p := range procs {
-		_ = s.Kill(p.Session.ID)
-	}
-	return nil
-}
-
-// splitLines splits text into lines, preserving empty trailing segments so
-// output is not silently dropped.
-func splitLines(text string) []string {
-	if text == "" {
+	if r.Op == "broadcast" {
+		n := 0
+		for _, p := range s.sessions {
+			if p.Status == "running" && p.Permission == "" && p.send(r.Text) == nil {
+				n++
+			}
+		}
+		c.notice = fmt.Sprintf("Sent to %d sessions", n)
 		return nil
 	}
-	var lines []string
-	start := 0
-	for i := 0; i < len(text); i++ {
-		if text[i] == '\n' {
-			lines = append(lines, text[start:i])
-			start = i + 1
+	if r.Op == "resize" {
+		c.w, c.h = min(500, max(1, r.Width)), min(200, max(1, r.Height))
+		r.ID = c.active
+	}
+	if r.Op == "select" || r.Op == "resize" {
+		if r.ID == "" {
+			c.active = ""
+			return nil
 		}
 	}
-	if start < len(text) {
-		lines = append(lines, text[start:])
+	for _, p := range s.sessions {
+		if p.ID != r.ID {
+			continue
+		}
+		switch r.Op {
+		case "select", "resize":
+			if c.active != p.ID {
+				c.offset = 0
+			}
+			c.active = p.ID
+			p.w, p.h = c.w, c.h
+			if p.vt != nil && p.PID != 0 && (p.vt.Width() != c.w || p.vt.Height() != c.h) {
+				p.vt.Resize(c.w, c.h)
+				return pty.Setsize(p.file, p.size())
+			}
+		case "scroll":
+			c.offset += r.Delta
+		case "draft":
+			p.Draft = r.Text
+		case "rename":
+			p.Title = r.Text
+			s.save()
+		case "clear":
+			if p.vt != nil {
+				p.vt.ClearScrollback()
+				p.vt.WriteString("\x1b[2J\x1b[H")
+			}
+			if p.rpc != nil {
+				p.rpc.history = nil
+			}
+			c.offset = 0
+		case "model", "cwd", "restart", "resume", "stop":
+			if r.Op == "resume" && p.PID != 0 {
+				return errors.New("already running")
+			}
+			if r.Op == "model" {
+				if _, err := adapters.Args(p.AgentID, r.Text); err != nil {
+					return err
+				}
+				p.Model = r.Text
+			}
+			if r.Op == "cwd" {
+				if info, err := os.Stat(r.Text); err != nil || !info.IsDir() {
+					return errors.New("invalid directory")
+				}
+				p.CWD = r.Text
+			}
+			s.save()
+			if p.PID == 0 {
+				if r.Op == "stop" {
+					return errors.New("already stopped")
+				}
+				if r.Op == "resume" || r.Op == "restart" {
+					p.w, p.h = c.w, c.h
+					return s.launch(p)
+				}
+				return nil
+			}
+			p.restart = r.Op != "stop"
+			if p.Status == "stopping" {
+				return nil
+			}
+			p.Status = "stopping"
+			syscall.Kill(-p.PID, syscall.SIGTERM)
+			cmd := p.cmd
+			time.AfterFunc(2*time.Second, func() {
+				s.mu.Lock()
+				defer s.mu.Unlock()
+				if p.cmd == cmd && p.PID != 0 {
+					syscall.Kill(-p.PID, syscall.SIGKILL)
+				}
+			})
+		case "send":
+			c.offset = 0
+			return p.send(r.Text)
+		case "approve", "deny":
+			if p.rpc == nil || p.PID == 0 {
+				return errors.New("no request")
+			}
+			return p.decide(r.Token, r.Op == "approve")
+		case "key", "paste", "interrupt":
+			if p.Status != "running" {
+				return errors.New("session stopped")
+			}
+			if p.rpc != nil {
+				return p.interrupt()
+			}
+			if r.Op == "paste" {
+				p.vt.Paste(r.Text)
+			} else if r.Op == "interrupt" {
+				p.vt.SendText("\x03")
+			} else {
+				p.vt.SendKey(r.Key)
+			}
+		default:
+			return errors.New("unknown operation")
+		}
+		return nil
 	}
-	return lines
+	return errors.New("select a session first")
 }
 
-// ensure discovery and session types are referenced.
-var _ = discovery.Agent{}
-var _ = session.StatusRunning
+func (p *process) size() *pty.Winsize { return &pty.Winsize{Cols: uint16(p.w), Rows: uint16(p.h)} }
+
+func (p *process) send(text string) error {
+	if p.Status != "running" {
+		return errors.New("session stopped")
+	}
+	if p.rpc != nil {
+		return p.prompt(text)
+	}
+	if strings.Contains(text, "\n") {
+		p.vt.Paste(text)
+	} else {
+		p.vt.SendText(text)
+	}
+	p.vt.SendText("\r")
+	return nil
+}
+
+func (s *hub) launch(p *process) (err error) {
+	p.Status, p.Detail, p.Permission, p.RequestID, p.Busy = "starting", "", "", "", false
+	defer func() {
+		if err != nil {
+			p.Status, p.Detail = "error", err.Error()
+		}
+	}()
+	args, err := adapters.Args(p.AgentID, p.Model)
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(p.Executable, args...)
+	cmd.Dir = p.CWD
+	cmd.Env = append(cmd.Environ(), "AGENTIC_SESSION_ID="+p.ID, "AGENTIC_AGENT_ID="+p.AgentID, "TERM=xterm-256color", "COLORTERM=truecolor")
+	var output io.ReadCloser
+	var input io.WriteCloser
+	if p.AgentID == "codex-rpc" {
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		if output, err = cmd.StdoutPipe(); err != nil {
+			return err
+		}
+		if input, err = cmd.StdinPipe(); err != nil {
+			return err
+		}
+		if err = cmd.Start(); err != nil {
+			return err
+		}
+		p.rpc = &codex{}
+	} else {
+		p.file, err = pty.StartWithSize(cmd, p.size())
+		if err != nil {
+			return err
+		}
+		input, output = p.file, p.file
+		p.vt = cvt.NewEmulator(p.w, p.h)
+		p.vt.SetScrollbackSize(s.limit)
+	}
+	p.cmd, p.PID, p.Status = cmd, cmd.Process.Pid, "running"
+	p.in, p.done = make(chan string, 128), make(chan struct{})
+	go writeInput(input, p.in, p.done)
+	if p.rpc != nil {
+		p.initialize()
+	} else {
+		go terminalInput(p.vt, p.in, p.done)
+	}
+	go s.pump(p, output, cmd)
+	return nil
+}
+
+// Drain terminal queries independently. A stalled child must never block
+// the hub while another session is receiving output.
+func terminalInput(vt *cvt.Emulator, in chan<- string, done <-chan struct{}) {
+	b := make([]byte, 32768)
+	for {
+		n, err := vt.Read(b)
+		if err != nil {
+			return
+		}
+		select {
+		case <-done:
+			return
+		case in <- string(b[:n]):
+		default:
+		}
+	}
+}
+func writeInput(w io.WriteCloser, in <-chan string, done <-chan struct{}) {
+	defer w.Close()
+	for {
+		select {
+		case <-done:
+			return
+		case b := <-in:
+			if _, err := io.WriteString(w, b); err != nil {
+				return
+			}
+		}
+	}
+}
+
+func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		if p.rpc != nil {
+			scan := bufio.NewScanner(r)
+			scan.Buffer(nil, 8<<20)
+			for scan.Scan() {
+				s.mu.Lock()
+				p.receive(scan.Bytes())
+				s.notify()
+				s.mu.Unlock()
+			}
+			if scan.Err() != nil {
+				cmd.Process.Kill()
+			}
+			return
+		}
+		buf := make([]byte, 16384)
+		for {
+			n, err := r.Read(buf)
+			if n > 0 {
+				s.mu.Lock()
+				before := p.vt.ScrollbackLen()
+				p.vt.Write(buf[:n])
+				for c := range s.clients {
+					if c.active == p.ID && c.offset > 0 {
+						c.offset += max(0, p.vt.ScrollbackLen()-before)
+					}
+				}
+				p.Activity = time.Now()
+				s.notify()
+				s.mu.Unlock()
+			}
+			if err != nil {
+				return
+			}
+		}
+	}()
+	err := cmd.Wait()
+	select {
+	case <-finished:
+	case <-time.After(300 * time.Millisecond):
+		r.Close()
+		<-finished
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	close(p.done)
+	if p.vt != nil {
+		p.vt.Close()
+	}
+	if err != nil && p.Status != "stopping" {
+		p.Status, p.Detail = "error", err.Error()
+	} else {
+		p.Status = "stopped"
+	}
+	p.PID, p.Busy, p.Permission, p.RequestID = 0, false, "", ""
+	if p.restart {
+		p.restart = false
+		s.launch(p)
+	}
+	s.notify()
+	s.checkIdle()
+}

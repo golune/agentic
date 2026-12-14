@@ -1,29 +1,15 @@
 package adapters
 
-import (
-	"testing"
+import "testing"
 
-	"github.com/kilocode/agentic/internal/discovery"
-)
-
-func TestBuiltinRegistry(t *testing.T) {
-	r := Builtin()
-	ids := []string{"codex", "claude-code", "gemini", "aider", "crush", "kilo", "goose", "opencode"}
-	for _, id := range ids {
-		if a := r.Get(id); a == nil {
-			t.Fatalf("expected adapter for %s", id)
-		}
+func TestArgs(t *testing.T) {
+	if args, err := Args("crush", ""); err != nil || len(args) != 0 {
+		t.Fatal(args, err)
 	}
-	if len(r.All()) < len(ids) {
-		t.Fatalf("expected at least %d adapters, got %d", len(ids), len(r.All()))
+	if _, err := Args("crush", "x"); err == nil {
+		t.Fatal("invented model flag")
 	}
-}
-
-func TestForAgentFallback(t *testing.T) {
-	r := Builtin()
-	a := discovery.Agent{ID: "unknown-agent", Name: "Unknown", Executable: "unknown"}
-	ad := r.ForAgent(a)
-	if ad == nil || ad.ID() != "unknown-agent" {
-		t.Fatal("expected a default adapter fallback")
+	if args, err := Args("kilo", "a/b"); err != nil || len(args) != 2 || args[1] != "a/b" {
+		t.Fatal(args, err)
 	}
 }

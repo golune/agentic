@@ -1,0 +1,169 @@
+package supervisor
+
+import (
+	"encoding/json"
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"syscall"
+	"time"
+
+	"github.com/kilocode/agentic/internal/session"
+)
+
+// Connect starts a detached copy of this executable only when necessary.
+// Bind before re-exec so the first client can connect without polling.
+func Connect(dir string, limit int) (net.Conn, error) {
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return nil, err
+	}
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() || info.Sys().(*syscall.Stat_t).Uid != uint32(os.Getuid()) || info.Mode().Perm()&0077 != 0 {
+		return nil, fmt.Errorf("%s must be a private directory owned by you (0700)", dir)
+	}
+	lock, err := os.OpenFile(filepath.Join(dir, "start.lock"), os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return nil, err
+	}
+	defer lock.Close()
+	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		return nil, err
+	}
+	path := filepath.Join(dir, "agentic.sock")
+	if c, e := net.Dial("unix", path); e == nil {
+		return c, nil
+	}
+	if fi, e := os.Lstat(path); e == nil && fi.Mode()&os.ModeSocket != 0 {
+		if err = os.Remove(path); err != nil {
+			return nil, err
+		}
+	}
+	ln, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	if err != nil {
+		return nil, err
+	}
+	defer ln.Close()
+	f, err := ln.File()
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	exe, err := os.Executable()
+	if err != nil {
+		return nil, err
+	}
+	cmd := exec.Command(exe, "--serve", fmt.Sprint(limit))
+	cmd.ExtraFiles = []*os.File{f}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	cmd.Dir = dir
+	if err = cmd.Start(); err != nil {
+		return nil, err
+	}
+	ln.SetUnlinkOnClose(false)
+	go cmd.Wait()
+	return net.Dial("unix", path)
+}
+
+func Serve(limit int) error {
+	f := os.NewFile(3, "listener")
+	ln, err := net.FileListener(f)
+	f.Close()
+	if err != nil {
+		return err
+	}
+	defer ln.Close()
+	return newHub(limit, "recent.json").serve(ln.(*net.UnixListener))
+}
+
+type client struct {
+	active       string
+	w, h, offset int
+	notice       string
+	wake         chan struct{}
+}
+
+func (s *hub) serve(ln *net.UnixListener) error {
+	for {
+		s.mu.Lock()
+		idle := s.idle()
+		s.mu.Unlock()
+		if idle {
+			ln.SetDeadline(time.Now().Add(5 * time.Second))
+		} else {
+			ln.SetDeadline(time.Time{})
+		}
+		c, err := ln.Accept()
+		if err != nil {
+			if e, ok := err.(net.Error); ok && e.Timeout() {
+				s.mu.Lock()
+				done := s.idle()
+				s.mu.Unlock()
+				if done && idle {
+					return nil
+				}
+				continue
+			}
+			return err
+		}
+		s.mu.Lock()
+		s.listener = ln
+		v := &client{wake: make(chan struct{}, 1), w: 80, h: 20}
+		s.clients[v] = true
+		for _, p := range s.sessions {
+			if p.PID != 0 {
+				v.active = p.ID
+				break
+			}
+		}
+		s.notify()
+		s.mu.Unlock()
+		go s.attach(c, v)
+	}
+}
+
+func (s *hub) attach(c net.Conn, v *client) {
+	defer c.Close()
+	done := make(chan struct{})
+	go func() {
+		defer c.Close()
+		enc := json.NewEncoder(c)
+		for {
+			select {
+			case <-done:
+				return
+			case <-v.wake:
+			}
+			s.mu.Lock()
+			frame := s.snapshot(v)
+			s.mu.Unlock()
+			c.SetWriteDeadline(time.Now().Add(5 * time.Second))
+			if enc.Encode(frame) != nil {
+				return
+			}
+			time.Sleep(32 * time.Millisecond) // coalesce output bursts
+		}
+	}()
+	dec := json.NewDecoder(c)
+	for {
+		var r session.Request
+		if dec.Decode(&r) != nil {
+			break
+		}
+		s.mu.Lock()
+		if err := s.handle(v, r); err != nil {
+			v.notice = err.Error()
+		}
+		s.notify()
+		s.mu.Unlock()
+	}
+	close(done)
+	s.mu.Lock()
+	delete(s.clients, v)
+	s.checkIdle()
+	s.mu.Unlock()
+}

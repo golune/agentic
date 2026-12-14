@@ -1,0 +1,222 @@
+package supervisor
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/kilocode/agentic/internal/session"
+)
+
+type object = map[string]any
+type codex struct {
+	thread, turn string
+	seq          int
+	history      []session.Message
+	approvals    []approval
+}
+type approval struct {
+	id   json.RawMessage
+	text string
+}
+
+func (p *process) writeRPC(msg object) error {
+	b, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
+	select {
+	case p.in <- string(b) + "\n":
+		return nil
+	default:
+		return errors.New("Codex input queue full")
+	}
+}
+func (p *process) call(method string, params object) error {
+	p.rpc.seq++
+	return p.writeRPC(object{"method": method, "id": p.rpc.seq, "params": params})
+}
+func (p *process) initialize() {
+	p.call("initialize", object{"clientInfo": object{"name": "agentic", "title": "Agentic", "version": "1.0"}})
+}
+func (p *process) prompt(text string) error {
+	a := p.rpc
+	if a.thread == "" {
+		return errors.New("Codex thread not ready")
+	}
+	if p.Busy {
+		return errors.New("wait for this turn or interrupt it")
+	}
+	if err := p.call("turn/start", object{"threadId": a.thread, "input": []object{{"type": "text", "text": text}}}); err != nil {
+		return err
+	}
+	p.Busy = true
+	p.add("You", text, false)
+	return nil
+}
+func (p *process) interrupt() error {
+	if p.rpc.turn == "" {
+		return errors.New("no active turn")
+	}
+	return p.call("turn/interrupt", object{"threadId": p.rpc.thread, "turnId": p.rpc.turn})
+}
+func (p *process) add(role, text string, delta bool) {
+	h := p.rpc.history
+	if delta && len(h) > 0 && h[len(h)-1].Role == role {
+		h[len(h)-1].Text += text
+	} else {
+		h = append(h, session.Message{Role: role, Text: text})
+	}
+	last := &h[len(h)-1]
+	if len(last.Text) > 65536 {
+		t := last.Text[len(last.Text)-65536:]
+		for !utf8.RuneStart(t[0]) {
+			t = t[1:]
+		}
+		last.Text = "…" + strings.Clone(t)
+	}
+	start := len(h)
+	for n := 0; start > 0 && n < 256*1024 && len(h)-start < 128; {
+		start--
+		n += len(h[start].Text)
+	}
+	clear(h[:start])
+	p.rpc.history = h[start:]
+}
+
+func (p *process) nextApproval() {
+	p.Permission, p.RequestID = "", ""
+	if len(p.rpc.approvals) > 0 {
+		q := p.rpc.approvals[0]
+		p.Permission, p.RequestID = q.text, string(q.id)
+	}
+}
+func (p *process) decide(token string, allow bool) error {
+	if token == "" || token != p.RequestID {
+		return errors.New("approval expired")
+	}
+	d := "decline"
+	if allow {
+		d = "accept"
+	}
+	if err := p.writeRPC(object{"id": json.RawMessage(token), "result": object{"decision": d}}); err != nil {
+		return err
+	}
+	p.rpc.approvals = p.rpc.approvals[1:]
+	p.nextApproval()
+	return nil
+}
+
+func (p *process) receive(b []byte) {
+	var m struct {
+		ID     json.RawMessage
+		Method string
+		Error  *struct{ Message string }
+		Result struct{ Thread, Turn struct{ ID string } }
+		Params struct {
+			Delta, Message string
+			RequestID      json.RawMessage
+			Turn           struct {
+				ID, Status string
+				Error      *struct{ Message string }
+			}
+			Item struct {
+				Type, Command, AggregatedOutput, Text string
+				ExitCode                              *int
+			}
+		}
+	}
+	if json.Unmarshal(b, &m) != nil {
+		return
+	}
+	a := p.rpc
+	if m.Error != nil {
+		p.add("Error", m.Error.Message, false)
+		p.Busy = false
+		return
+	}
+	if m.Method == "" {
+		switch string(m.ID) {
+		case "1":
+			p.writeRPC(object{"method": "initialized"})
+			params := object{"cwd": p.CWD}
+			if p.Model != "" {
+				params["model"] = p.Model
+			}
+			p.call("thread/start", params)
+		case "2":
+			a.thread = m.Result.Thread.ID
+		}
+		if m.Result.Turn.ID != "" {
+			a.turn = m.Result.Turn.ID
+		}
+		return
+	}
+	v := m.Params
+	p.Activity = time.Now()
+	switch m.Method {
+	case "turn/started":
+		p.Busy = true
+		a.turn = v.Turn.ID
+	case "turn/completed":
+		p.Busy = false
+		a.turn = ""
+		a.approvals = nil
+		p.nextApproval()
+		if v.Turn.Error != nil {
+			p.add("Error", v.Turn.Error.Message, false)
+		}
+	case "item/agentMessage/delta":
+		p.add("Codex", v.Delta, true)
+	case "item/commandExecution/outputDelta":
+		p.add("Output", v.Delta, true)
+	case "item/started":
+		switch v.Item.Type {
+		case "reasoning":
+			p.add("Reasoning", "Thinking…", false)
+		case "commandExecution":
+			p.add("Command", v.Item.Command, false)
+		case "fileChange", "mcpToolCall", "webSearch":
+			p.add("Tool", v.Item.Type, false)
+		}
+	case "item/completed":
+		if v.Item.Type == "commandExecution" {
+			if v.Item.AggregatedOutput != "" && (len(a.history) == 0 || a.history[len(a.history)-1].Role != "Output") {
+				p.add("Output", v.Item.AggregatedOutput, false)
+			}
+			if v.Item.ExitCode != nil {
+				p.add("Result", fmt.Sprintf("Exit %d", *v.Item.ExitCode), false)
+			}
+		}
+		if v.Item.Type == "agentMessage" && v.Item.Text != "" && (len(a.history) == 0 || a.history[len(a.history)-1].Role != "Codex") {
+			p.add("Codex", v.Item.Text, false)
+		}
+	case "item/commandExecution/requestApproval", "item/fileChange/requestApproval":
+		// Keep the full request visible. Never infer consent from composer input.
+		var raw struct{ Params json.RawMessage }
+		json.Unmarshal(b, &raw)
+		if len(raw.Params) > 8192 || len(a.approvals) >= 16 {
+			p.writeRPC(object{"id": m.ID, "result": object{"decision": "decline"}})
+			p.add("Error", "Approval too large or queue full. Declined.", false)
+			return
+		}
+		a.approvals = append(a.approvals, approval{m.ID, m.Method + "\n" + string(raw.Params)})
+		p.nextApproval()
+	case "serverRequest/resolved":
+		for i, q := range a.approvals {
+			if string(q.id) == string(v.RequestID) {
+				a.approvals = append(a.approvals[:i], a.approvals[i+1:]...)
+				break
+			}
+		}
+		p.nextApproval()
+	default:
+		if m.ID != nil {
+			p.writeRPC(object{"id": m.ID, "error": object{"code": -32601, "message": "unsupported client request"}})
+			p.add("Error", "Unsupported request "+m.Method+" · use the native Codex terminal", false)
+		}
+	}
+}
