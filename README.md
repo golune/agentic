@@ -24,6 +24,10 @@ dependency. Individual agents may have their own requirements.
 
 ![Agentic dashboard with fixture agents](docs/frames/home.png)
 
+Hatsune Miku, Kagamine Rin and Kagamine Len © Crypton Future Media, Inc.
+2007. Character use under the [Piapro Character License](https://piapro.jp/license/pcl).
+GUMI © INTERNET Co., Ltd. See [artwork terms and credits](ARTWORK.md).
+
 ## Dashboard
 
 Press any key to skip the intro. Use **Tab** or **Shift+Tab** to switch
@@ -324,9 +328,12 @@ Keep the [license](LICENSE), [attribution and version inventory](NOTICE),
 [third-party license texts](THIRD_PARTY_NOTICES.txt) with source and binary
 distributions. Retain copyright notices and check the terms of each component.
 
-The character themes are unofficial terminal interpretations. Character
-designs, names, reference animations and depictions in screenshots have
-separate rights. **Artwork redistribution is under review.** See the
-[publication audit](docs/licensing.md) for credits, reference material
-and unresolved permissions before publishing or reusing the artwork.
-The source GIFs are excluded from the repository and are unnecessary at runtime.
+Include [ARTWORK.md](ARTWORK.md) with the character themes and screenshots.
+The character depictions have separate terms from the software. Crypton's
+Piapro Character License covers qualifying non-commercial fan creations.
+INTERNET permits qualifying free fan distribution of GUMI by individuals
+and fan circles. Organizations need separate permission. These rights
+do not expand when software becomes MIT-licensed.
+
+See the [publication audit](docs/licensing.md) for the rights review and
+remaining checks. The reference GIFs are excluded and unnecessary at runtime.

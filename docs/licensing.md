@@ -2,8 +2,8 @@
 
 Reviewed 2026-12-14 against the Agentic history through `b6340e7`, the
 subsequent notice corrections and revised character rendering. This is a
-provenance and release review, not a legal opinion. **Hold public release
-pending the rights checks below.** No permissions were requested externally.
+provenance review. **Confirm publisher eligibility and the remaining rights
+checks below before release.** No permissions were requested externally.
 
 ## Software provenance
 
@@ -86,6 +86,12 @@ distributed runtime components. Recheck if vendoring or changing targets.
 
 ## Visual rights review
 
+[ARTWORK.md](../ARTWORK.md) separates the depicted characters from the
+software license. The published terms support a free, non-commercial fan
+release by eligible creators. Confirm who will publish and whether the
+use provides compensation or promotional benefit. A GitHub organization
+name alone does not establish the legal identity of the publisher.
+
 The procedural artwork is implemented in [internal/theme](../internal/theme)
 and displayed by [the half-block renderer](../internal/tui/idol.go).
 The supplied GIFs informed design and movement. They have no accompanying
@@ -96,10 +102,10 @@ No CC grant is being asserted for these GIFs or screenshots.
 
 | Reference and implementation | Rights assessment and next check |
 |---|---|
-| `giphy.gif` → `miku.go`, `kagamine-siblings.gif` → `kagamine.go` | Hatsune Miku, Kagamine Rin and Len are Crypton Future Media characters. [Crypton's CC BY-NC 3.0 guidance](https://piapro.net/intl/en_for_creators.html) concerns designated official illustrations. Other creators' GIFs require their own review. Check the [Piapro character guidelines](https://piapro.jp/license/character_guideline) for this publisher and the intended software and screenshot distribution. |
+| `giphy.gif` → `miku.go`, `kagamine-siblings.gif` → `kagamine.go` | The [PCL](https://piapro.jp/license/pcl), articles 3–4, permits creators to distribute their own qualifying fan works without charge or commercial purpose. It limits its application to the embedded character element and bars sublicensing the character rights. Follow the [credit guidance](https://piapro.jp/license/character_guideline). [CC BY-NC 3.0](https://piapro.net/intl/en_for_creators.html) separately covers specified official illustrations. |
 | `portal.gif` → `kagamine.go` | A third-party animated TV clip bearing an Adult Swim mark informed the vortex motion. The terminal spiral uses original geometry and colors. Verify provenance and any protected expression in the choreography. No rights in the clip or branding have been established. |
 | `teto.gif` → `teto.go` | Kasane Teto is credited to 線, 小山乃舞世 and TWINDRILL. [Character terms](https://kasaneteto.jp/guideline/character.html) adapt the Piapro framework. Check the scope for an application, the GIF creator's separate rights, and distribution by organizations. |
-| `gumi.gif` → `gumi.go` | GUMI belongs to INTERNET Co., Ltd. Its [use cases](https://ssw.co.jp/products/character_usecase/) include free online distribution by individuals or fan groups. Its [guidelines](https://www.ssw.co.jp/products/vocal/character_guideline/) call for prior contact by corporate users. Confirm eligibility, credit, source redistribution and downstream use. |
+| `gumi.gif` → `gumi.go` | INTERNET Co., Ltd.'s [guidelines](https://www.ssw.co.jp/products/vocal/character_guideline.html), articles 2–3, permit non-commercial distribution by individuals and fan circles. Its [examples](https://ssw.co.jp/products/character_usecase/) include fan art, free online works and apps. Confirm publisher eligibility. Companies, other organizations and commercial uses including promotion require separate permission. |
 
 The [18 captured terminal frames](frames.md) were generated from local
 fixture runs with DejaVu Sans Mono. The screenshots contain rendered
@@ -117,11 +123,13 @@ glyphs, with no font files attached. Review the following paths under
 - No separate stock logo or icon pack was identified. The wordmark,
   notes, particles and waveform are drawn in code.
 
-**Before publication**, document the original sources, creators, permission
-basis and required credits for each use. Include editable code, compiled
-art, documentation, Git history, forks and the future MIT grant in that
-review. Artwork restrictions may be narrower than the software permissions.
-Free distribution alone does not resolve the mismatch. If clearance is
+**Before publication**, record the basis for relying on the published
+guidelines. Separate approval is unnecessary for uses already permitted
+by the applicable terms. Identify any protected material actually reused
+from third-party references and verify its permission separately.
+Include editable code, compiled art, documentation, Git history, forks
+and the future MIT grant in that review. Artwork restrictions may be narrower than the software permissions.
+The future software grant does not expand those rights. If clearance is
 unavailable, obtain permission or prepare a separately cleared distribution
 with replacement art. Selecting a neutral theme still ships the other
 sprites. Removing screenshots only from the latest tree leaves earlier
@@ -146,5 +154,5 @@ Package only explicit release inputs. Avoid archiving the working directory.
    NOTICE. Refresh the texts from every changed module's LICENSE, COPYING,
    NOTICE, PATENTS and embedded notices. Review new dependencies individually.
 4. Include LICENSE, NOTICE, third_party/crush/LICENSE.md and
-   THIRD_PARTY_NOTICES.txt in source and binary packages. Keep this review
-   available alongside them. Record the release date and rights decisions.
+   THIRD_PARTY_NOTICES.txt in source and binary packages. Include ARTWORK.md
+   with the artwork. Record the release date and rights decisions.

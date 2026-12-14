@@ -57,7 +57,11 @@ terms apply. No upstream affiliation or endorsement is implied.
 Character and illustration credits
 ----------------------------------
 
-Hatsune Miku, Kagamine Rin and Kagamine Len — Crypton Future Media, INC.
+Hatsune Miku, © Crypton Future Media, Inc. 2007
+Kagamine Rin, © Crypton Future Media, Inc. 2007
+Kagamine Len, © Crypton Future Media, Inc. 2007
+Character use in these fan animations under the Piapro Character License
+https://piapro.jp/license/pcl
 https://piapro.net/intl/en_for_creators.html
 https://piapro.jp/license/character_guideline
 
@@ -65,14 +69,15 @@ Kasane Teto — 線, 小山乃舞世 and TWINDRILL
 https://kasaneteto.jp/guideline/character.html
 
 GUMI (Megpoid) — INTERNET Co., Ltd.
-https://www.ssw.co.jp/products/vocal/character_guideline/
+https://www.ssw.co.jp/products/vocal/character_guideline.html
 https://ssw.co.jp/products/character_usecase/
 
-These names identify the references for unofficial procedural terminal
-art. The character designs and reference animations have independent
-rights. No blanket redistribution permission has been established for
-these depictions. See docs/licensing.md for the asset review, including
-screenshots and the portal reference. The GIFs are not distributed.
+See ARTWORK.md for separate character terms and credits. The software
+license does not convey third-party character rights. GUMI's publisher
+permits qualifying non-commercial distribution by individuals and fan
+circles. Organizations and commercial uses require separate permission.
+See docs/licensing.md for the asset review, including screenshots and
+the portal reference. The reference GIFs are not distributed.
 
 Go and third-party components
 -----------------------------
