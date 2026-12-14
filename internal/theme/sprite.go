@@ -78,16 +78,16 @@ func (s *sprite) poly(c byte, points ...int) {
 	}
 }
 
-// Keep the corners of a small smile visible during bobbing. Sampling
+// Keep the corners of a small mouth visible during bobbing. Sampling
 // individual rows of a two-pixel curve can leave just two isolated dots.
 type expression struct {
 	x, y         int
-	open         bool
+	open, frown  bool
 	line, tongue byte
 }
 
 func (s *sprite) smile(x, y int, open bool, line, tongue byte) {
-	s.mouth = expression{x + s.dx, y + s.dy, open, line, tongue}
+	s.mouth = expression{x: x + s.dx, y: y + s.dy, open: open, line: line, tongue: tongue}
 }
 
 // PixelsAtSize samples the art at the terminal's half-block resolution.
@@ -112,9 +112,13 @@ func (s sprite) raster(w, h int) [48][64]byte {
 			dst.line(x-half, y, x+half, y, 0, m.line)
 			dst.line(x-half+1, y+1, x+half-1, y+1, 0, m.tongue)
 		} else {
-			dst.put(x-half, y, m.line)
-			dst.put(x+half, y, m.line)
-			dst.line(x-half+1, y+1, x+half-1, y+1, 0, m.line)
+			corners, center := y, y+1
+			if m.frown {
+				corners, center = center, corners
+			}
+			dst.put(x-half, corners, m.line)
+			dst.put(x+half, corners, m.line)
+			dst.line(x-half+1, center, x+half-1, center, 0, m.line)
 		}
 	}
 	return dst.pix

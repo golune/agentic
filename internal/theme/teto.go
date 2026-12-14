@@ -41,17 +41,25 @@ func tetoFrame(t float64, intro bool) sprite {
 			}
 		}
 	}
-	// Bare shoulders and detached sleeves with rose bands.
+	// The far arm hangs down. The near elbow follows the rising fist
+	// while the shoulder stays anchored to the bodice.
 	s.dx, s.dy = sway/2, bob/2
-	for _, side := range []int{-1, 1} {
-		x := 26 + side*13
-		s.line(x, 37, x+side*5, 44, 5, 1)
-		s.line(x, 37, x+side*5, 44, 4, 7)
-		s.line(x, 37, x+side*4, 42, 3, 6)
-		s.line(x+side*4, 42, x+side*8, 49, 5, 10)
-		s.line(x+side*4, 42, x+side*8, 49, 4, 14)
-		s.line(x+side, 44, x+side*7, 40, 1, 13)
+	s.line(13, 37, 8, 44, 5, 1)
+	s.line(13, 37, 8, 44, 4, 7)
+	s.line(13, 37, 9, 42, 3, 6)
+	s.line(9, 42, 5, 49, 5, 10)
+	s.line(9, 42, 5, 49, 4, 14)
+	s.line(12, 44, 6, 40, 1, 13)
+
+	handX := round(1.3 * math.Sin(phase+.8))
+	handY := round(3 * math.Cos(2*phase+.55))
+	if intro {
+		handY += round(22 * (1 - Ease(t/.35)))
 	}
+	ex, ey := 43+handX/2, 40+handY/2
+	s.line(36, 36, ex-s.dx, ey-s.dy, 5, 1)
+	s.line(36, 36, ex-s.dx, ey-s.dy, 4, 7)
+	s.line(36, 35, ex-s.dx, ey-s.dy, 3, 6)
 	// Sleeveless bodice, center placket and dark metal buttons.
 	s.poly(10, 13, 49, 15, 33, 21, 30, 31, 30, 37, 33, 39, 49)
 	s.poly(11, 15, 49, 16, 34, 21, 31, 31, 31, 36, 34, 37, 49)
@@ -85,20 +93,20 @@ func tetoFrame(t float64, intro bool) sprite {
 	for _, side := range []int{-1, 1} {
 		x := 26 + side*6
 		s.oval(x, 25, 3, 1, 7)
-		if math.Mod(t, 4.41) > 4.25 {
-			s.line(x-3, 21, x+3, 21, 1, 1)
-			continue
+		if math.Mod(t, 4.41) <= 4.25 {
+			s.oval(x, 22, 4, 3, 9)
+			s.oval(x, 22, 2, 3, 3)
+			s.oval(x, 21, 1, 2, 1)
+			s.line(x, 24, x+1, 24, 0, 5)
+			s.line(x, 22, x+side, 22, 0, 9)
 		}
-		s.oval(x, 21, 4, 4, 9)
-		s.oval(x, 21, 3, 4, 1)
-		s.oval(x, 22, 2, 3, 3)
-		s.oval(x, 21, 1, 2, 1)
-		s.line(x-side*3, 18, x+side*4, 17, 1, 1)
-		s.poly(9, x-2, 19, x-1, 19, x-1, 21, x-2, 21)
-		s.line(x, 24, x+1, 24, 0, 5)
+		// Cut the eyes on a diagonal, pinching the brows at the nose.
+		s.poly(6, x-side*4, 17, x+side*4, 16, x+side*4, 19, x-side*4, 23)
+		s.line(x-side*3, 21, x+side*4, 18, 1, 1)
+		s.line(x-side*3, 19, x+side*3, 15, 1, 2)
 	}
-	s.poly(2, 24, 27, 28, 27, 27, 29, 25, 29)
-	s.line(27, 28, 28, 27, 0, 2)
+	// Tight, downturned scowl.
+	s.mouth = expression{x: 26 + sway, y: 27 + bob, frown: true, line: 2}
 	s.poly(2, 12, 15, 22, 6, 31, 6, 40, 14, 38, 31, 33, 16, 25, 12, 28, 19, 20, 14, 15, 20, 15, 34, 11, 23)
 	s.poly(4, 12, 15, 21, 6, 28, 5, 38, 11, 39, 16, 25, 10, 27, 17, 21, 12, 14, 19, 14, 28, 12, 22)
 	s.poly(3, 21, 7, 24, 5, 29, 5, 37, 14, 26, 9, 26, 15, 21, 12)
@@ -107,12 +115,16 @@ func tetoFrame(t float64, intro bool) sprite {
 	s.line(25+sway, 2, 22+sway, 1, 1, 3)
 	s.line(22+sway, 1, 20+sway, 3, 0, 4)
 	s.poly(9, 27, 6, 31, 0, 31, 5, 37, 4, 33, 8)
+	// Bend the sleeve back up over the upper arm, behind the knuckles.
+	s.dx, s.dy = 0, 0
+	wx, wy := 47+handX, 29+handY
+	s.line(ex, ey, wx, wy, 7, 1)
+	s.line(ex, ey, wx, wy, 6, 10)
+	s.line(ex-1, ey-1, wx-1, wy, 5, 14)
+	s.line(ex-4, ey, wx-4, wy, 1, 11)
+	s.dx, s.dy = handX, handY
+	s.line(39, 34, 50, 38, 1, 13)
 	// A foreshortened fist with a dark cuff, four knuckles and extended thumb.
-	s.dx = round(1.3 * math.Sin(phase+.8))
-	s.dy = round(3 * math.Cos(2*phase+.55))
-	if intro {
-		s.dy += round(22 * (1 - Ease(t/.35)))
-	}
 	s.oval(49, 24, 12, 11, 1)
 	s.oval(49, 23, 11, 10, 11)
 	s.oval(50, 24, 11, 10, 13)

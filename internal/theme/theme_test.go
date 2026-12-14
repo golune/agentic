@@ -82,10 +82,29 @@ func TestExistingCharacterSampling(t *testing.T) {
 			dst := c.PixelsAtSize(.7, false, w, 2*h)
 			for y := range 2 * h {
 				for x := range w {
+					if m := src.mouth; m.line != 0 && (y == m.y*2*h/48 || y == m.y*2*h/48+1) && abs(x-(m.x*w+32)/64) <= max(1, (3*w+32)/64) {
+						continue // Mouth curves are drawn after sampling.
+					}
 					if dst[y][x] != src.pix[(2*y+1)*12/h][(2*x+1)*32/w] {
 						t.Fatalf("%s changed at %d,%d", id, x, y)
 					}
 				}
+			}
+		}
+	}
+}
+
+func TestTetoScowl(t *testing.T) {
+	for _, h := range []int{24, 34, 40, 48} {
+		w := h * 4 / 3
+		for i := range 108 {
+			s := tetoFrame(float64(i)/24, i < 10)
+			m := s.mouth
+			x, y := (m.x*w+32)/64, m.y*h/48
+			half := (3*w + 32) / 64
+			p := s.raster(w, h)
+			if !m.frown || p[y][x] != m.line || p[y+1][x-half] != m.line || p[y+1][x+half] != m.line {
+				t.Fatalf("lost frown at height %d frame %d", h, i)
 			}
 		}
 	}
