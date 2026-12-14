@@ -1,4 +1,5 @@
-// Adapted from Crush internal/ui/completions/item.go (MIT, see LICENSE).
+// Adapted from Charm Crush, internal/ui/completions/item.go.
+// Copyright 2025-2026 Charmbracelet, Inc. FSL-1.1-MIT. See LICENSE and NOTICE.
 package tui
 
 import (

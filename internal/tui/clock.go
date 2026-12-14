@@ -1,4 +1,5 @@
-// Adapted from Crush model/animclock.go (MIT, see LICENSE).
+// Adapted from Charm Crush, internal/ui/model/animclock.go.
+// Copyright 2025-2026 Charmbracelet, Inc. FSL-1.1-MIT. See LICENSE and NOTICE.
 package tui
 
 import (

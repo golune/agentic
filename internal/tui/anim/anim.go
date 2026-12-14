@@ -1,4 +1,5 @@
-// Adapted from Charm Crush, MIT. See LICENSE and docs/audit.md.
+// Adapted from Charm Crush, internal/ui/anim/anim.go.
+// Copyright 2025-2026 Charmbracelet, Inc. FSL-1.1-MIT. See LICENSE and NOTICE.
 
 // Package anim provides an animated spinner.
 package anim

@@ -1,4 +1,5 @@
-// Adapted from Charm Crush, MIT. See LICENSE and docs/audit.md.
+// Adapted from Charm Crush, internal/ui/model/framecache.go.
+// Copyright 2025-2026 Charmbracelet, Inc. FSL-1.1-MIT. See LICENSE and NOTICE.
 
 package tui
 

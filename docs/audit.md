@@ -2,8 +2,10 @@
 
 The tracked tree was one Go module, one entry point and six internal packages.
 The only local reference was Crush at 46995314c5553e96f72e73a48e8d2ab1cc8feb34.
-Its MIT notice is reproduced in LICENSE. The ignored local executable and
-configuration are runtime artifacts.
+Its license is FSL-1.1-MIT with a separate MIT notice for Kujtim Hoxha.
+The earlier MIT-only description was incorrect. See [NOTICE](../NOTICE)
+and the [publication audit](licensing.md). The ignored local executable
+and configuration are runtime artifacts.
 
 * main owned both terminal signals and child lifetimes. Shutdown killed all
   children on every normal exit. No startup path ever connected to a socket.
