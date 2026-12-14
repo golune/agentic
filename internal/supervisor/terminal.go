@@ -44,6 +44,9 @@ func (t *terminal) mouse() bool {
 }
 func (s *hub) writeTerminal(p *process, b []byte) {
 	p.vt.Write(b)
+	s.collect(p, true)
+}
+func (s *hub) collect(p *process, output bool) {
 	n := p.vt.ScrollbackLen()
 	sb := p.vt.Scrollback()
 	for i := range n {
@@ -59,7 +62,7 @@ func (s *hub) writeTerminal(p *process, b []byte) {
 	for c := range s.clients {
 		if pos := c.views[p.ID]; pos != nil && pos.offset > 0 {
 			pos.offset = min(len(p.rows), pos.offset+n)
-			pos.unread = true
+			pos.unread = pos.unread || output
 		}
 	}
 }
@@ -77,13 +80,7 @@ func (t *terminal) frame(f *session.Snapshot, pos *position) {
 			// History override must not splice the alternate application into main history.
 			f.Lines = append(f.Lines, "")
 		default:
-			line := make(uv.Line, vt.Width())
-			for x := range line {
-				if cell := vt.CellAt(x, y); cell != nil {
-					line[x] = *cell
-				}
-			}
-			f.Lines = append(f.Lines, line.Render())
+			f.Lines = append(f.Lines, t.line(y).Render())
 		}
 	}
 	pt := vt.CursorPosition()
@@ -99,4 +96,35 @@ func (p *process) scroll(c *client, delta int) {
 	if pos.offset == 0 {
 		pos.unread = false
 	}
+}
+
+// CVT resizes the grid from its top left, discarding the bottom rows. Move
+// the primary rows above the new cursor viewport into history first. Never
+// inject escape sequences into an application or into a partial parser state.
+func (s *hub) resizeTerminal(p *process, w, h int) {
+	vt := p.vt
+	if shift := vt.CursorPosition().Y - h + 1; shift > 0 && !vt.IsAltScreen() {
+		for y := range shift {
+			vt.Scrollback().Push(p.line(y))
+		}
+		s.collect(p, false)
+		for y := range h {
+			line := p.line(y + shift)
+			for x := range line {
+				if line[x].Width > 0 {
+					vt.SetCell(x, y, &line[x])
+				}
+			}
+		}
+	}
+	vt.Resize(w, h)
+}
+func (t *terminal) line(y int) uv.Line {
+	row := make(uv.Line, t.vt.Width())
+	for x := range row {
+		if cell := t.vt.CellAt(x, y); cell != nil {
+			row[x] = *cell
+		}
+	}
+	return row
 }

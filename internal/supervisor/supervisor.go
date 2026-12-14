@@ -122,6 +122,9 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 }
 
 func (s *hub) handle(c *client, r session.Request) error {
+	if (r.Op == "new" || r.Op == "select") && r.Width > 0 && r.Height > 0 {
+		c.w, c.h = min(r.Width, 500), min(r.Height, 200)
+	}
 	if r.Op == "new" {
 		if r.Agent.Executable == "" || !strings.HasPrefix(r.Agent.Executable, "/") {
 			return errors.New("missing executable")
@@ -170,7 +173,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 			p.w, p.h = c.w, c.h
 			if p.vt != nil && p.PID != 0 && (p.vt.Width() != c.w || p.vt.Height() != c.h) {
 
-				p.vt.Resize(c.w, c.h)
+				s.resizeTerminal(p, c.w, c.h)
 				return pty.Setsize(p.file, p.size())
 			}
 		case "scroll":
