@@ -5,6 +5,7 @@ package tui
 import (
 	"encoding/json"
 	"fmt"
+	"image"
 	"strings"
 	"time"
 
@@ -73,6 +74,11 @@ func (m *Model) setAgents(agents []discovery.Agent) {
 	m.agents = nil
 	for _, a := range agents {
 		m.agents = append(m.agents, a)
+		if a.ID == "kilo" || a.ID == "opencode" {
+			a.ID += "-acp"
+			a.Name += " · structured"
+			m.agents = append(m.agents, a)
+		}
 		if a.ID == "codex" {
 			a.ID = "codex-rpc"
 			a.Name = "Codex · structured"
@@ -128,6 +134,25 @@ func (m *Model) working() bool {
 }
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
+	if e, ok := msg.(tea.MouseMsg); ok && m.direct {
+		mouse := uv.Mouse(e.Mouse())
+		r := m.layout.chat
+		if image.Pt(mouse.X, mouse.Y).In(r) {
+			mouse.X -= r.Min.X
+			mouse.Y -= r.Min.Y
+			op := "click"
+			switch e.(type) {
+			case tea.MouseWheelMsg:
+				op = "wheel"
+			case tea.MouseReleaseMsg:
+				op = "release"
+			case tea.MouseMotionMsg:
+				op = "motion"
+			}
+			m.request(session.Request{Op: op, ID: m.Active, Mouse: mouse})
+			return m, nil
+		}
+	}
 	switch v := msg.(type) {
 	case disconnected:
 		m.Err = fmt.Errorf("supervisor disconnected: %w", v.err)
@@ -229,7 +254,7 @@ func (m *Model) scrollBy(d int) {
 	if m.Active == "" {
 		return
 	}
-	if s := m.current(); s != nil && s.AgentID == "codex-rpc" {
+	if s := m.current(); s != nil && s.Structured() {
 		m.scroll = min(max(0, m.scroll+d), max(0, len(m.chat.lines)-m.layout.chat.Dy()))
 		return
 	}
@@ -241,7 +266,7 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		return m.dialogKey(k)
 	}
 	if key == "ctrl+t" {
-		if s := m.current(); s != nil && s.AgentID != "codex-rpc" && s.PID != 0 {
+		if s := m.current(); s != nil && !s.Structured() && s.PID != 0 {
 			m.direct = !m.direct
 			m.sidebar = false
 			m.menu = nil

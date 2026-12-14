@@ -42,7 +42,7 @@ type process struct {
 	done    chan struct{}
 	restart bool
 	w, h    int
-	rpc     *codex
+	rpc     *conversation
 }
 
 func newHub(limit int, path string) *hub {
@@ -258,6 +258,20 @@ func (s *hub) handle(c *client, r session.Request) error {
 				return errors.New("no request")
 			}
 			return p.decide(r.Token, r.Op == "approve")
+		case "click", "wheel", "release", "motion":
+			if p.vt == nil || p.Status != "running" {
+				return nil
+			}
+			switch r.Op {
+			case "click":
+				p.vt.SendMouse(uv.MouseClickEvent(r.Mouse))
+			case "wheel":
+				p.vt.SendMouse(uv.MouseWheelEvent(r.Mouse))
+			case "release":
+				p.vt.SendMouse(uv.MouseReleaseEvent(r.Mouse))
+			case "motion":
+				p.vt.SendMouse(uv.MouseMotionEvent(r.Mouse))
+			}
 		case "key", "paste", "interrupt":
 			if p.Status != "running" {
 				return errors.New("session stopped")
@@ -314,7 +328,7 @@ func (s *hub) launch(p *process) (err error) {
 	cmd.Env = append(cmd.Environ(), "AGENTIC_SESSION_ID="+p.ID, "AGENTIC_AGENT_ID="+p.AgentID, "TERM=xterm-256color", "COLORTERM=truecolor")
 	var output io.ReadCloser
 	var input io.WriteCloser
-	if p.AgentID == "codex-rpc" {
+	if p.Structured() {
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 		if output, err = cmd.StdoutPipe(); err != nil {
 			return err
@@ -325,7 +339,7 @@ func (s *hub) launch(p *process) (err error) {
 		if err = cmd.Start(); err != nil {
 			return err
 		}
-		p.rpc = &codex{}
+		p.rpc = &conversation{}
 		p.Initializing = true
 	} else {
 		p.file, err = pty.StartWithSize(cmd, p.size())

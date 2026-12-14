@@ -2,9 +2,11 @@
 package session
 
 import (
+	"strings"
+	"time"
+
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/kilocode/agentic/internal/discovery"
-	"time"
 )
 
 // Session is a value snapshot, never a pointer to mutable process state.
@@ -16,11 +18,15 @@ type Session struct {
 	Busy, Initializing                                    bool
 }
 
+func (s Session) Structured() bool { return s.AgentID == "codex-rpc" || s.ACP() }
+func (s Session) ACP() bool        { return strings.HasSuffix(s.AgentID, "-acp") }
+
 type Request struct {
 	Op, ID, Text, Token, Draft string
 	Agent                      discovery.Agent
 	Width, Height, Delta       int
 	Key                        uv.KeyPressEvent
+	Mouse                      uv.Mouse
 }
 
 type Message struct{ Role, Text string }

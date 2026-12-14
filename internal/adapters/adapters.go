@@ -5,6 +5,9 @@ package adapters
 import "fmt"
 
 func Args(id, model string) ([]string, error) {
+	if id == "kilo-acp" || id == "opencode-acp" {
+		return []string{"acp"}, nil
+	}
 	if id == "codex-rpc" {
 		return []string{"app-server"}, nil
 	}

@@ -40,7 +40,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 		c.blocks = c.blocks[:n]
 		for _, msg := range m.Messages[n:] {
 			text := ansi.Strip(msg.Text)
-			if msg.Role == "Codex" && c.renderer != nil {
+			if (msg.Role == "Codex" || msg.Role == "Assistant") && c.renderer != nil {
 				if s, err := c.renderer.Render(text); err == nil {
 					text = strings.Trim(s, "\n")
 				}

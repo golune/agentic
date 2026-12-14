@@ -189,7 +189,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		if m.width < 51 {
 			footer = "/ menu  Tab switch  ^T PTY  ^Q quit"
 		}
-		if s.AgentID == "codex-rpc" {
+		if s.Structured() {
 			footer = "/ commands   Tab switch   Ctrl+C interrupt   Ctrl+Q quit"
 		}
 		if m.sidebar {
@@ -286,6 +286,8 @@ func (m *Model) welcome(scr uv.Screen) {
 			hint = a.Basename
 			if a.ID == "codex-rpc" {
 				hint = "app-server"
+			} else if strings.HasSuffix(a.ID, "-acp") {
+				hint = "ACP"
 			}
 		} else {
 			s := m.Sessions[idx-len(m.agents)]
@@ -362,7 +364,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	width := ansi.StringWidth(status)
 	row(scr, r.Min.X, 1, r.Dx()-width-1, title)
 	row(scr, r.Max.X-width, 1, width, status)
-	if s.AgentID == "codex-rpc" {
+	if s.Structured() {
 		m.drawChat(scr, r)
 		if len(m.Messages) == 0 && !s.Initializing && s.PID > 0 {
 			row(scr, r.Min.X, r.Min.Y+1, r.Dx(), paint(c.Muted, "Ready · send a prompt to start a turn"))

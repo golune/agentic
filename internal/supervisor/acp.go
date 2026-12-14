@@ -1,0 +1,131 @@
+package supervisor
+
+import (
+	"bytes"
+	"crypto/rand"
+	"encoding/json"
+	"time"
+)
+
+// ACP v1 over stdio. Advertise no client filesystem or terminal capabilities.
+// Execution and authentication remain with the selected agent.
+func (p *process) acpReply(id json.RawMessage, option string) error {
+	outcome := object{"outcome": "cancelled"}
+	if option != "" {
+		outcome = object{"outcome": "selected", "optionId": option}
+	}
+	return p.writeRPC(object{"id": id, "result": object{"outcome": outcome}})
+}
+func (p *process) receiveACP(b []byte) {
+	var m struct {
+		ID     json.RawMessage
+		Method string
+		Error  *struct{ Message string }
+		Result struct {
+			ProtocolVersion       int
+			SessionID, StopReason string
+		}
+		Params struct {
+			SessionID string
+			Options   []struct{ OptionID, Kind string }
+			ToolCall  json.RawMessage
+			Update    struct {
+				SessionUpdate, Title, Status string
+				Content                      json.RawMessage
+			}
+		}
+	}
+	if json.Unmarshal(b, &m) != nil {
+		return
+	}
+	a := p.rpc
+	if m.Error != nil {
+		p.add("Error", m.Error.Message, false)
+		if p.Initializing {
+			p.Status = "error"
+			p.Initializing = false
+		}
+		p.Busy = false
+		return
+	}
+	switch m.Method {
+	case "":
+		switch string(m.ID) {
+		case "1":
+			if m.Result.ProtocolVersion != 1 {
+				p.Status = "error"
+				p.Initializing = false
+				p.add("Error", "Unsupported ACP version", false)
+				return
+			}
+			p.call("session/new", object{"cwd": p.CWD, "mcpServers": []string{}})
+		case "2":
+			a.thread = m.Result.SessionID
+			if p.Model != "" {
+				p.call("session/set_config_option", object{"sessionId": a.thread, "configId": "model", "value": p.Model})
+			} else {
+				p.Initializing = false
+			}
+		default:
+			p.Initializing = false
+			p.Busy = false
+			a.approvals = nil
+			p.nextApproval()
+		}
+	case "session/update":
+		if m.Params.SessionID != a.thread {
+			return
+		}
+		p.Activity = time.Now()
+		v := m.Params.Update
+		switch v.SessionUpdate {
+		case "agent_message_chunk":
+			var block struct{ Type, Text string }
+			if json.Unmarshal(v.Content, &block) == nil && block.Type == "text" {
+				p.add("Assistant", block.Text, true)
+			}
+		case "agent_thought_chunk":
+			if len(a.history) == 0 || a.history[len(a.history)-1].Role != "Reasoning" {
+				p.add("Reasoning", "Thinking…", false)
+			}
+		case "tool_call", "tool_call_update":
+			if v.Title != "" || v.Status != "" {
+				p.add("Tool", v.Title+"  "+v.Status, false)
+			}
+			var content []struct{ Content struct{ Text string } }
+			if json.Unmarshal(v.Content, &content) == nil {
+				for _, part := range content {
+					if part.Content.Text != "" {
+						p.add("Output", part.Content.Text, true)
+					}
+				}
+			}
+		}
+	case "session/request_permission":
+		// Only one-shot choices may be selected. Never turn a one-time decision
+		// into a persistent policy, even if the agent offers only persistent options.
+		q := approval{id: m.ID, token: rand.Text()}
+		for _, o := range m.Params.Options {
+			switch o.Kind {
+			case "allow_once":
+				q.allow = o.OptionID
+			case "reject_once":
+				q.deny = o.OptionID
+			}
+		}
+		if m.Params.SessionID != a.thread || len(m.Params.ToolCall) == 0 || len(m.Params.ToolCall) > 8192 || len(a.approvals) >= 16 || q.allow == "" {
+			p.acpReply(m.ID, "")
+			p.add("Error", "Cannot review this request safely. Cancelled.", false)
+			return
+		}
+		var detail bytes.Buffer
+		json.Indent(&detail, m.Params.ToolCall, "", "  ")
+		q.text = detail.String()
+		a.approvals = append(a.approvals, q)
+		p.nextApproval()
+	default:
+		if m.ID != nil {
+			p.writeRPC(object{"id": m.ID, "error": object{"code": -32601, "message": "unsupported client request"}})
+		}
+	}
+}

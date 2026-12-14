@@ -14,19 +14,23 @@ import (
 )
 
 type object = map[string]any
-type codex struct {
+type conversation struct {
 	thread, turn string
 	seq          int
 	history      []session.Message
 	approvals    []approval
 }
 type approval struct {
-	id    json.RawMessage
-	token string
-	text  string
+	id          json.RawMessage
+	allow, deny string
+	token       string
+	text        string
 }
 
 func (p *process) writeRPC(msg object) error {
+	if p.ACP() {
+		msg["jsonrpc"] = "2.0"
+	}
 	b, err := json.Marshal(msg)
 	if err != nil {
 		return err
@@ -35,7 +39,7 @@ func (p *process) writeRPC(msg object) error {
 	case p.in <- string(b) + "\n":
 		return nil
 	default:
-		return errors.New("Codex input queue full")
+		return errors.New("agent input queue full")
 	}
 }
 func (p *process) call(method string, params object) error {
@@ -43,17 +47,28 @@ func (p *process) call(method string, params object) error {
 	return p.writeRPC(object{"method": method, "id": p.rpc.seq, "params": params})
 }
 func (p *process) initialize() {
+	if p.ACP() {
+		p.call("initialize", object{"protocolVersion": 1, "clientCapabilities": object{}, "clientInfo": object{"name": "agentic", "version": "1"}})
+		return
+	}
 	p.call("initialize", object{"clientInfo": object{"name": "agentic", "title": "Agentic", "version": "1.0"}})
 }
 func (p *process) prompt(text string) error {
 	a := p.rpc
-	if a.thread == "" {
-		return errors.New("Codex thread not ready")
+	if a.thread == "" || p.Initializing {
+		return errors.New("agent not ready")
 	}
 	if p.Busy {
 		return errors.New("wait for this turn or interrupt it")
 	}
-	if err := p.call("turn/start", object{"threadId": a.thread, "input": []object{{"type": "text", "text": text}}}); err != nil {
+	method := "turn/start"
+	content := []object{{"type": "text", "text": text}}
+	params := object{"threadId": a.thread, "input": content}
+	if p.ACP() {
+		method = "session/prompt"
+		params = object{"sessionId": a.thread, "prompt": content}
+	}
+	if err := p.call(method, params); err != nil {
 		return err
 	}
 	p.Busy = true
@@ -61,6 +76,16 @@ func (p *process) prompt(text string) error {
 	return nil
 }
 func (p *process) interrupt() error {
+	if p.ACP() {
+		for _, q := range p.rpc.approvals {
+			if err := p.acpReply(q.id, ""); err != nil {
+				return err
+			}
+		}
+		p.rpc.approvals = nil
+		p.nextApproval()
+		return p.writeRPC(object{"method": "session/cancel", "params": object{"sessionId": p.rpc.thread}})
+	}
 	if p.rpc.turn == "" {
 		return errors.New("no active turn")
 	}
@@ -105,7 +130,18 @@ func (p *process) decide(token string, allow bool) error {
 	if allow {
 		d = "accept"
 	}
-	if err := p.writeRPC(object{"id": p.rpc.approvals[0].id, "result": object{"decision": d}}); err != nil {
+	q := p.rpc.approvals[0]
+	var err error
+	if p.ACP() {
+		opt := q.deny
+		if allow {
+			opt = q.allow
+		}
+		err = p.acpReply(q.id, opt)
+	} else {
+		err = p.writeRPC(object{"id": q.id, "result": object{"decision": d}})
+	}
+	if err != nil {
 		return err
 	}
 	p.rpc.approvals = p.rpc.approvals[1:]
@@ -114,6 +150,10 @@ func (p *process) decide(token string, allow bool) error {
 }
 
 func (p *process) receive(b []byte) {
+	if p.ACP() {
+		p.receiveACP(b)
+		return
+	}
 	var m struct {
 		ID     json.RawMessage
 		Method string
@@ -213,7 +253,7 @@ func (p *process) receive(b []byte) {
 		}
 		var detail bytes.Buffer
 		json.Indent(&detail, raw.Params, "", "  ")
-		a.approvals = append(a.approvals, approval{m.ID, rand.Text(), m.Method + "\n" + detail.String()})
+		a.approvals = append(a.approvals, approval{id: m.ID, token: rand.Text(), text: m.Method + "\n" + detail.String()})
 		p.nextApproval()
 	case "serverRequest/resolved":
 		for i, q := range a.approvals {

@@ -52,12 +52,70 @@ func TestTwoTerminals(t *testing.T) {
 	wait(func() bool { return s.sessions[0].PID == 0 && s.sessions[1].PID == 0 })
 }
 func TestApprovalIsolation(t *testing.T) {
-	p := process{rpc: &codex{}, in: make(chan string, 1)}
+	p := process{rpc: &conversation{}, in: make(chan string, 1)}
 	p.receive([]byte(`{"id":7,"method":"item/commandExecution/requestApproval","params":{"command":"test"}}`))
 	if p.Permission == "" || len(p.in) != 0 || p.decide("8", true) == nil {
 		t.Fatal("unsafe approval")
 	}
 	if err := p.decide(p.RequestID, false); err != nil || !strings.Contains(<-p.in, "decline") {
 		t.Fatal(err)
+	}
+}
+
+func TestStructuredProtocols(t *testing.T) {
+	for _, id := range []string{"codex-rpc", "kilo-acp"} {
+		t.Run(id, func(t *testing.T) {
+			p := process{Session: session.Session{AgentID: id, Initializing: true}, rpc: &conversation{}, in: make(chan string, 16)}
+			expect := func(want string) {
+				t.Helper()
+				select {
+				case b := <-p.in:
+					if !strings.Contains(b, want) {
+						t.Fatalf("want %s, got %s", want, b)
+					}
+				default:
+					t.Fatalf("missing %s", want)
+				}
+			}
+			p.initialize()
+			expect("initialize")
+			p.receive([]byte(`{"id":1,"result":{"protocolVersion":1}}`))
+			if p.ACP() {
+				expect("session/new")
+			} else {
+				expect("initialized")
+				expect("thread/start")
+			}
+			p.receive([]byte(`{"id":2,"result":{"thread":{"id":"t"},"sessionId":"t"}}`))
+			if err := p.prompt("hello"); err != nil {
+				t.Fatal(err)
+			}
+			expect("hello")
+			if !p.Busy {
+				t.Fatal("expected busy")
+			}
+			if p.ACP() {
+				p.receive([]byte(`{"method":"session/update","params":{"sessionId":"t","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"answer"}}}}`))
+				p.receive([]byte(`{"id":"a","method":"session/request_permission","params":{"sessionId":"t","toolCall":{"title":"test"},"options":[{"kind":"allow_always","optionId":"persistent"},{"kind":"allow_once","optionId":"once"}]}}`))
+				if err := p.decide(p.RequestID, true); err != nil {
+					t.Fatal(err)
+				}
+				expect(`"optionId":"once"`)
+				p.receive([]byte(`{"id":3,"result":{"stopReason":"end_turn"}}`))
+			} else {
+				p.receive([]byte(`{"method":"item/agentMessage/delta","params":{"delta":"ans"}}`))
+				p.receive([]byte(`{"method":"item/agentMessage/delta","params":{"delta":"wer"}}`))
+				p.receive([]byte(`{"method":"turn/completed","params":{}}`))
+			}
+			if p.Busy || len(p.rpc.history) != 2 || p.rpc.history[1].Text != "answer" {
+				t.Fatal(p.rpc.history)
+			}
+			for range 200 {
+				p.add("Output", strings.Repeat("猫", 1024), false)
+			}
+			if len(p.rpc.history) > 90 {
+				t.Fatal("unbounded history")
+			}
+		})
 	}
 }
