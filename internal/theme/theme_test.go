@@ -36,3 +36,22 @@ func TestCatalog(t *testing.T) {
 		}
 	}
 }
+
+func TestKagamineExchange(t *testing.T) {
+	c := Lookup(Kagamine).Character
+	rin, lenFrame := c.Pixels(2, false), c.Pixels(7.6, false)
+	if rin == lenFrame || rin != sibling(2, true).pix || lenFrame != sibling(2, false).pix {
+		t.Fatal("expected alternating singers")
+	}
+	if rin != c.Pixels(13.2, false) {
+		t.Fatal("Rin did not return")
+	}
+	// The seam is completely covered by the portal. There is no second
+	// character underneath, and the swirl keeps moving through the exchange.
+	for _, at := range []float64{5.6, 11.2} {
+		f := c.Pixels(at, false)
+		if f != portal(sprite{}, 0, 0).pix || f == c.Pixels(at+.04, false) {
+			t.Fatal("portal seam", at)
+		}
+	}
+}

@@ -10,11 +10,13 @@ import (
 type ID string
 
 const (
-	Miku  ID = "miku"
-	Teto  ID = "teto"
-	Dark  ID = "dark"
-	Light ID = "light"
-	Charm ID = "charm"
+	Miku     ID = "miku"
+	Teto     ID = "teto"
+	Kagamine ID = "kagamine"
+	Gumi     ID = "gumi"
+	Dark     ID = "dark"
+	Light    ID = "light"
+	Charm    ID = "charm"
 )
 
 type Palette struct{ BG, Surface, Selected, FG, Muted, Primary, Accent, Success, Warning color.Color }
@@ -36,6 +38,12 @@ var catalog = []Definition{
 	{Teto, "Kasane Teto · crimson / brass",
 		Palette{rgb(0x160c13), rgb(0x29151f), rgb(0x611e37), rgb(0xfff2f4), rgb(0xd2a5b3), rgb(0xff6183), rgb(0xffcf72), rgb(0xfadea3), rgb(0xff9eac)},
 		&Character{tetoInks, tetoFrame}},
+	{Kagamine, "Kagamine Rin & Len · gold / amber",
+		Palette{rgb(0x141007), rgb(0x261d0c), rgb(0x544013), rgb(0xfffcf2), rgb(0xd5bc83), rgb(0xffed47), rgb(0xff9c32), rgb(0xfff8d3), rgb(0xffbb66)},
+		&Character{kagamineInks, kagamineFrame}},
+	{Gumi, "GUMI · lime / tangerine",
+		Palette{rgb(0x08140e), rgb(0x11271c), rgb(0x28482b), rgb(0xf3ffef), rgb(0x9fc49c), rgb(0xb2fa42), rgb(0xff9b42), rgb(0x65f6a6), rgb(0xff96ba)},
+		&Character{gumiInks, gumiFrame}},
 	{Dark, "Midnight · dark",
 		Palette{rgb(0x14131c), rgb(0x201f2c), rgb(0x393052), rgb(0xeeeaf7), rgb(0xa19ab7), rgb(0xbb99ff), rgb(0xff85c6), rgb(0x62dfbe), rgb(0xffc174)}, nil},
 	{Light, "Daylight · light",

@@ -19,9 +19,11 @@ const DefaultConfigFile = "agentic.json"
 type Theme = theme.ID
 
 const (
-	ThemeMiku = theme.Miku
-	ThemeTeto = theme.Teto
-	ThemeDark = theme.Dark
+	ThemeMiku     = theme.Miku
+	ThemeTeto     = theme.Teto
+	ThemeKagamine = theme.Kagamine
+	ThemeGumi     = theme.Gumi
+	ThemeDark     = theme.Dark
 	// ThemeLight is the light theme variant.
 	ThemeLight = theme.Light
 	// ThemeCharm is the Charmtone-inspired theme.
