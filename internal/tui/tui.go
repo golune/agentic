@@ -151,6 +151,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	if e, ok := msg.(tea.MouseMsg); ok && m.direct() {
 		mouse := uv.Mouse(e.Mouse())
+		if _, motion := e.(tea.MouseMotionMsg); motion && !m.MouseReporting {
+			return m, nil
+		}
 		r := m.layout.chat
 		if image.Pt(mouse.X, mouse.Y).In(r) {
 			mouse.X -= r.Min.X
@@ -256,10 +259,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if !m.motion.accept(v) {
 			return m, nil
 		}
+		m.reuseBackdrop = m.dialog != nil
 		m.motion.step()
 		if m.spinner.TakeDrawn() {
 			m.spinner.Advance()
 		}
+		return m, m.animate()
 	case discovered:
 		m.setAgents(v)
 		if m.scanned {
@@ -337,6 +342,9 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	case "ctrl+q":
 		return tea.Quit
 	case "f6":
+		if m.native() {
+			break
+		}
 		m.expanded[m.Active] = !m.expanded[m.Active]
 		m.chat = chatCache{}
 		return nil

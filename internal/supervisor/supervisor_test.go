@@ -86,9 +86,21 @@ func TestStructuredProtocols(t *testing.T) {
 				expect("initialized")
 				expect("thread/start")
 			}
-			p.receive([]byte(`{"id":2,"result":{"thread":{"id":"t"},"sessionId":"t"}}`))
+			p.receive([]byte(`{"id":2,"result":{"thread":{"id":"t"},"sessionId":"t","configOptions":[{"id":"model","options":[{"value":"example"}]}]}}`))
 			if !p.ACP() {
 				expect("model/list")
+				p.receive([]byte(`{"id":"catalog","result":{"data":[{"model":"example"}]}}`))
+			}
+			if len(p.Models) != 1 || p.Models[0] != "example" {
+				t.Fatal(p.Models)
+			}
+			if p.ACP() {
+				p.receive([]byte(`{"method":"session/update","params":{"sessionId":"t","update":{"sessionUpdate":"usage_update","used":32,"size":1024}}}`))
+			} else {
+				p.receive([]byte(`{"method":"thread/tokenUsage/updated","params":{"tokenUsage":{"last":{"totalTokens":32},"modelContextWindow":1024}}}`))
+			}
+			if p.Used != 32 || p.Window != 1024 {
+				t.Fatal(p.Used, p.Window)
 			}
 			if err := p.prompt("hello"); err != nil {
 				t.Fatal(err)
@@ -110,7 +122,7 @@ func TestStructuredProtocols(t *testing.T) {
 				p.receive([]byte(`{"method":"item/agentMessage/delta","params":{"delta":"wer"}}`))
 				p.receive([]byte(`{"method":"turn/completed","params":{}}`))
 			}
-			if p.Busy || len(p.rpc.history) != 2 || p.rpc.history[1].Text != "answer" {
+			if p.Phase != "completed" || p.Busy || len(p.rpc.history) != 2 || p.rpc.history[1].Text != "answer" {
 				t.Fatal(p.rpc.history)
 			}
 			for range 200 {

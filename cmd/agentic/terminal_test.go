@@ -52,7 +52,14 @@ printf '\033[32mReady %s\033[0m 世界\n' "${0##*/}"
 while IFS= read -r line; do
     if [ "$line" = history ]; then
   i=0; while [ "$i" -lt 80 ]; do echo "history-$i"; i=$((i+1)); done
+  while [ ! -f "$HOME/continue" ]; do sleep 0.05; done
+  echo background-finished
+  touch "$HOME/done"
   continue
+fi
+if [ "$line" = hello ]; then
+  touch "$HOME/continue"
+  while [ ! -f "$HOME/done" ]; do sleep 0.05; done
 fi
 printf 'cwd %s\n' "$PWD"
     printf 'reply %s\n' "$line"
@@ -156,8 +163,8 @@ done
 				step("\x1bOQ", "Agentic  /  Commands")
 				step("new kilo\r", "Ready kilo 世界")
 				step("hello\r", "cwd "+home)
-				step("\x14\x1b[B\r", "↑ 20")
-				step("\x1bOS", "history-79")
+				step("\x14\x1b[B\r", "↓ New · F4 live")
+				step("\x1bOS", "background-finished")
 				size(46, 12)
 				vt.Resize(46, 12)
 				cmd.Process.Signal(unix.SIGWINCH)

@@ -161,6 +161,9 @@ func tint(scr uv.Screen, r image.Rectangle, bg, fg color.Color) {
 }
 func (m *Model) View() tea.View {
 	v := tea.View{AltScreen: true, BackgroundColor: m.colors.BG, MouseMode: tea.MouseModeCellMotion}
+	if m.direct() && m.AllMotion && m.Offset == 0 {
+		v.MouseMode = tea.MouseModeAllMotion
+	}
 	if m.width <= 0 || m.height <= 0 {
 		return v
 	}
@@ -224,6 +227,12 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 				footer = "F2 menu  F3 switch"
 			}
 		}
+		if s.PID == 0 {
+			footer = "Stopped · F2 resume to relaunch"
+			if s.Detail != "" {
+				footer = clean(s.Detail) + " · F2 restart"
+			}
+		}
 		if m.sidebar {
 			footer = "Agentic   ↑↓ navigate   Enter select   Esc return"
 		}
@@ -243,6 +252,9 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		draw(scr, band, "")
 		tint(scr, band, c.BG, c.FG)
 		drawPicker(scr, l.menu, m.menu)
+		for y := l.menu.Min.Y; y < l.menu.Max.Y; y++ {
+			row(scr, l.menu.Min.X-1, y, 1, paint(m.glow(float64(y)), "▐"))
+		}
 		footer = "↑↓ choose   Tab complete   Enter run   Esc cancel   // forward"
 		if m.width < 68 {
 			footer = "↑↓ select   Enter run   Esc back"
@@ -424,13 +436,6 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	} else {
 		draw(scr, r, strings.Join(m.Lines, "\n"))
 	}
-	if s.PID == 0 {
-		msg := "Stopped · /resume to relaunch"
-		if s.Detail != "" {
-			msg = clean(s.Detail) + " · /restart"
-		}
-		row(scr, r.Min.X, r.Max.Y-1, r.Dx(), paint(c.Warning, msg))
-	}
 }
 func drawPicker(scr uv.Screen, r image.Rectangle, l *list.FilterableList) {
 	if l.Len() == 0 {
@@ -457,6 +462,10 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		draw(scr, image.Rect(x, y+1, x+w, r.Max.Y-2), strings.Join(lines[d.offset:], "\n"))
 		row(scr, x, r.Max.Y-2, w, paint(c.Warning, "y approve   n decline   Esc back"))
 		return nil
+	}
+	// Animate only the dialog margin, keeping the field and list stationary.
+	for i := 0; i < r.Dy(); i++ {
+		row(scr, r.Min.X, r.Min.Y+i, 1, paint(m.glow(float64(i)*.45), "▌"))
 	}
 	row(scr, x, y+1, w, d.field.View())
 	if d.items != nil {

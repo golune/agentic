@@ -2,9 +2,11 @@ package tui
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
@@ -126,5 +128,71 @@ func TestStructuredChat(t *testing.T) {
 	got := frame(t, m)
 	if !strings.Contains(got, "answer") || strings.Contains(got, "**strong**") || strings.Contains(got, "```") {
 		t.Fatal(got)
+	}
+}
+
+func TestCreationPaths(t *testing.T) {
+	m, out := model(t)
+	m.cwd = t.TempDir()
+	t.Setenv("HOME", m.cwd)
+	dir := filepath.Join(m.cwd, "test space")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if v, e := resolveDir(m.cwd, "test space"); e != nil || v != dir {
+		t.Fatal(v, e)
+	}
+	m.create(m.agents[0])
+	typeText(m, "~/tes")
+	press(m, tea.KeyTab)
+	if v := m.dialog.field.Value(); v != dir+"/" {
+		t.Fatal(v)
+	}
+	press(m, tea.KeyEnter)
+	typeText(m, "client")
+	press(m, tea.KeyEnter)
+	typeText(m, "small")
+	press(m, tea.KeyEnter)
+	select {
+	case r := <-out:
+		if r.Text != dir || r.Model != "small" || r.Title != "client" || r.Width == 0 {
+			t.Fatal(r)
+		}
+	default:
+		t.Fatal("launch missing")
+	}
+	m.create(m.agents[0])
+	typeText(m, "$(pwd)")
+	press(m, tea.KeyEnter)
+	if m.dialog == nil || m.dialog.problem == "" || len(out) > 0 {
+		t.Fatal("expected inline path error")
+	}
+}
+func TestMotionLifecycle(t *testing.T) {
+	m, _ := model(t)
+	now := time.Unix(100, 0)
+	m.motion.now = func() time.Time { return now }
+	m.motion.begin(m.level())
+	for _, dim := range [][2]int{{96, 24}, {1, 1}, {20, 7}, {46, 12}, {72, 17}, {125, 33}} {
+		m.Update(tea.WindowSizeMsg{Width: dim[0], Height: dim[1]})
+		frame(t, m)
+		now = now.Add(260 * time.Millisecond)
+		m.Update(animTickMsg{gen: m.motion.gen})
+		frame(t, m)
+	}
+	typeText(m, "q")
+	if m.motion.intro || m.editor.Value() != "" {
+		t.Fatal("skip leaked into input")
+	}
+	stale := animTickMsg{gen: m.motion.gen}
+	m.command("animations", "off")
+	m.Update(stale)
+	if m.motion.running || m.animate() != nil || m.motion.t != 0 {
+		t.Fatal("stale animation tick")
+	}
+	m.command("animations", "fps 31")
+	m.command("animations", "maximal")
+	if m.cfg.Config().FPS != 31 || m.animate() == nil {
+		t.Fatal("clock failed to restart")
 	}
 }

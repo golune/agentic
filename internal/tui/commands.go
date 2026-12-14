@@ -3,7 +3,6 @@ package tui
 import (
 	"fmt"
 	"os"
-
 	"strconv"
 	"strings"
 	"time"
@@ -132,7 +131,7 @@ func (m *Model) review() {
 		m.dialog.token = s.RequestID
 		m.dialog.review = s.Permission
 	} else {
-		m.notice = "No structured request · Ctrl+T for native prompts"
+		m.notice = "No pending structured request"
 	}
 }
 func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
@@ -268,7 +267,11 @@ func (m *Model) command(name, arg string) tea.Cmd {
 	case "animations":
 		if arg == "" {
 			cfg := m.cfg.Config()
-			m.show(name, fmt.Sprintf("Motion  /  %s  ·  %d fps", cfg.Animations, cfg.FPS), []choice{
+			preset := cfg.Animations
+			if cfg.ReducedMotion {
+				preset = "reduced"
+			}
+			m.show(name, fmt.Sprintf("Motion  /  %s  ·  %d fps", preset, cfg.FPS), []choice{
 				{"maximal", "Maximal   /   full spectrum"}, {"normal", "Normal   /   softer ambience"}, {"minimal", "Minimal   /   activity only"}, {"off", "Off   /   static"}, {"reduced", "Reduced motion"}, {"fps 12", "12 fps"}, {"fps 24", "24 fps"}, {"fps 30", "30 fps"}, {"fps 60", "60 fps"}})
 			return nil
 		}

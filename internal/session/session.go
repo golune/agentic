@@ -2,10 +2,10 @@
 package session
 
 import (
-	"github.com/kilocode/agentic/internal/adapters"
 	"time"
 
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/discovery"
 )
 
@@ -35,14 +35,14 @@ type Request struct {
 
 type Message struct{ Role, Text string }
 type Snapshot struct {
-	Alternate, MouseReporting, Unread bool
-	Sessions                          []Session
-	Active, Notice                    string
-	Lines                             []string
-	Messages                          []Message
-	Offset                            int
-	CursorX, CursorY                  int
-	CursorVisible                     bool
+	Alternate, MouseReporting, AllMotion, Unread bool
+	Sessions                                     []Session
+	Active, Notice                               string
+	Lines                                        []string
+	Messages                                     []Message
+	Offset                                       int
+	CursorX, CursorY                             int
+	CursorVisible                                bool
 }
 
 // State only claims a turn phase if the integration reported one.

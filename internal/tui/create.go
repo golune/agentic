@@ -128,9 +128,11 @@ func (m *Model) createStep(f *creation, step string) {
 		}
 		m.directories()
 	case "title":
+		d.title += "   /   Name"
 		d.field.Placeholder = "Session name · " + f.agent.Name
 		d.field.SetValue(f.title)
 	case "modelID":
+		d.title += "   /   Model"
 		d.field.Placeholder = "Model ID · blank for agent default"
 		d.field.SetValue(f.model)
 		d.hint = "Enter launch   ^T mode   Esc back"
@@ -186,9 +188,7 @@ func (m *Model) formKey(msg tea.Msg) {
 			if a.ID != f.agent.ID && adapters.For(a.ID).Base == adapters.For(f.agent.ID).Base {
 				f.agent = a
 				d.title = "New  /  " + a.Name + "  ·  " + string(adapters.For(a.ID).Protocol)
-				if dir {
-					d.title += "   /   Directory"
-				}
+				d.title += "   /   " + map[string]string{"directory": "Directory", "title": "Name", "modelID": "Model"}[d.name]
 				return
 			}
 		}

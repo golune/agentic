@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -13,7 +14,6 @@ import (
 	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/supervisor"
 	"github.com/kilocode/agentic/internal/tui"
-	"net"
 )
 
 func main() {
@@ -44,19 +44,24 @@ func run() error {
 	}
 	out := make(chan session.Request, 128)
 	done := make(chan error, 1)
-	ready := make(chan net.Conn, 1)
+	type connection struct {
+		conn net.Conn
+		err  error
+	}
+	ready := make(chan connection, 1)
 	dir, limit := cfg.Config().SocketDir, cfg.Config().OutputBufferMaxLines
 	m := tui.NewModel(cfg, nil, cwd, nil, out)
 	m.Connect = func() (*json.Decoder, error) {
-		conn, err := supervisor.Connect(dir, limit)
-		ready <- conn
-		if err != nil {
-			return nil, err
+		result := <-ready
+		if result.err != nil {
+			return nil, result.err
 		}
-		return json.NewDecoder(conn), nil
+		return json.NewDecoder(result.conn), nil
 	}
+	// The writer must also finish if terminal initialization fails before Init.
 	go func() {
-		conn := <-ready
+		conn, err := supervisor.Connect(dir, limit)
+		ready <- connection{conn, err}
 		if conn == nil {
 			done <- nil
 			return

@@ -69,6 +69,7 @@ func (s *hub) collect(p *process, output bool) {
 func (t *terminal) frame(f *session.Snapshot, pos *position) {
 	vt := t.vt
 	back := len(t.rows)
+	f.AllMotion = t.modes[ansi.ModeMouseAnyEvent]
 	f.Alternate, f.MouseReporting = vt.IsAltScreen(), t.mouse()
 	pos.offset = min(max(0, pos.offset), back)
 	f.Offset, f.Unread = pos.offset, pos.unread
