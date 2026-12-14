@@ -24,9 +24,26 @@ dependency. Individual agents may have their own requirements.
 
 ![Agentic dashboard with fixture agents](docs/frames/home.png)
 
-## Start a session
+## Dashboard
 
-Press any key to skip the intro. Choose an agent and mode with ↑/↓ and
+Press any key to skip the intro. Use **Tab** or **Shift+Tab** to switch
+between **Start a session** and **Resume a session**, or click a tab.
+← and → also work when the composer is empty. Each tab remembers its
+selection. Navigate with ↑/↓ or the mouse wheel, then press Enter or
+click a row. Use `/detach` to return here while a session runs.
+
+**Resume a session** lists the name, agent, integration mode, working
+directory and current state of each session. Selecting a live session
+reattaches to its process. Selecting a stopped session starts a fresh
+process with the saved launch settings. An unsent welcome-screen draft
+stays in the composer when you change tabs. Clear it with Ctrl+C before
+resuming, or use it to start a structured session.
+
+![Resume with a live session and a stopped session](docs/frames/resume.png)
+
+### Start a session
+
+Choose an agent and mode with ↑/↓ and
 Enter, or click a row. **Ctrl+N** opens the searchable launcher anywhere
 outside a dialog. **Ctrl+T** in the setup form cycles available modes.
 
@@ -107,7 +124,7 @@ override flags are added.
 | Ctrl+N / Ctrl+Q | Create session / close dashboard while agents continue |
 | Enter / Alt+Enter | Submit / insert newline in the composer |
 | / in the composer | Search commands, ↑/↓ to select, Tab to complete, Enter to run |
-| Tab / Esc | Toggle sidebar from composer / dismiss a menu |
+| Tab / Esc | Switch dashboard tabs or toggle the structured sidebar / dismiss a menu |
 | F6 / Ctrl+P | Expand or collapse structured tool blocks / review approval |
 | Ctrl+C | Clear composer or interrupt when empty. In PTY focus the CLI receives it |
 
@@ -133,14 +150,26 @@ recorded line breaks, so narrowing a terminal can crop long historical rows.
 
 ### Appearance
 
-Use **`/theme teto`** for Kasane Teto's crimson and brass palette, bouncing
-spiral curls and thumbs-down gesture. Use **`/theme miku`** for cyan and
-pink with Miku's wink and peace sign. The character changes immediately on
-the welcome screen and appears at startup after a clean exit. In native
-focus use F2 and enter `theme teto`. Dark, light and charm show a waveform.
-Compact layouts prioritize the agent list when the artwork cannot fit.
+Use `/theme` to browse themes. In native focus press F2 and enter
+`theme kagamine` or another theme command. Changes apply immediately
+and carry over to startup after a clean exit.
 
-![Teto theme on the dashboard](docs/frames/teto.png)
+| Command | Palette and animation |
+|---|---|
+| `/theme miku` | Cyan and pink, wink and peace sign. Default |
+| `/theme teto` | Crimson and brass, bouncing curls and thumbs-down gesture |
+| `/theme kagamine` | Yellow, gold, amber and white. Rin and Len take turns every 5.6 seconds through a spinning portal |
+| `/theme gumi` | Green, lime and orange. GUMI winks, sings into a microphone and opens her arms |
+| `/theme dark`, `/theme light`, `/theme charm` | Animated waveform |
+
+| Rin | Portal | Len |
+|---|---|---|
+| ![Rin](docs/frames/rin.png) | ![Golden portal](docs/frames/portal.png) | ![Len](docs/frames/len.png) |
+
+Character art appears on the dashboard at 72 × 17 or larger. Smaller
+layouts keep both tabs and give the available space to the list. Reduced
+motion makes tab changes immediate and holds each character theme on
+a still frame, with Rin shown for Kagamine.
 
 New configurations use the Miku theme and maximal motion at up to 24 fps.
 The intro runs alongside discovery and connection. A single animation clock
@@ -174,7 +203,7 @@ repeat. Paths can contain spaces and may start with `~/`.
 | `/status`, `/resources` | Inspect status or sample Linux process CPU and RSS |
 | `/broadcast [text]` | Send to all running PTYs and ready structured sessions |
 | `/refresh` | Rescan executable directories |
-| `/theme [miku, teto, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
+| `/theme [miku, teto, kagamine, gumi, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
 | `/animations [preset]` | Set motion intensity or choose a frame rate |
 | `/clear` | Clear the current display and buffered history |
 | `/help`, `/quit` | Browse commands or close the dashboard |
@@ -232,7 +261,7 @@ Unit tests cover layouts down to 1 × 1, Unicode, filtering, history limits,
 structured messages and permission handling.
 
 Measured on Chimera Linux x86-64 with Go 1.27.3, CGO disabled and a
-96 × 24 PTY. The stripped static executable was 14,651,552 bytes.
+96 × 24 PTY. The stripped static executable was 14,696,608 bytes.
 
 | Six-second sample | Dashboard RSS | Supervisor RSS | CPU ticks, dashboard / supervisor |
 |---|---:|---:|---:|
@@ -265,7 +294,8 @@ The frame renderer, list, completion rows, gradients, animation and supporting
 synchronization code were adapted from [Charm Crush](https://github.com/charmbracelet/crush/tree/46995314c5553e96f72e73a48e8d2ab1cc8feb34/internal/ui).
 The editor, layout, dialogs and Markdown pipeline also follow that reference.
 
-The [Miku](internal/theme/miku.go) and [Teto](internal/theme/teto.go)
-animations are original procedural pixel art. The supplied `giphy.gif` and
-`teto.gif` were visual and timing references. Neither GIF is bundled or
-required at runtime.
+The [Miku](internal/theme/miku.go), [Teto](internal/theme/teto.go),
+[Kagamine](internal/theme/kagamine.go) and [GUMI](internal/theme/gumi.go)
+animations are original procedural pixel art. The supplied `giphy.gif`,
+`teto.gif`, `kagamine-siblings.gif`, `portal.gif` and `gumi.gif` served as
+visual and motion references. The executable requires no GIF assets.

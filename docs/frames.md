@@ -19,6 +19,28 @@ The simulated messages and CLI names demonstrate routing and layout.
 
 ![Startup after relaunch with the saved preference](frames/teto-startup.png)
 
+## Kagamine exchange at 96 × 24
+
+These frames come from one continuous dashboard run.
+
+![Rin waving with both hands raised](frames/rin.png)
+
+![Rin turning into the portal](frames/enter.png)
+
+![Portal during the handoff](frames/portal.png)
+
+![Len with a swept forelock and tie](frames/len.png)
+
+## GUMI and dashboard tabs
+
+![Microphone and wink on Start at 96 × 24](frames/gumi.png)
+
+![GUMI with her arms outstretched](frames/spread.png)
+
+![Resume at 96 × 24](frames/resume.png)
+
+![Resume at 46 × 12](frames/resume-compact.png)
+
 ## Native mode at 80 × 20
 
 ![The child receives the slash command directly](frames/native.png)
