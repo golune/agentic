@@ -5,7 +5,7 @@ Each session has an independent process, directory, model setting, draft
 and output. You can leave the dashboard and reconnect from another terminal
 on the same machine.
 
-[Captured terminal frames](docs/frames.md) · [Architecture audit](docs/audit.md)
+[Captured terminal frames](docs/frames.md) · [Architecture audit](docs/audit.md) · [License and credits](#licensing-and-acknowledgments)
 
 ## Build and run
 
@@ -287,15 +287,46 @@ transparent. See [Teto](internal/theme/teto.go) for an example. The catalog
 drives validation, selection and rendering. The shared clock and half-block
 renderer handle motion preferences and terminal sizing.
 
-## License
+## Licensing and acknowledgments
 
-MIT. See [LICENSE](LICENSE) for the Agentic and Crush copyright notices.
-The frame renderer, list, completion rows, gradients, animation and supporting
-synchronization code were adapted from [Charm Crush](https://github.com/charmbracelet/crush/tree/46995314c5553e96f72e73a48e8d2ab1cc8feb34/internal/ui).
-The editor, layout, dialogs and Markdown pipeline also follow that reference.
+Agentic is an independent, source-available project maintained for free,
+non-commercial distribution. There is no paid Agentic product or hosted
+service. Agent providers may charge separately.
 
-The [Miku](internal/theme/miku.go), [Teto](internal/theme/teto.go),
-[Kagamine](internal/theme/kagamine.go) and [GUMI](internal/theme/gumi.go)
-animations are original procedural pixel art. The supplied `giphy.gif`,
-`teto.gif`, `kagamine-siblings.gif`, `portal.gif` and `gumi.gif` served as
-visual and motion references. The executable requires no GIF assets.
+The primary software license is **[FSL-1.1-MIT](LICENSE)**. It permits
+use, modification and redistribution for permitted purposes, including
+internal use. It restricts competing commercial offerings. The project's
+non-commercial intent does not impose an additional ban on commercial use.
+The [FSL overview](https://fsl.software/) explains the distinction.
+
+Each covered version receives an additional MIT grant on the second
+anniversary of the date its licensor made that version available. Agentic
+releases do not change the dates for upstream code. The separate MIT grant
+credited to Kujtim Hoxha remains in place for the material it covers.
+
+### Upstream work
+
+Agentic adapts parts of [Charm's Crush](https://github.com/charmbracelet/crush/tree/46995314c5553e96f72e73a48e8d2ab1cc8feb34/internal/ui),
+including the frame renderer, animation clock, list and completion components,
+gradients and synchronization helpers. Crush also informed the editor,
+input routing, Markdown rendering and dialog layout. We thank Charmbracelet,
+Inc., Kujtim Hoxha and the Crush contributors. The [pinned upstream
+license](third_party/crush/LICENSE.md) is preserved with this repository.
+
+Agentic adds independent multi-agent supervision, reconnectable sessions,
+agent discovery, PTY routing and structured ACP and Codex integrations.
+Agentic is unaffiliated with the upstream projects and CLI providers.
+
+### Redistribution and artwork
+
+Keep the [license](LICENSE), [attribution and version inventory](NOTICE),
+[upstream license](third_party/crush/LICENSE.md) and
+[third-party license texts](THIRD_PARTY_NOTICES.txt) with source and binary
+distributions. Retain copyright notices and check the terms of each component.
+
+The character themes are unofficial terminal interpretations. Character
+designs, names, reference animations and depictions in screenshots have
+separate rights. **Artwork redistribution is under review.** See the
+[publication audit](docs/licensing.md) for credits, reference material
+and unresolved permissions before publishing or reusing the artwork.
+The source GIFs are excluded from the repository and are unnecessary at runtime.

@@ -1,30 +1,111 @@
-# Binaries
-/agentic
-*.exe
+# Local checkouts, raw animation references and development assets
+/references/
+*.gif
+/.freebuff/
+/.codex/
+/.kilo/
+/.kilocode/
+/.opencode/
+/.claude/
+/.crush/
+/.gemini/
+/.pi/
+/.aider*
 
-# Go
+# Agentic preferences, local workspaces, histories and supervisor state
+agentic.json
+.agentic-*
+.agentic/
+.config/
+.local/
+.cache/
+.sessions/
+/sessions/
+/history/
+*.history
+*.session
+*.cast
+*.transcript
+*.log.*
+*.jsonl
+recent.json
+*.db
+*.db-*
+*.sqlite*
+*.sock
+*.sock.*
+*.sock
+*.sock.*et
+*.pid
+*.log
+/run/
+/tmp/
+
+# Credentials and local environment
+.env
+.env.*
+!.env.example
+.envrc
+.netrc
+.ssh/
+.aws/
+.gnupg/
+secrets/
+credentials
+credentials.*
+secrets.*
+*.secret
+*.token
+*.env
+*.local.json
+*.local.toml
+*.local.yaml
+*.local.yml
+*.local.conf
+*.kdbx
+*.jks
+.npmrc
+.pypirc
+.git-credentials
+auth.json
+tokens.json
+token.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+
+# Go builds, profiling, test output and archives
+/agentic
+/agentic-*
+/bin/
+/build/
+/dist/
+/out/
+/release/
+/coverage/
+/vendor/
+go.work
+go.work.sum
 *.exe
-~*.exe
 *.exe~
-vendor/
 *.test
 *.prof
+*.pprof
+*.out
+coverage.*
+*.tar
+*.tar.gz
+*.tgz
+*.zip
 
-# Editor/IDE
+# Local editor and OS metadata
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
-
-# OS
 .DS_Store
 Thumbs.db
-
-# Local config/data (not tracked)
-agentic.json
-*.db
-.sessions/
-
-# Reference repositories (kept separate from production code)
-references/
