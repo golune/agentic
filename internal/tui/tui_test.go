@@ -263,6 +263,8 @@ func TestDashboardTabs(t *testing.T) {
 	if m.tabPosition() <= 0 || m.tabPosition() >= 1 {
 		t.Fatal("missing transition")
 	}
+	frame(t, m)
+	m.motion.t = .3
 	for _, dim := range [][2]int{{128, 34}, {96, 24}, {81, 21}, {46, 12}, {32, 11}, {16, 7}} {
 		m.Update(tea.WindowSizeMsg{Width: dim[0], Height: dim[1]})
 		f := frame(t, m)
@@ -294,6 +296,7 @@ func TestDashboardTabs(t *testing.T) {
 			t.Fatal(v)
 		}
 	}
+	m.motion.t = .7
 	r = m.layout.home
 	m.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: r.Min.X, Y: r.Min.Y + 1})
 	if len(out) != 1 {
@@ -315,5 +318,31 @@ func TestDashboardTabs(t *testing.T) {
 	press(m, tea.KeyRight)
 	if m.dashboard.tab != startTab {
 		t.Fatal("arrow lost to navigation")
+	}
+}
+
+func TestAnimatedDashboardLayouts(t *testing.T) {
+	m, _ := model(t)
+	m.Update(session.Snapshot{Sessions: []session.Session{{Title: strings.Repeat("音🎵", 24), AgentName: "Codex", AgentID: "codex-rpc", CWD: "/tmp/長い名前"}}})
+	for _, id := range []string{"kagamine", "gumi"} {
+		m.command("theme", id)
+		if m.character == nil || string(m.cfg.Config().Theme) != id {
+			t.Fatal(id)
+		}
+		for _, dim := range [][2]int{{128, 34}, {96, 24}, {72, 17}, {46, 12}, {30, 9}, {16, 7}} {
+			m.Update(tea.WindowSizeMsg{Width: dim[0], Height: dim[1]})
+			m.motion.intro = true
+			m.motion.t = .6
+			frame(t, m)
+			m.motion.intro = false
+			for _, at := range []float64{1.8, 5.1, 5.6, 6.2, 7.5, 11.2} {
+				m.motion.t = at
+				press(m, tea.KeyTab)
+				m.motion.t += .1
+				frame(t, m)
+				m.motion.t += .2
+				frame(t, m)
+			}
+		}
 	}
 }

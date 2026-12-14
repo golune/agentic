@@ -27,7 +27,7 @@ type dashboard struct {
 
 func (m *Model) tabPosition() float64 {
 	d := m.dashboard
-	if m.level() < 2 || m.motion.t < d.changed {
+	if m.level() < 2 || m.motion.t < d.changed || m.motion.t-d.changed >= .24 {
 		return float64(d.tab)
 	}
 	return d.from + (float64(d.tab)-d.from)*theme.Ease((m.motion.t-d.changed)/.24)
@@ -43,8 +43,8 @@ func (m *Model) switchTab(tab dashboardTab) {
 	m.notice = ""
 }
 
-func (m *Model) homeCount() int {
-	if m.dashboard.tab == resumeTab {
+func (m *Model) homeCount(tab dashboardTab) int {
+	if tab == resumeTab {
 		return len(m.Sessions)
 	}
 	return len(m.agents)
@@ -52,12 +52,12 @@ func (m *Model) homeCount() int {
 
 func (m *Model) moveHome(delta int) {
 	i := &m.dashboard.cursor[m.dashboard.tab]
-	*i = max(0, min(*i+delta, m.homeCount()-1))
+	*i = max(0, min(*i+delta, m.homeCount(m.dashboard.tab)-1))
 }
 
 func (m *Model) openHome() tea.Cmd {
 	i := m.dashboard.cursor[m.dashboard.tab]
-	if i >= m.homeCount() {
+	if i >= m.homeCount(m.dashboard.tab) {
 		return nil
 	}
 	if m.dashboard.tab == resumeTab {
@@ -78,23 +78,32 @@ func (m *Model) layoutHome(l *layout) {
 		image.Rect(r.Min.X, r.Min.Y-1, mid, r.Min.Y),
 		image.Rect(mid, r.Min.Y-1, r.Max.X, r.Min.Y),
 	}
-	l.stride = 1
 	if m.dashboard.tab == resumeTab {
-		l.stride = 2
-		if r.Dx() < 38 {
-			l.stride = 3
-		}
-		l.stride = min(l.stride, r.Dy())
 		m.editor.Placeholder = "Enter to resume  ·  / for commands"
 	}
 	m.moveHome(0)
-	l.first = max(0, m.dashboard.cursor[m.dashboard.tab]-r.Dy()/l.stride+1)
+	l.first, l.stride = m.listGeometry(m.dashboard.tab, r)
+}
+
+func (m *Model) listGeometry(tab dashboardTab, r image.Rectangle) (first, stride int) {
+	stride = 1
+	if tab == resumeTab {
+		stride = 2
+		if r.Dx() < 38 {
+			stride = 3
+		}
+		stride = min(stride, r.Dy())
+	}
+	return max(0, m.dashboard.cursor[tab]-r.Dy()/stride+1), stride
+}
+
+func (m *Model) slideOffset() int {
+	return int(math.Round(m.tabPosition() * float64(m.layout.home.Dx())))
 }
 
 func (m *Model) drawDashboard(scr uv.Screen) {
 	l, c := m.layout, m.colors
 	r := l.home
-	d := m.dashboard
 	pos := m.tabPosition()
 	names := [2]string{"Start a session", "Resume a session"}
 	if r.Dx() < 34 {
@@ -111,9 +120,34 @@ func (m *Model) drawDashboard(scr uv.Screen) {
 		x := r.Min.X + int(math.Round(pos*float64(r.Dx()-w)))
 		row(scr, x, r.Min.Y-2, w, paint(m.glow(0), strings.Repeat("━", w)))
 	}
-	if m.homeCount() == 0 {
+	if pos == float64(m.dashboard.tab) {
+		m.drawHomeList(scr, r, m.dashboard.tab)
+		return
+	}
+	// Render adjacent lists only during the slide. Copy whole cells so a wide
+	// character crossing the viewport edge never overwrites the artwork.
+	w := r.Dx()
+	offset := m.slideOffset()
+	canvas := uv.NewScreenBuffer(2*w, r.Dy())
+	m.drawHomeList(canvas, image.Rect(0, 0, w, r.Dy()), startTab)
+	m.drawHomeList(canvas, image.Rect(w, 0, w*2, r.Dy()), resumeTab)
+	for y := range r.Dy() {
+		for x := range w {
+			cell := canvas.CellAt(offset+x, y)
+			if cell != nil && cell.Width > 0 && x+cell.Width <= w {
+				scr.SetCell(r.Min.X+x, r.Min.Y+y, cell)
+			}
+		}
+	}
+}
+
+func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab) {
+	first, stride := m.listGeometry(tab, r)
+	c := m.colors
+	count := m.homeCount(tab)
+	if count == 0 {
 		msg, hint := "No supported agents found", "Install a CLI on PATH, then run /refresh."
-		if d.tab == resumeTab {
+		if tab == resumeTab {
 			msg, hint = "No sessions yet", "Tab to start a session"
 		}
 		row(scr, r.Min.X, r.Min.Y, r.Dx(), paint(c.FG, msg))
@@ -122,22 +156,22 @@ func (m *Model) drawDashboard(scr uv.Screen) {
 		}
 		return
 	}
-	fade := 1 - math.Abs(float64(d.tab)-pos)
-	for n := range r.Dy() / l.stride {
-		i := l.first + n
-		if i >= m.homeCount() {
+
+	for n := range r.Dy() / stride {
+		i := first + n
+		if i >= count {
 			break
 		}
-		y := r.Min.Y + n*l.stride
+		y := r.Min.Y + n*stride
 		fg, bg, mark := c.FG, c.BG, " "
-		if i == d.cursor[d.tab] {
+		if i == m.dashboard.cursor[tab] {
 			fg, bg, mark = c.Primary, c.Selected, "›"
 		}
-		fg = blend(bg, fg, .55+.45*fade)
+
 		x, w := r.Min.X+2, r.Dx()-3
 		row(scr, r.Min.X, y, 1, bold(fg, mark))
 		var title, status, detail, path string
-		if d.tab == startTab {
+		if tab == startTab {
 			a := m.agents[i]
 			title, status = a.Name, string(adapters.For(a.ID).Protocol)
 		} else {
@@ -152,15 +186,15 @@ func (m *Model) drawDashboard(scr uv.Screen) {
 		sw := min(len(status), w/2)
 		row(scr, x, y, w-sw-1, bold(fg, clean(title)))
 		row(scr, x+w-sw, y, sw, paint(c.Accent, status))
-		if l.stride == 2 {
+		if stride == 2 {
 			detail = ansi.Truncate(detail, w/2, "…") + " · " + path
 		}
-		if l.stride >= 2 {
+		if stride >= 2 {
 			row(scr, x, y+1, w, paint(c.Muted, detail))
 		}
-		if l.stride == 3 {
+		if stride == 3 {
 			row(scr, x, y+2, w, paint(c.Muted, path))
 		}
-		tint(scr, image.Rect(r.Min.X, y, r.Max.X, y+l.stride), bg, c.FG)
+		tint(scr, image.Rect(r.Min.X, y, r.Max.X, y+stride), bg, c.FG)
 	}
 }

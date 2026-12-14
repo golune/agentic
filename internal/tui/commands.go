@@ -292,6 +292,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 			cfg.FPS = n
 		}
 		m.motion.reset()
+		m.dashboard.from, m.dashboard.changed = float64(m.dashboard.tab), 0
 		m.notice = "Motion · " + arg
 	case "theme":
 		if arg == "" {

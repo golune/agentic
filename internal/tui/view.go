@@ -488,9 +488,13 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 			}
 		}
 		if pt.In(l.home) {
+			// Do not open a different session underneath a departing row.
+			if dashboardTab((x-l.home.Min.X+m.slideOffset())/l.home.Dx()) != m.dashboard.tab {
+				return nil
+			}
 			n := (y - l.home.Min.Y) / l.stride
 			i := l.first + n
-			if n < l.home.Dy()/l.stride && i < m.homeCount() {
+			if n < l.home.Dy()/l.stride && i < m.homeCount(m.dashboard.tab) {
 				m.dashboard.cursor[m.dashboard.tab] = i
 				if m.editor.Value() == "" {
 					return m.openHome()
