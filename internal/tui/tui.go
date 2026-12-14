@@ -83,7 +83,7 @@ func (m *Model) theme() {
 	c := m.colors
 	s := textarea.StyleState{Text: lipgloss.NewStyle().Foreground(c.FG), Prompt: lipgloss.NewStyle().Foreground(c.Primary).Bold(true), Placeholder: lipgloss.NewStyle().Foreground(c.Muted), Selection: lipgloss.NewStyle().Background(c.Selected)}
 	m.editor.SetStyles(textarea.Styles{Focused: s, Blurred: s})
-	m.spinner = anim.New(anim.Settings{NoScramble: true, Label: "Streaming", LabelColor: c.Primary, GradColorA: c.Primary, GradColorB: c.Accent})
+	m.spinner = anim.New(anim.Settings{NoScramble: true, Label: "working", LabelColor: c.Primary, GradColorA: c.Primary, GradColorB: c.Accent})
 	m.chat = chatCache{}
 }
 func (m *Model) Init() tea.Cmd { return m.read }
@@ -125,7 +125,7 @@ func (m *Model) direct() bool {
 }
 func (m *Model) working() bool {
 	s := m.current()
-	return s != nil && s.PID != 0 && s.Permission == "" && (s.Busy || time.Since(s.Activity) < 900*time.Millisecond)
+	return s != nil && s.PID != 0 && s.Permission == "" && s.Busy
 }
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
@@ -159,6 +159,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.positions[m.Active] = m.scroll
 		}
 		m.Snapshot = v
+		if s := m.current(); s != nil && s.Busy && s.State() != m.spinner.Label() {
+			m.spinner.SetLabel(s.State())
+		}
 		if d := m.dialog; d != nil && d.review != "" && (m.current() == nil || m.current().RequestID != d.token) {
 			m.dialog = nil
 		}

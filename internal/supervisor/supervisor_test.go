@@ -87,6 +87,9 @@ func TestStructuredProtocols(t *testing.T) {
 				expect("thread/start")
 			}
 			p.receive([]byte(`{"id":2,"result":{"thread":{"id":"t"},"sessionId":"t"}}`))
+			if !p.ACP() {
+				expect("model/list")
+			}
 			if err := p.prompt("hello"); err != nil {
 				t.Fatal(err)
 			}

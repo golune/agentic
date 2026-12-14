@@ -123,7 +123,7 @@ func TestStructuredChat(t *testing.T) {
 	m, _ := model(t)
 	s := active()
 	s.Sessions[0].AgentID = "codex-rpc"
-	s.Messages = []session.Message{{Role: "Codex", Text: "**strong**\n\n```go\nvar answer = 42\n```"}}
+	s.Messages = []session.Message{{Role: "Assistant", Text: "**strong**\n\n```go\nvar answer = 42\n```"}}
 	m.Update(s)
 	got := frame(t, m)
 	if !strings.Contains(got, "answer") || strings.Contains(got, "**strong**") || strings.Contains(got, "```") {

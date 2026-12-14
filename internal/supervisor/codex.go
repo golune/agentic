@@ -72,6 +72,7 @@ func (p *process) prompt(text string) error {
 		return err
 	}
 	p.Busy = true
+	p.Phase = "working"
 	p.add("You", text, false)
 	return nil
 }
@@ -92,6 +93,18 @@ func (p *process) interrupt() error {
 	return p.call("turn/interrupt", object{"threadId": p.rpc.thread, "turnId": p.rpc.turn})
 }
 func (p *process) add(role, text string, delta bool) {
+	switch role {
+	case "Reasoning":
+		p.Phase = "reasoning"
+	case "Assistant":
+		p.Phase = "generating"
+	case "Command", "Tool", "Output":
+		p.Phase = "executing"
+	case "Result":
+		p.Phase = "working"
+	case "Error":
+		p.Phase = "failed"
+	}
 	h := p.rpc.history
 	if delta && len(h) > 0 && h[len(h)-1].Role == role {
 		h[len(h)-1].Text += text
@@ -158,11 +171,18 @@ func (p *process) receive(b []byte) {
 		ID     json.RawMessage
 		Method string
 		Error  *struct{ Message string }
-		Result struct{ Thread, Turn struct{ ID string } }
+		Result struct {
+			Thread, Turn struct{ ID string }
+			Data         []struct{ ID, Model string }
+		}
 		Params struct {
 			Delta, Message string
-			RequestID      json.RawMessage
-			Turn           struct {
+			TokenUsage     struct {
+				Last, Total        struct{ TotalTokens int64 }
+				ModelContextWindow int64
+			}
+			RequestID json.RawMessage
+			Turn      struct {
 				ID, Status string
 				Error      *struct{ Message string }
 			}
@@ -176,6 +196,18 @@ func (p *process) receive(b []byte) {
 		return
 	}
 	a := p.rpc
+	if string(m.ID) == `"catalog"` && m.Method == "" {
+		var models []string
+		for _, v := range m.Result.Data {
+			if v.Model != "" {
+				models = append(models, v.Model)
+			} else if v.ID != "" {
+				models = append(models, v.ID)
+			}
+		}
+		p.Models = models
+		return
+	}
 	if m.Error != nil {
 		if p.Initializing {
 			p.Initializing = false
@@ -197,6 +229,7 @@ func (p *process) receive(b []byte) {
 		case "2":
 			a.thread = m.Result.Thread.ID
 			p.Initializing = a.thread == ""
+			p.writeRPC(object{"id": "catalog", "method": "model/list", "params": object{}})
 		}
 		if m.Result.Turn.ID != "" {
 			a.turn = m.Result.Turn.ID
@@ -206,10 +239,21 @@ func (p *process) receive(b []byte) {
 	v := m.Params
 	p.Activity = time.Now()
 	switch m.Method {
+	case "thread/tokenUsage/updated":
+		p.Tokens = v.TokenUsage.Total.TotalTokens
+		p.Used = v.TokenUsage.Last.TotalTokens
+		p.Window = v.TokenUsage.ModelContextWindow
 	case "turn/started":
 		p.Busy = true
 		a.turn = v.Turn.ID
 	case "turn/completed":
+		p.Phase = "completed"
+		if v.Turn.Status == "interrupted" {
+			p.Phase = "interrupted"
+		}
+		if v.Turn.Status == "failed" {
+			p.Phase = "failed"
+		}
 		p.Busy = false
 		a.turn = ""
 		a.approvals = nil
@@ -218,7 +262,7 @@ func (p *process) receive(b []byte) {
 			p.add("Error", v.Turn.Error.Message, false)
 		}
 	case "item/agentMessage/delta":
-		p.add("Codex", v.Delta, true)
+		p.add("Assistant", v.Delta, true)
 	case "item/commandExecution/outputDelta":
 		p.add("Output", v.Delta, true)
 	case "item/started":
@@ -239,8 +283,8 @@ func (p *process) receive(b []byte) {
 				p.add("Result", fmt.Sprintf("Exit %d", *v.Item.ExitCode), false)
 			}
 		}
-		if v.Item.Type == "agentMessage" && v.Item.Text != "" && (len(a.history) == 0 || a.history[len(a.history)-1].Role != "Codex") {
-			p.add("Codex", v.Item.Text, false)
+		if v.Item.Type == "agentMessage" && v.Item.Text != "" && (len(a.history) == 0 || a.history[len(a.history)-1].Role != "Assistant") {
+			p.add("Assistant", v.Item.Text, false)
 		}
 	case "item/commandExecution/requestApproval", "item/fileChange/requestApproval":
 		// Keep the full request visible. Never infer consent from composer input.

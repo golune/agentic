@@ -22,7 +22,12 @@ func (p *process) receiveACP(b []byte) {
 		Method string
 		Error  *struct{ Message string }
 		Result struct {
-			ProtocolVersion       int
+			ProtocolVersion int
+			ConfigOptions   []struct {
+				ID      string
+				Options []struct{ Value string }
+			}
+			Usage                 struct{ TotalTokens int64 }
 			SessionID, StopReason string
 		}
 		Params struct {
@@ -31,6 +36,7 @@ func (p *process) receiveACP(b []byte) {
 			ToolCall  json.RawMessage
 			Update    struct {
 				SessionUpdate, Title, Status string
+				Used, Size                   int64
 				Content                      json.RawMessage
 			}
 		}
@@ -61,12 +67,32 @@ func (p *process) receiveACP(b []byte) {
 			p.call("session/new", object{"cwd": p.CWD, "mcpServers": []string{}})
 		case "2":
 			a.thread = m.Result.SessionID
+			var models []string
+			for _, cfg := range m.Result.ConfigOptions {
+				if cfg.ID == "model" {
+					for _, o := range cfg.Options {
+						if o.Value != "" {
+							models = append(models, o.Value)
+						}
+					}
+				}
+			}
+			p.Models = models
 			if p.Model != "" {
 				p.call("session/set_config_option", object{"sessionId": a.thread, "configId": "model", "value": p.Model})
 			} else {
 				p.Initializing = false
 			}
 		default:
+			if m.Result.StopReason != "" {
+				p.Phase = "completed"
+				if m.Result.StopReason == "cancelled" {
+					p.Phase = "interrupted"
+				}
+			}
+			if m.Result.Usage.TotalTokens > 0 {
+				p.Tokens = m.Result.Usage.TotalTokens
+			}
 			p.Initializing = false
 			p.Busy = false
 			a.approvals = nil
@@ -79,6 +105,9 @@ func (p *process) receiveACP(b []byte) {
 		p.Activity = time.Now()
 		v := m.Params.Update
 		switch v.SessionUpdate {
+		case "usage_update":
+			p.Used = v.Used
+			p.Window = v.Size
 		case "agent_message_chunk":
 			var block struct{ Type, Text string }
 			if json.Unmarshal(v.Content, &block) == nil && block.Type == "text" {

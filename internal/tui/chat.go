@@ -40,23 +40,43 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 		c.blocks = c.blocks[:n]
 		for _, msg := range m.Messages[n:] {
 			text := ansi.Strip(msg.Text)
-			if (msg.Role == "Codex" || msg.Role == "Assistant") && c.renderer != nil {
+			if msg.Role == "Assistant" && c.renderer != nil {
 				if s, err := c.renderer.Render(text); err == nil {
 					text = strings.Trim(s, "\n")
 				}
 			}
-			head := bold(m.colors.Primary, msg.Role)
-			if msg.Role == "You" {
-				head = bold(m.colors.Accent, msg.Role)
+			head := bold(m.colors.Primary, "◆ "+msg.Role)
+			switch msg.Role {
+			case "You":
+				head = bold(m.colors.Accent, "❯ You")
+			case "Tool", "Output", "Command":
+				marker := "▾ "
+				if !m.expanded[m.Active] {
+					marker = "▸ "
+					text = ansi.Truncate(clean(text), r.Dx()-1, "…")
+				}
+				head = bold(m.colors.Success, marker+msg.Role) + paint(m.colors.Muted, "  F6")
+			case "Reasoning":
+				head = paint(m.colors.Muted, "◌ Reasoning")
+				text = paint(m.colors.Muted, "Reasoning step")
+			case "Error":
+				head = bold(m.colors.Warning, "! Error")
+			case "Result":
+				head = paint(m.colors.Success, "↳ Result")
 			}
 			c.blocks = append(c.blocks, strings.Split(head+"\n"+ansi.Hardwrap(text, r.Dx(), true)+"\n", "\n"))
 		}
+		oldHeight := len(c.lines)
 		c.lines = nil
 		for _, block := range c.blocks {
 			c.lines = append(c.lines, block...)
 		}
+		if m.scroll > 0 && oldHeight > 0 {
+			m.scroll += max(0, len(c.lines)-oldHeight)
+		}
 		c.messages = m.Messages
 	}
-	end := max(0, len(c.lines)-m.scroll)
+	m.scroll = min(m.scroll, max(0, len(c.lines)-r.Dy()))
+	end := len(c.lines) - m.scroll
 	draw(scr, r, strings.Join(c.lines[max(0, end-r.Dy()):end], "\n"))
 }

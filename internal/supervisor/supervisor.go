@@ -322,6 +322,7 @@ func (p *process) send(text string) error {
 }
 
 func (s *hub) launch(p *process) (err error) {
+	p.Phase, p.Models, p.Tokens, p.Used, p.Window = "", nil, 0, 0, 0
 	p.Status, p.Detail, p.Permission, p.RequestID, p.Busy = "starting", "", "", "", false
 	defer func() {
 		if err != nil {
