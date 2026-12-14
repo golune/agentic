@@ -13,7 +13,6 @@ import (
 	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/tui/list"
 	"github.com/kilocode/agentic/internal/tui/style"
@@ -21,7 +20,8 @@ import (
 
 type layout struct {
 	side, chat, editor, menu, modal, items, home image.Rectangle
-	first, sideFirst                             int
+	tabs                                         [2]image.Rectangle
+	stride, first, sideFirst                     int
 }
 
 func (m *Model) nativeSize() (int, int) {
@@ -73,8 +73,9 @@ func (m *Model) resize() {
 		} else if h >= 10 {
 			top = 4
 		}
+		top = min(top, l.editor.Min.Y-2)
 		l.home = image.Rect(start, top, start+width, l.editor.Min.Y-1)
-		l.first = max(0, m.home-max(1, l.home.Dy())+1)
+		m.layoutHome(&l)
 	} else {
 		m.editor.Placeholder = "Send a message…"
 	}
@@ -241,9 +242,9 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		}
 	} else {
 		m.welcome(scr)
-		footer = "↑↓ choose   Enter open   / commands   Ctrl+N new   Ctrl+Q quit"
-		if m.width < 66 {
-			footer = "↑↓ select   Enter open   / menu   ^Q quit"
+		footer = "Tab switch   ↑↓ choose   Enter open   / commands   ^N new   ^Q quit"
+		if m.width < 72 {
+			footer = "Tab switch  ↑↓ select  Enter open  / menu"
 		}
 	}
 	if m.menu != nil {
@@ -316,51 +317,7 @@ func (m *Model) welcome(scr uv.Screen) {
 		m.logo(scr, x, y-6, w, 1)
 		row(scr, x, y-3, w, paint(c.Muted, clean(shortPath(m.cwd))))
 	}
-	if m.height >= 10 {
-		row(scr, x, y-1, w, bold(c.Primary, "Start a session")+paint(c.Muted, "   /refresh to scan"))
-	}
-	if len(m.agents)+len(m.Sessions) == 0 {
-		row(scr, x, y, w, "No supported agents found")
-		if r.Dy() > 1 {
-			row(scr, x, y+1, w, paint(c.Muted, "Install a CLI on PATH, then run /refresh."))
-		}
-	}
-	for i := r.Min.Y; i < r.Max.Y; i++ {
-		idx := i - r.Min.Y + m.layout.first
-		if idx >= len(m.agents)+len(m.Sessions) {
-			break
-		}
-		var title, hint string
-		if idx < len(m.agents) {
-			a := m.agents[idx]
-			title = a.Name
-			hint = string(adapters.For(a.ID).Protocol)
-			if w <= 24 {
-				title = hint + " " + title
-			}
-		} else {
-			s := m.Sessions[idx-len(m.agents)]
-			title = s.Title
-			hint = "recent · " + filepath.Base(s.CWD)
-			if s.PID != 0 {
-				hint = "live · " + filepath.Base(s.CWD)
-			}
-		}
-		prefix := "  "
-		bg := c.BG
-		fg := c.FG
-		if idx == m.home {
-			prefix = "› "
-			bg = c.Selected
-			fg = c.Primary
-		}
-		line := bold(fg, clean(title))
-		if w > 24 {
-			line += strings.Repeat(" ", max(2, min(24, w-9)-ansi.StringWidth(line))) + paint(c.Muted, clean(hint))
-		}
-		row(scr, x, i, w, paint(fg, " "+prefix)+line)
-		tint(scr, image.Rect(x, i, x+w, i+1), bg, c.FG)
-	}
+	m.drawDashboard(scr)
 }
 func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	l, c := m.layout, m.colors
@@ -523,6 +480,25 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 		}
 		return
 	}
+	if m.Active == "" && m.menu == nil {
+		for i, r := range l.tabs {
+			if pt.In(r) {
+				m.switchTab(dashboardTab(i))
+				return nil
+			}
+		}
+		if pt.In(l.home) {
+			n := (y - l.home.Min.Y) / l.stride
+			i := l.first + n
+			if n < l.home.Dy()/l.stride && i < m.homeCount() {
+				m.dashboard.cursor[m.dashboard.tab] = i
+				if m.editor.Value() == "" {
+					return m.openHome()
+				}
+			}
+			return nil
+		}
+	}
 	if pt.In(l.chat) && m.native() {
 		m.sidebar = false
 		return nil
@@ -531,14 +507,6 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 		i := l.sideFirst + (y-4)/2
 		if i < len(m.Sessions) {
 			m.selectSession(m.Sessions[i].ID)
-		}
-	} else if pt.In(l.home) {
-		i := l.first + y - l.home.Min.Y
-		if i < len(m.Sessions)+len(m.agents) {
-			m.home = i
-			if m.editor.Value() == "" {
-				return m.key(tea.KeyPressMsg{Code: tea.KeyEnter})
-			}
 		}
 	} else if pt.In(l.editor) {
 		m.sidebar = false

@@ -32,24 +32,25 @@ type Model struct {
 	out           chan<- session.Request
 	Err           error
 	session.Snapshot
-	width, height       int
-	layout              layout
-	renderer            frameRenderer
-	colors              theme.Palette
-	character           *theme.Character
-	editor              textarea.Model
-	spinner             *anim.Anim
-	motion              motion
-	Connect             func() (*json.Decoder, error)
-	scanned, linked     bool
-	sidebar, collapsed  bool
-	positions           map[string]int
-	expanded            map[string]bool
-	index, home, scroll int
-	menu                *list.FilterableList
-	dialog              *dialog
-	notice              string
-	chat                chatCache
+	width, height      int
+	layout             layout
+	renderer           frameRenderer
+	colors             theme.Palette
+	character          *theme.Character
+	editor             textarea.Model
+	spinner            *anim.Anim
+	motion             motion
+	Connect            func() (*json.Decoder, error)
+	scanned, linked    bool
+	sidebar, collapsed bool
+	positions          map[string]int
+	expanded           map[string]bool
+	dashboard          dashboard
+	index, scroll      int
+	menu               *list.FilterableList
+	dialog             *dialog
+	notice             string
+	chat               chatCache
 }
 
 type discovered []discovery.Agent
@@ -80,7 +81,7 @@ func NewModel(cfg *config.Service, agents []discovery.Agent, cwd string, in *jso
 func (m *Model) setAgents(agents []discovery.Agent) {
 	m.installed = len(agents)
 	m.agents = adapters.Modes(agents)
-	m.home = 0
+	m.dashboard.cursor[startTab] = 0
 }
 func (m *Model) theme() {
 	d := theme.Lookup(m.cfg.Config().Theme)
@@ -254,6 +255,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.dialog.move(-d)
 		} else if m.menu != nil {
 			move(m.menu, -d)
+		} else if m.Active == "" {
+			m.moveHome(-d / 3)
 		} else {
 			m.scrollBy(d)
 		}
@@ -411,6 +414,25 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 			return nil
 		}
 	}
+	if m.Active == "" && m.menu == nil {
+		switch key {
+		case "tab", "shift+tab":
+			m.switchTab(1 - m.dashboard.tab)
+			return nil
+		case "left", "right":
+			if m.editor.Value() == "" {
+				if key == "left" {
+					m.switchTab(startTab)
+				} else {
+					m.switchTab(resumeTab)
+				}
+				return nil
+			}
+		case "up", "down":
+			m.moveHome(direction(key))
+			return nil
+		}
+	}
 	if key == "tab" {
 		if m.layout.side.Empty() {
 			return m.command("sessions", "")
@@ -431,10 +453,6 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		}
 		return nil
 	}
-	if m.Active == "" && (key == "up" || key == "down") {
-		m.home = min(max(0, m.home+direction(key)), max(0, len(m.agents)+len(m.Sessions)-1))
-		return nil
-	}
 	if key == "enter" {
 		value := m.editor.Value()
 		if strings.HasPrefix(value, "/") && !strings.HasPrefix(value, "//") {
@@ -443,14 +461,7 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 			return m.command(name, strings.TrimSpace(args))
 		}
 		if m.Active == "" {
-			if m.home < len(m.agents) {
-				m.create(m.agents[m.home])
-				return nil
-			}
-			if i := m.home - len(m.agents); i < len(m.Sessions) {
-				return m.command("resume", m.Sessions[i].ID)
-			}
-			return nil
+			return m.openHome()
 		}
 		if strings.TrimSpace(value) == "" {
 			return nil

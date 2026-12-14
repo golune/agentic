@@ -246,3 +246,74 @@ func TestCharacterThemeSwitch(t *testing.T) {
 		t.Fatal("failed to restore Miku")
 	}
 }
+
+func TestDashboardTabs(t *testing.T) {
+	m, out := model(t)
+	s := session.Snapshot{Sessions: []session.Session{
+		{ID: "abc", Title: "Notes", AgentName: "Codex", AgentID: "codex-rpc", CWD: "/tmp/猫", PID: 23, Phase: "generating"},
+		{ID: "def", Title: "Manual", AgentName: "Kilo Code", AgentID: "kilo", CWD: "/tmp/cli"},
+	}}
+	m.Update(s)
+	press(m, tea.KeyDown)
+	if strings.Contains(frame(t, m), "Notes") {
+		t.Fatal("mixed lists")
+	}
+	press(m, tea.KeyTab)
+	m.motion.t = .12
+	if m.tabPosition() <= 0 || m.tabPosition() >= 1 {
+		t.Fatal("missing transition")
+	}
+	for _, dim := range [][2]int{{128, 34}, {96, 24}, {81, 21}, {46, 12}, {32, 11}, {16, 7}} {
+		m.Update(tea.WindowSizeMsg{Width: dim[0], Height: dim[1]})
+		f := frame(t, m)
+		if dim[0] > 40 {
+			for _, v := range []string{"Notes", "RPC", "Codex", "generating", "/tmp/猫"} {
+				if !strings.Contains(f, v) {
+					t.Fatal(v, f)
+				}
+			}
+		}
+	}
+	m.Update(tea.WindowSizeMsg{Width: 96, Height: 24})
+	m.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown})
+	press(m, tea.KeyLeft)
+	if m.dashboard.cursor[startTab] != 1 || m.dashboard.tab != startTab {
+		t.Fatal("lost selection")
+	}
+	r := m.layout.tabs[1]
+	m.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: r.Min.X, Y: r.Min.Y})
+	if m.dashboard.cursor[resumeTab] != 1 || m.dashboard.tab != resumeTab {
+		t.Fatal("resume click")
+	}
+	press(m, tea.KeyEnter)
+	if len(out) != 2 {
+		t.Fatal("expected relaunch", len(out))
+	}
+	for _, op := range []string{"select", "resume"} {
+		if v := <-out; v.Op != op || v.ID != "def" {
+			t.Fatal(v)
+		}
+	}
+	r = m.layout.home
+	m.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: r.Min.X, Y: r.Min.Y + 1})
+	if len(out) != 1 {
+		t.Fatal("live session should only attach")
+	}
+	if v := <-out; v.ID != "abc" || v.Op != "select" {
+		t.Fatal(v)
+	}
+	m.Update(session.Snapshot{})
+	if !strings.Contains(frame(t, m), "No sessions yet") {
+		t.Fatal("missing empty state")
+	}
+	m.command("animations", "off")
+	press(m, tea.KeyTab)
+	if m.tabPosition() != 0 {
+		t.Fatal("motion off")
+	}
+	typeText(m, "abc")
+	press(m, tea.KeyRight)
+	if m.dashboard.tab != startTab {
+		t.Fatal("arrow lost to navigation")
+	}
+}
