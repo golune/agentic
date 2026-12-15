@@ -17,6 +17,7 @@ import (
 
 type motion struct {
 	animClock
+	effects      effects
 	start, pulse time.Time
 	t, energy    float64
 	intro        bool
@@ -27,6 +28,7 @@ func (a *motion) reset() {
 	a.gen++
 	a.running = false
 	a.t = 0
+	a.effects = effects{}
 	a.start = a.clock()
 	a.pulse = time.Time{}
 	a.energy = 0
@@ -67,7 +69,7 @@ func (m *Model) animate() tea.Cmd {
 	}
 	fps := max(1, m.cfg.Config().FPS)
 	if !m.motion.intro {
-		if m.Active != "" && !m.working() {
+		if m.Active != "" && !m.working() && !m.reacting() {
 			fps = min(fps, 6)
 		}
 		if lvl == 1 {
@@ -109,7 +111,7 @@ func (m *Model) wave(n int) string {
 
 // Stateless particle trajectories stay bounded regardless of uptime.
 func (m *Model) particles(scr uv.Screen, r image.Rectangle) {
-	if r.Empty() || m.level() < 2 {
+	if m.cfg.Config().HideParticles || r.Empty() || m.level() < 2 {
 		return
 	}
 	t := m.motion.t
@@ -167,7 +169,7 @@ func (m *Model) startup(scr uv.Screen, r image.Rectangle) {
 	w, h := r.Dx(), r.Dy()
 	x, y := max(1, (w-42)/2), max(0, h-7)
 	art := image.Rect(0, 0, w, max(0, y))
-	if w >= 72 && h >= 13 {
+	if !m.cfg.Config().HideArt && w >= 72 && h >= 13 {
 		x = w/2 + 2
 		y = h/2 - 4
 		art = image.Rect(0, 1, w/2, h-1)

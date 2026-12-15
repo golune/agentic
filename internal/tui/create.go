@@ -15,6 +15,7 @@ import (
 )
 
 type creation struct {
+	room               string
 	agent              discovery.Agent
 	path, title, model string
 }
@@ -137,6 +138,13 @@ func (m *Model) createStep(f *creation, step string) {
 		d.field.SetValue(f.model)
 		d.hint = "Enter launch   ^T mode   Esc back"
 	}
+	if f.room != "" {
+		d.title = "Add  /  " + f.agent.Name + "  ·  " + map[string]string{"directory": "Directory", "title": "Nickname (one word)", "modelID": "Model ID"}[step]
+		d.hint = "Enter next   ^S add   Esc back"
+		if step == "title" {
+			d.field.Placeholder = "Nickname · blank for automatic"
+		}
+	}
 	d.field.CursorEnd()
 }
 func (m *Model) launch(f *creation) error {
@@ -149,6 +157,10 @@ func (m *Model) launch(f *creation) error {
 	}
 	m.SaveDraft()
 	r := session.Request{Op: "new", Agent: f.agent, Title: f.title, Text: path, Model: f.model}
+	if f.room != "" {
+		r.Op = "add"
+		r.ID = f.room
+	}
 	if adapters.For(f.agent.ID).Protocol == adapters.Native {
 		r.Width, r.Height = m.nativeSize()
 	}
@@ -181,7 +193,7 @@ func (m *Model) formKey(msg tea.Msg) {
 		}
 		return
 	case "ctrl+t":
-		if d.name == "cwd" {
+		if d.name == "cwd" || f.room != "" {
 			return
 		}
 		for _, a := range m.agents {
@@ -234,6 +246,10 @@ func (m *Model) formKey(msg tea.Msg) {
 			}
 		} else if d.name == "title" {
 			f.title = strings.TrimSpace(d.field.Value())
+			if f.room != "" && strings.ContainsAny(f.title, " \t") {
+				d.problem = "Use a one-word nickname"
+				return
+			}
 			if adapters.For(f.agent.ID).Model && k != "ctrl+s" {
 				m.createStep(f, "modelID")
 				return

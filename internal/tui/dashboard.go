@@ -17,11 +17,13 @@ type dashboardTab int
 const (
 	startTab dashboardTab = iota
 	resumeTab
+	sharedTab
+	tabCount
 )
 
 type dashboard struct {
 	tab           dashboardTab
-	cursor        [2]int
+	cursor        [tabCount]int
 	from, changed float64
 }
 
@@ -44,6 +46,9 @@ func (m *Model) switchTab(tab dashboardTab) {
 }
 
 func (m *Model) homeCount(tab dashboardTab) int {
+	if tab == sharedTab {
+		return len(m.Rooms) + 1
+	}
 	if tab == resumeTab {
 		return len(m.Sessions)
 	}
@@ -60,6 +65,17 @@ func (m *Model) openHome() tea.Cmd {
 	if i >= m.homeCount(m.dashboard.tab) {
 		return nil
 	}
+	if m.dashboard.tab == sharedTab {
+		if m.editor.Value() != "" {
+			m.notice = "Clear the draft before opening a room"
+			return nil
+		}
+		if i == 0 {
+			return m.command("room", "")
+		}
+		m.selectSession(m.Rooms[i-1].ID)
+		return nil
+	}
 	if m.dashboard.tab == resumeTab {
 		if m.editor.Value() != "" {
 			m.notice = "Clear the draft or switch to Start with Tab"
@@ -73,10 +89,17 @@ func (m *Model) openHome() tea.Cmd {
 
 func (m *Model) layoutHome(l *layout) {
 	r := l.home
-	mid := r.Min.X + r.Dx()/2
-	l.tabs = [2]image.Rectangle{
-		image.Rect(r.Min.X, r.Min.Y-1, mid, r.Min.Y),
-		image.Rect(mid, r.Min.Y-1, r.Max.X, r.Min.Y),
+	for i := range l.tabs {
+		l.tabs[i] = image.Rect(r.Min.X+r.Dx()*i/3, r.Min.Y-1, r.Min.X+r.Dx()*(i+1)/3, r.Min.Y)
+	}
+	if r.Dx() >= 34 && r.Dx() < 48 {
+		l.tabs[0].Max.X = r.Min.X + 16
+		l.tabs[1].Min.X = r.Min.X + 16
+		l.tabs[1].Max.X = r.Min.X + 16 + (r.Dx()-16)/2
+		l.tabs[2].Min.X = l.tabs[1].Max.X
+	}
+	if m.dashboard.tab == sharedTab {
+		m.editor.Placeholder = "Enter open  ·  /room create  ·  /rooms"
 	}
 	if m.dashboard.tab == resumeTab {
 		m.editor.Placeholder = "Enter to resume  ·  / for commands"
@@ -105,19 +128,25 @@ func (m *Model) drawDashboard(scr uv.Screen) {
 	l, c := m.layout, m.colors
 	r := l.home
 	pos := m.tabPosition()
-	names := [2]string{"Start a session", "Resume a session"}
+	names := [3]string{"Start a session", "Resume a session", "Shared sessions"}
+	if r.Dx() < 51 {
+		names = [3]string{"Start a session", "Resume", "Shared"}
+	}
 	if r.Dx() < 34 {
-		names = [2]string{"Start", "Resume"}
+		names = [3]string{"Start", "Resume", "Shared"}
+		if r.Dx() < 19 {
+			names = [3]string{"New", "Back", "ACP"}
+		}
 	}
 	for i, tab := range l.tabs {
-		strength := 1 - math.Abs(float64(i)-pos)
+		strength := max(0, 1-math.Abs(float64(i)-pos))
 		label := names[i]
-		row(scr, tab.Min.X+(tab.Dx()-len(label))/2, tab.Min.Y, tab.Dx(), bold(blend(c.Muted, c.Primary, strength), label))
+		row(scr, tab.Min.X+max(0, (tab.Dx()-len(label))/2), tab.Min.Y, tab.Dx(), bold(blend(c.Muted, c.Primary, strength), label))
 	}
 	if r.Min.Y > 2 {
-		// Travel between the two labels without disturbing list or mouse geometry.
-		w := l.tabs[0].Dx()
-		x := r.Min.X + int(math.Round(pos*float64(r.Dx()-w)))
+		a, b := l.tabs[int(pos)], l.tabs[int(math.Ceil(pos))]
+		mix := func(x, y int) int { return x + int(math.Round((pos-math.Floor(pos))*float64(y-x))) }
+		w, x := mix(a.Dx(), b.Dx()), mix(a.Min.X, b.Min.X)
 		row(scr, x, r.Min.Y-2, w, paint(m.glow(0), strings.Repeat("━", w)))
 	}
 	if pos == float64(m.dashboard.tab) {
@@ -128,9 +157,10 @@ func (m *Model) drawDashboard(scr uv.Screen) {
 	// character crossing the viewport edge never overwrites the artwork.
 	w := r.Dx()
 	offset := m.slideOffset()
-	canvas := uv.NewScreenBuffer(2*w, r.Dy())
+	canvas := uv.NewScreenBuffer(3*w, r.Dy())
 	m.drawHomeList(canvas, image.Rect(0, 0, w, r.Dy()), startTab)
 	m.drawHomeList(canvas, image.Rect(w, 0, w*2, r.Dy()), resumeTab)
+	m.drawHomeList(canvas, image.Rect(2*w, 0, 3*w, r.Dy()), sharedTab)
 	for y := range r.Dy() {
 		for x := range w {
 			cell := canvas.CellAt(offset+x, y)
@@ -174,6 +204,12 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 		if tab == startTab {
 			a := m.agents[i]
 			title, status = a.Name, string(adapters.For(a.ID).Protocol)
+		} else if tab == sharedTab {
+			title, status = "+ New shared session", "ACP"
+			if i > 0 {
+				s := m.Rooms[i-1]
+				title, status = s.Title+" · "+roomLabel(s), s.State()
+			}
 		} else {
 			s := m.Sessions[i]
 			title, status = s.Title, s.State()

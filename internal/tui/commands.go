@@ -34,10 +34,23 @@ var commands = []choice{
 	{"resume", "Attach or relaunch"},
 	{"status", "Inspect processes"},
 	{"resources", "Sample CPU and memory"},
-	{"broadcast", "Message all ready sessions"},
+	{"broadcast", "Message ready standalone agents"},
 	{"refresh", "Scan for agents"},
 	{"theme", "Choose colors"}, {"animations", "Motion and frame rate"},
 	{"settings", "Dashboard settings"},
+	{"dashboard", "Return home"},
+	{"room", "Create shared ACP session"},
+	{"rooms", "Browse shared sessions"},
+	{"add", "Launch a room member"},
+	{"members", "Inspect shared agents"},
+	{"lead", "Move a member to the first turn"},
+	{"relay", "Send last reply to a member"},
+	{"ask", "Address one member"},
+	{"remove", "Stop a room member"},
+	{"rounds", "Rounds per discussion"},
+	{"cancel", "Cancel shared turn queue"},
+	{"disband", "Close room and stop members"},
+	{"prompt", "Edit global prompt prefix"},
 	{"clear", "Clear visible history"},
 	{"help", "Keyboard and commands"},
 	{"quit", "Close dashboard"},
@@ -101,6 +114,9 @@ func (d *dialog) edit(msg tea.Msg) {
 		}
 		d.items.SetFilter(q)
 		d.items.SelectFirst()
+		if d.name == "help" {
+			selectCommand(d.items, q)
+		}
 	}
 }
 func direction(key string) int {
@@ -180,6 +196,11 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 		}
 		value = item.Value().(string)
 	}
+	if d.name == "prefix" {
+		m.dialog = nil
+		m.setPrefix(value)
+		return nil
+	}
 	if value == "" {
 		return nil
 	}
@@ -192,7 +213,17 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 				return nil
 			}
 		}
-	case "help", "settings":
+	case "settings":
+		m.changeSetting(value)
+	case "relaytext":
+		m.roomCommand("relay", d.token+" "+value)
+	case "asktext":
+		m.roomCommand("ask", d.token+" "+value)
+	case "disband":
+		if value == "confirm" {
+			m.roomCommand("disband", value)
+		}
+	case "help":
 		return m.command(value, "")
 	case "sessions", "switch", "status", "resources":
 		m.selectSession(value)
@@ -231,10 +262,10 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		m.notice = "Agent unavailable · /refresh"
 	case "sessions", "switch", "resume", "status", "resources":
 		if arg != "" {
-			for _, s := range m.Sessions {
+			for _, s := range m.sideRows() {
 				if s.ID == arg || s.Title == arg {
 					m.selectSession(s.ID)
-					if name == "resume" && s.PID == 0 {
+					if name == "resume" && !s.Shared && s.PID == 0 {
 						m.request(session.Request{Op: "resume", ID: s.ID})
 					}
 					return nil
@@ -244,7 +275,13 @@ func (m *Model) command(name, arg string) tea.Cmd {
 			return nil
 		}
 		opts := []choice{}
-		for _, s := range m.Sessions {
+		for _, s := range m.sideRows() {
+			if s.Shared {
+				if name != "resources" {
+					opts = append(opts, choice{s.ID, "◆ " + s.Title + "   shared · " + roomLabel(s)})
+				}
+				continue
+			}
 			label := fmt.Sprintf("%s  %s  %s  %s", s.Title, s.State(), s.ID, shortPath(s.CWD))
 			if name == "status" {
 				label = fmt.Sprintf("%s  %s  PID %d  %s  %s", s.Title, s.State(), s.PID, s.Model, s.Detail)
@@ -260,9 +297,20 @@ func (m *Model) command(name, arg string) tea.Cmd {
 	case "help":
 		m.show("help", "Agentic · F2 commands · F3 sessions", commands)
 	case "settings":
-		m.show("settings", "Settings", []choice{{"sidebar", "Toggle sidebar · Ctrl+B"},
-			{"theme", "Choose theme"}, {"animations", "Motion and frame rate"},
-			{"resources", "Sample resources"}})
+		m.settings()
+	case "dashboard":
+		m.switchTab(startTab)
+		m.selectSession("")
+	case "room", "rooms", "add", "members", "lead", "relay", "ask", "remove", "cancel", "disband":
+		m.roomCommand(name, arg)
+	case "prompt":
+		m.promptSetting(arg)
+	case "rounds", "rows", "wheel", "buffer":
+		if name == "rounds" && arg == "" {
+			m.show(name, "Rounds per message · each agent runs once per round", []choice{{"1", "1  ·  One pass"}, {"2", "2  ·  Review peer replies"}, {"3", "3  ·  Extended discussion"}})
+			return nil
+		}
+		m.numberSetting(name, arg)
 	case "sidebar":
 		m.collapse()
 	case "animations":
@@ -313,6 +361,10 @@ func (m *Model) command(name, arg string) tea.Cmd {
 	case "detach":
 		m.selectSession("")
 	case "rename", "cwd", "model", "broadcast":
+		if s := m.current(); s != nil && s.Shared && name != "broadcast" {
+			m.notice = "Change members with /remove and /add"
+			return nil
+		}
 		if name != "broadcast" && m.Active == "" {
 			m.notice = "Select a session first"
 			return nil
@@ -330,7 +382,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 				m.show("model", "Choose model · restarts process", opts)
 				return nil
 			}
-			titles := map[string]string{"rename": "Rename session", "cwd": "Directory · restarts process", "model": "Model ID · restarts process", "broadcast": "Send to all ready sessions"}
+			titles := map[string]string{"rename": "Rename session", "cwd": "Directory · restarts process", "model": "Model ID · restarts process", "broadcast": "Send to standalone agents including PTYs"}
 			m.show(name, titles[name], nil)
 			return nil
 		}
@@ -348,7 +400,11 @@ func (m *Model) command(name, arg string) tea.Cmd {
 				return nil
 			}
 		}
-		m.op(name, arg)
+		if name == "broadcast" {
+			m.request(session.Request{Op: name, Text: arg})
+		} else {
+			m.op(name, arg)
+		}
 	case "stop", "restart", "clear":
 		id := m.Active
 		if arg != "" {
@@ -404,4 +460,29 @@ func resources(sessions []session.Session) resourcesMsg {
 		rows = append(rows, choice{s.ID, s.Title + "    " + info})
 	}
 	return rows
+}
+
+// Keep established prefixes stable when a new fuzzy match scores higher.
+func selectCommand(l *list.FilterableList, query string) {
+	if query == "" {
+		return
+	}
+	var preferred string
+	for _, cmd := range commands {
+		if cmd.value == query {
+			preferred = query
+			break
+		}
+		if preferred == "" && strings.HasPrefix(cmd.value, query) {
+			preferred = cmd.value
+		}
+	}
+	if preferred != "" {
+		for i, item := range l.FilteredItems() {
+			if item.(*CompletionItem).Value() == preferred {
+				l.SetSelected(i)
+				return
+			}
+		}
+	}
 }

@@ -8,6 +8,9 @@ import (
 )
 
 func (m *Model) drawArt(scr uv.Screen, r image.Rectangle, t float64, intro bool) {
+	if m.cfg.Config().HideArt {
+		return
+	}
 	h := min(24, r.Dy(), r.Dx()*3/8)
 	if h < 6 {
 		return

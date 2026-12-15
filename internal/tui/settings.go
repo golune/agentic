@@ -1,0 +1,137 @@
+package tui
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+)
+
+func (m *Model) gear() string {
+	if m.cfg.Config().NerdFont {
+		return ""
+	}
+	return "⚙"
+}
+
+func (m *Model) settings() {
+	c := m.cfg.Config()
+	on := func(v bool) string {
+		if v {
+			return "On"
+		}
+		return "Off"
+	}
+	var opts []choice
+	add := func(id, group, label string, value any) {
+		opts = append(opts, choice{id, fmt.Sprintf("%-9s %-23s %v", group, label, value)})
+	}
+	add("prompt", "Prompts", "Global prefix", on(c.GlobalPrompt != ""))
+	add("rounds", "Rooms", "Rounds per message", c.Rounds)
+	add("theme", "Display", "Theme", c.Theme)
+	add("sidebar", "Display", "Sidebar", on(!c.Collapsed))
+	add("nerd", "Display", "Nerd Font icons", on(c.NerdFont))
+	add("art", "Display", "Character artwork", on(!c.HideArt))
+	add("animations", "Motion", "Preset / frame rate", fmt.Sprintf("%s · %d fps", c.Animations, c.FPS))
+	add("reduce", "Motion", "Reduced motion", on(c.ReducedMotion))
+	add("intro", "Motion", "Startup sequence", on(!c.SkipIntro))
+	add("particles", "Motion", "Particles", on(!c.HideParticles))
+	add("effects", "Motion", "Reactive effects", on(!c.QuietEffects))
+	add("rows", "Chat", "Composer rows", c.ComposerRows)
+	add("wheel", "Chat", "Scroll per wheel tick", c.WheelLines)
+	add("tools", "Chat", "Expand tool output", on(c.ExpandTools))
+	add("markdown", "Chat", "Render Markdown", on(!c.PlainText))
+	add("usage", "Chat", "Usage counters", on(!c.HideUsage))
+	add("buffer", "Terminal", "Scrollback lines", c.OutputBufferMaxLines)
+	m.show("settings", m.gear()+"  Settings   /   Agentic", opts)
+	m.dialog.hint = "Filter   ↑↓ navigate   Enter edit or toggle   Esc close"
+}
+
+func (m *Model) changeSetting(id string) {
+	c := m.cfg.Config()
+	var toggle *bool
+	switch id {
+	case "sidebar":
+		m.collapse()
+	case "nerd":
+		toggle = &c.NerdFont
+	case "intro":
+		toggle = &c.SkipIntro
+	case "reduce":
+		toggle = &c.ReducedMotion
+	case "effects":
+		toggle = &c.QuietEffects
+	case "art":
+		toggle = &c.HideArt
+	case "particles":
+		toggle = &c.HideParticles
+	case "usage":
+		toggle = &c.HideUsage
+	case "markdown":
+		toggle = &c.PlainText
+		m.chat = chatCache{}
+	case "tools":
+		toggle = &c.ExpandTools
+		m.expanded = map[string]bool{m.Active: !c.ExpandTools}
+		m.chat = chatCache{}
+	case "rows", "wheel", "buffer":
+		title := map[string]string{"rows": "Composer height · 1–10", "wheel": "Chat wheel lines · 1–12", "buffer": "Scrollback · 1–10000 · next supervisor start"}[id]
+		m.show(id, title, nil)
+		return
+	default:
+		m.command(id, "")
+		return
+	}
+	if toggle != nil {
+		*toggle = !*toggle
+	}
+	m.settings()
+	for i, item := range m.dialog.items.Items() {
+		if item.(*CompletionItem).Value() == id {
+			m.dialog.items.SetSelected(i)
+			break
+		}
+	}
+}
+
+func (m *Model) numberSetting(name, arg string) {
+	c := m.cfg.Config()
+	limit := map[string]int{"rounds": 3, "rows": 10, "wheel": 12, "buffer": 10000}[name]
+	n, err := strconv.Atoi(arg)
+	if err != nil || n < 1 || n > limit {
+		m.notice = fmt.Sprintf("Choose 1–%d", limit)
+		return
+	}
+	switch name {
+	case "rounds":
+		c.Rounds = n
+	case "rows":
+		c.ComposerRows = n
+	case "wheel":
+		c.WheelLines = n
+	case "buffer":
+		c.OutputBufferMaxLines = n
+	}
+	m.notice = fmt.Sprintf("Saved · %s %d", name, n)
+}
+
+func (m *Model) promptSetting(arg string) {
+	if arg == "" {
+		m.show("prefix", "Global prompt · all structured agents", nil)
+		m.dialog.field.SetValue(m.cfg.Config().GlobalPrompt)
+		m.dialog.field.CursorEnd()
+		m.dialog.hint = "Enter save   Empty clears   Stored locally in plain text"
+		return
+	}
+	if arg == "off" {
+		arg = ""
+	}
+	m.setPrefix(arg)
+}
+
+func (m *Model) setPrefix(text string) {
+	m.cfg.Config().GlobalPrompt = strings.TrimSpace(text)
+	m.notice = "Global prompt updated · structured sessions only"
+	if m.cfg.Config().GlobalPrompt == "" {
+		m.notice = "Global prompt cleared"
+	}
+}

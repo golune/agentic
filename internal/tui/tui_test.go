@@ -65,6 +65,7 @@ func TestLayout(t *testing.T) {
 			m.Update(session.Snapshot{})
 			frame(t, m)
 			m.Update(active())
+			m.cfg.Config().QuietEffects = true // compare the backdrop without transient input trails
 			before := frame(t, m)
 			if dim[0] > 20 && !strings.Contains(before, "hello 界") {
 				t.Fatal(before)
@@ -108,6 +109,9 @@ func TestComposer(t *testing.T) {
 	press(m, tea.KeyTab)
 	typeText(m, "猫")
 	press(m, tea.KeyEnter)
+	if len(out) == 0 {
+		t.Fatal("missing rename completion")
+	}
 	if r := <-out; r.Op != "rename" || r.Text != "猫" {
 		t.Fatal(r)
 	}
@@ -314,6 +318,10 @@ func TestDashboardTabs(t *testing.T) {
 	}
 	m.command("animations", "off")
 	press(m, tea.KeyTab)
+	if m.tabPosition() != 2 || !strings.Contains(frame(t, m), "New shared session") {
+		t.Fatal("missing shared tab")
+	}
+	press(m, tea.KeyTab)
 	if m.tabPosition() != 0 {
 		t.Fatal("motion off")
 	}
@@ -347,5 +355,103 @@ func TestAnimatedDashboardLayouts(t *testing.T) {
 				frame(t, m)
 			}
 		}
+	}
+}
+
+func TestSharedNavigation(t *testing.T) {
+	m, out := model(t)
+	m.cwd = t.TempDir()
+	m.setAgents([]discovery.Agent{discovery.KnownAgents["kilo"]})
+	run := func(text string) { t.Helper(); typeText(m, text); press(m, tea.KeyEnter) }
+	expect := func(op string) session.Request {
+		t.Helper()
+		if len(out) == 0 {
+			t.Fatal("missing", op)
+		}
+		r := <-out
+		if r.Op != op {
+			t.Fatalf("want %s, got %+v", op, r)
+		}
+		return r
+	}
+	run("/room")
+	run("Studio")
+	expect("room")
+	r := session.Session{ID: "abc", Title: "Studio", Shared: true, Status: "running"}
+	m.Update(session.Snapshot{Active: r.ID, Rooms: []session.Session{r}})
+	run("/add")
+	if m.dialog == nil || m.dialog.name != "add" {
+		t.Fatal("missing ACP picker")
+	}
+	press(m, tea.KeyEnter)
+	press(m, tea.KeyEnter)
+	run("Nova")
+	run("local/example")
+	expect("draft")
+	if req := expect("add"); req.ID != r.ID || req.Agent.ID != "kilo-acp" || req.Title != "Nova" || req.Model != "local/example" {
+		t.Fatal(req)
+	}
+	r.Members = []session.Member{{Name: "Nova", Model: "local/example"}}
+	m.Update(session.Snapshot{Active: r.ID, Rooms: []session.Session{r}})
+	run("/rounds 2")
+	run("/prompt hidden")
+	run("question")
+	if req := expect("send"); req.Text != "question" || req.Prefix != "hidden" || req.Rounds != 2 {
+		t.Fatal(req)
+	}
+	run("/relay Nova review")
+	if req := expect("send"); !req.Relay || req.Target != "Nova" || req.Text != "review" {
+		t.Fatal(req)
+	}
+	if strings.Contains(frame(t, m), "hidden") {
+		t.Fatal("prefix shown")
+	}
+	m.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: 3, Y: 2})
+	if m.dialog == nil || m.dialog.name != "settings" {
+		t.Fatal("missing settings")
+	}
+	press(m, tea.KeyEsc)
+	m.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: 3, Y: 1})
+	expect("draft")
+	if req := expect("select"); req.ID != "" {
+		t.Fatal(req)
+	}
+}
+
+func TestReactiveSettings(t *testing.T) {
+	m, _ := model(t)
+	m.Update(active())
+	m.motion.t = 2
+	typeText(m, "x")
+	if !m.reacting() {
+		t.Fatal("missing input feedback")
+	}
+	a := frame(t, m)
+	m.motion.t += .22
+	if a == frame(t, m) {
+		t.Fatal("stationary trails")
+	}
+	m.motion.t++
+	if m.reacting() {
+		t.Fatal("trail did not expire")
+	}
+	m.command("settings", "")
+	for _, d := range [][2]int{{96, 24}, {76, 17}, {46, 12}, {18, 7}} {
+		m.Update(tea.WindowSizeMsg{Width: d[0], Height: d[1]})
+		frame(t, m)
+	}
+	typeText(m, "Reduced motion")
+	press(m, tea.KeyEnter)
+	if m.level() != 0 || m.animate() != nil || m.reacting() {
+		t.Fatal("motion still active")
+	}
+	m.command("prompt", "saved prefix")
+	m.command("rounds", "3")
+	if err := m.cfg.Save(); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.NewService(m.cfg.Path())
+	if err != nil || cfg.Config().Rounds != 3 || cfg.Config().GlobalPrompt != "saved prefix" || !cfg.Config().ReducedMotion {
+		t.Fatal("settings not persisted", err)
 	}
 }

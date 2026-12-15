@@ -41,6 +41,18 @@ func AllThemes() []Theme {
 
 // Config is the Agentic configuration.
 type Config struct {
+	GlobalPrompt  string `json:"global_prompt,omitempty"`
+	Rounds        int    `json:"rounds"`
+	ComposerRows  int    `json:"composer_rows"`
+	WheelLines    int    `json:"wheel_lines"`
+	SkipIntro     bool   `json:"skip_intro"`
+	QuietEffects  bool   `json:"quiet_effects"`
+	HideParticles bool   `json:"hide_particles"`
+	HideArt       bool   `json:"hide_art"`
+	ExpandTools   bool   `json:"expand_tools"`
+	PlainText     bool   `json:"plain_text"`
+	NerdFont      bool   `json:"nerd_font"`
+	HideUsage     bool   `json:"hide_usage"`
 	Animations    string `json:"animations"`
 	FPS           int    `json:"fps"`
 	ReducedMotion bool   `json:"reduced_motion"`
@@ -62,8 +74,8 @@ type Config struct {
 func DefaultConfig() *Config {
 	home, _ := os.UserHomeDir()
 	return &Config{
-		Version: 1,
-		Theme:   ThemeMiku, Animations: "maximal", FPS: 24,
+		Version: 1, Rounds: 1, ComposerRows: 4, WheelLines: 3,
+		Theme: ThemeMiku, Animations: "maximal", FPS: 24,
 		SocketDir:            filepath.Join(home, ".local", "state", "agentic", "run"),
 		OutputBufferMaxLines: 10000,
 	}
@@ -101,6 +113,9 @@ func (s *Service) load() error {
 	if err := json.Unmarshal(data, cfg); err != nil {
 		return err
 	}
+	cfg.Rounds = min(3, max(1, cfg.Rounds))
+	cfg.ComposerRows = min(10, max(1, cfg.ComposerRows))
+	cfg.WheelLines = min(12, max(1, cfg.WheelLines))
 	if cfg.Version == 0 {
 		cfg.Version = 1
 	}

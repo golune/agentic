@@ -20,7 +20,7 @@ import (
 
 type layout struct {
 	side, chat, editor, menu, modal, items, home image.Rectangle
-	tabs                                         [2]image.Rectangle
+	tabs                                         [tabCount]image.Rectangle
 	stride, first, sideFirst                     int
 }
 
@@ -42,12 +42,12 @@ func (m *Model) resize() {
 	if m.Active != "" && !m.collapsed && w >= 76 {
 		sw := min(27, w/4)
 		l.side = image.Rect(0, 1, sw, h-1)
-		l.sideFirst = max(0, m.index-max(1, (h-4)/2)+1)
+		l.sideFirst = max(0, m.index-max(1, (h-5)/2)+1)
 		x = sw + 1
 	} else {
 		m.sidebar = false
 	}
-	m.editor.MaxHeight = min(4, max(1, h-7))
+	m.editor.MaxHeight = min(m.cfg.Config().ComposerRows, max(1, h-7))
 	m.editor.SetWidth(w - x - 3)
 	height := max(1, m.editor.Height())
 	l.editor = image.Rect(x, h-2-height, w-1, h-2)
@@ -63,7 +63,7 @@ func (m *Model) resize() {
 		m.editor.Placeholder = "Enter to launch  ·  / for commands"
 		width := min(62, w-4)
 		start := max(1, (w-width)/2)
-		if w >= 72 && h >= 17 {
+		if w >= 72 && h >= 17 && !m.cfg.Config().HideArt {
 			start = w/2 + 1
 			width = min(w-start-2, 65)
 		}
@@ -78,6 +78,12 @@ func (m *Model) resize() {
 		m.layoutHome(&l)
 	} else {
 		m.editor.Placeholder = "Send a message…"
+		if s := m.current(); s != nil && s.Shared {
+			m.editor.Placeholder = "Message everyone  ·  /ask one member"
+			if len(s.Members) == 0 {
+				m.editor.Placeholder = "/add an ACP agent…"
+			}
+		}
 	}
 	if m.menu != nil {
 		y := l.editor.Min.Y - 1
@@ -92,6 +98,9 @@ func (m *Model) resize() {
 		}
 		if d.review != "" {
 			height = min(h-2, 5+strings.Count(ansi.Hardwrap(d.review, width-4, true), "\n"))
+		}
+		if d.name == "settings" {
+			height = min(h-1, 22)
 		}
 		height = min(h, height)
 		// Adapted from Crush common.CenterRect. Center in the conversation
@@ -203,6 +212,12 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	if len(m.Sessions) == 0 {
 		right = "Local workspace"
 	}
+	if len(m.Rooms) > 0 {
+		right = fmt.Sprintf("%d solo · %d shared", len(m.Sessions), len(m.Rooms))
+	}
+	if m.Active == "" && m.width >= 30 {
+		right = m.gear() + " Settings"
+	}
 	row(scr, 2, 0, m.width-3, brand)
 	if m.width > ansi.StringWidth(right)+16 {
 		row(scr, m.width-2-ansi.StringWidth(right), 0, ansi.StringWidth(right), paint(c.Muted, right))
@@ -210,9 +225,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	if m.width >= 60 {
 		n := min(24, m.width-43)
 		row(scr, 15, 0, n, m.wave(n))
-		if m.motion.energy > 0 && m.level() >= 2 {
-			row(scr, 16+n, 0, 6, paint(m.glow(0), "✦ ♪ ✦"))
-		}
+		m.visualizer(scr, 16+n, min(16, m.width-19-n-ansi.StringWidth(right)))
 	}
 	tint(scr, image.Rect(0, 0, m.width, 1), c.Surface, c.FG)
 	footer := ""
@@ -228,10 +241,16 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 				footer = "F2 menu  F3 switch"
 			}
 		}
-		if s.PID == 0 {
+		if s.PID == 0 && !s.Shared {
 			footer = "Stopped · F2 resume to relaunch"
 			if s.Detail != "" {
 				footer = clean(s.Detail) + " · F2 restart"
+			}
+		}
+		if s.Shared {
+			footer = "/add agent   /members   /ask   /rounds   ^C cancel   F2 menu"
+			if m.width < 64 {
+				footer = "/add  /members  /ask  ^C cancel"
 			}
 		}
 		if m.sidebar {
@@ -283,6 +302,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	for y := panel.Min.Y; y < panel.Max.Y; y++ {
 		row(scr, panel.Min.X, y, 1, paint(bar, "▌"))
 	}
+	m.trails(scr, image.Rect(panel.Min.X+1, panel.Min.Y, panel.Max.X, panel.Max.Y))
 	tint(scr, panel, c.Surface, c.FG)
 	if m.sidebar {
 		return nil
@@ -299,7 +319,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 func (m *Model) welcome(scr uv.Screen) {
 	r, c := m.layout.home, m.colors
 	x, w, y := r.Min.X, r.Dx(), r.Min.Y
-	if m.width >= 72 && m.height >= 17 {
+	if m.width >= 72 && m.height >= 17 && !m.cfg.Config().HideArt {
 		art := image.Rect(1, 1, x-2, m.layout.editor.Min.Y-1)
 		m.particles(scr, art)
 		if art.Dy() >= 18 && len(m.Sessions) > 0 {
@@ -323,21 +343,38 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	l, c := m.layout, m.colors
 	if !l.side.Empty() {
 		w := l.side.Dx()
-		row(scr, 2, 2, w-3, bold(c.Muted, "SESSIONS"))
-		for i := l.sideFirst; i < len(m.Sessions); i++ {
-			y := 4 + 2*(i-l.sideFirst)
+		for i, label := range []string{"⌂ Dashboard", m.gear() + " Settings"} {
+			fg := c.FG
+			if m.sidebar && m.index == i-2 {
+				fg = c.Primary
+				label = "› " + label
+			}
+			row(scr, 1, 1+i, w-2, bold(fg, label))
+		}
+		row(scr, 2, 4, w-3, bold(c.Muted, "SESSIONS"))
+		rows := m.sideRows()
+		for i := l.sideFirst; i < len(rows); i++ {
+			y := 5 + 2*(i-l.sideFirst)
 			if y >= l.side.Max.Y {
 				break
 			}
-			v := m.Sessions[i]
+			v := rows[i]
 			icon := paint(c.Muted, "○")
 			if v.PID != 0 {
 				icon = paint(c.Success, "●")
+			}
+			if v.Shared {
+				icon = paint(c.Accent, "◆")
 			}
 			if v.Status == "error" || v.Permission != "" {
 				icon = bold(c.Warning, "!")
 			} else if v.Busy {
 				icon = paint(m.glow(float64(i)), "◉")
+				if m.level() >= 2 && !m.cfg.Config().QuietEffects {
+					glyphs, fg := m.signalStyle(v.State())
+					cycle := []rune(glyphs)
+					icon = bold(fg, string(cycle[int(m.motion.t*9)%len(cycle)]))
+				}
 			}
 			prefix := " "
 			if m.sidebar && i == m.index {
@@ -345,16 +382,29 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 			}
 			row(scr, 0, y, w-1, prefix+icon+" "+clean(v.Title))
 			if y+1 < l.side.Max.Y {
-				row(scr, 3, y+1, w-4, paint(c.Muted, v.State()+" · "+clean(filepath.Base(v.CWD))))
+				detail := clean(filepath.Base(v.CWD))
+				if v.Shared {
+					detail = fmt.Sprintf("%d ACP", len(v.Members))
+				}
+				row(scr, 3, y+1, w-4, paint(c.Muted, v.State()+" · "+detail))
 			}
 			if v.ID == s.ID || m.sidebar && i == m.index {
 				tint(scr, image.Rect(0, y, w, min(y+2, l.side.Max.Y)), c.Selected, c.FG)
 			}
 		}
+		if s.Shared {
+			m.drawMembers(scr, s)
+		}
 		tint(scr, l.side, c.Surface, c.FG)
 	}
 	r := l.chat
 	title := bold(c.Primary, clean(s.Title)) + "  " + paint(c.Muted, clean(shortPath(s.CWD)+"  "+s.Model))
+	if s.Shared {
+		title = bold(c.Primary, "◆ "+clean(s.Title)) + paint(c.Muted, fmt.Sprintf("  %d×  %s", m.cfg.Config().Rounds, clean(roomLabel(*s))))
+		if s.Speaker != "" {
+			title = bold(c.Accent, "◆ "+clean(s.Speaker)) + "  " + clean(s.Title)
+		}
+	}
 	status := paint(c.Success, s.State())
 	if m.native() && s.PID > 0 {
 		status = bold(c.Primary, "◆ PTY")
@@ -362,13 +412,13 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 			status = bold(c.Accent, "Agentic")
 		}
 	}
-	if s.Structured() && s.Tokens > 0 {
+	if !m.cfg.Config().HideUsage && s.Structured() && s.Tokens > 0 {
 		title += "  " + paint(c.Primary, fmt.Sprintf("%d tok", s.Tokens))
 	}
-	if s.Structured() && s.Window > 0 {
+	if !m.cfg.Config().HideUsage && s.Structured() && s.Window > 0 {
 		title += "  " + paint(c.Success, fmt.Sprintf("%d%% ctx", s.Used*100/s.Window))
 	}
-	if s.PID == 0 {
+	if s.PID == 0 && !s.Shared {
 		status = paint(c.Warning, s.Status)
 	}
 	if s.Initializing {
@@ -387,6 +437,9 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	row(scr, r.Max.X-width, 1, width, status)
 	if s.Structured() {
 		m.drawChat(scr, r)
+		if s.Shared && len(s.Members) == 0 {
+			row(scr, r.Min.X, r.Min.Y+1, r.Dx(), paint(c.Accent, "/add to launch an ACP member · replies shared in order"))
+		}
 		if len(m.Messages) == 0 && !s.Initializing && s.PID > 0 {
 			row(scr, r.Min.X, r.Min.Y+1, r.Dx(), paint(c.Muted, "Ready · send a prompt to start a turn"))
 		}
@@ -420,6 +473,7 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		row(scr, x, r.Max.Y-2, w, paint(c.Warning, "y approve   n decline   Esc back"))
 		return nil
 	}
+	m.trails(scr, image.Rect(r.Min.X+1, r.Min.Y, r.Max.X, r.Max.Y))
 	// Animate only the dialog margin, keeping the field and list stationary.
 	for i := 0; i < r.Dy(); i++ {
 		row(scr, r.Min.X, r.Min.Y+i, 1, paint(m.glow(float64(i)*.45), "▌"))
@@ -480,6 +534,9 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 		}
 		return
 	}
+	if m.Active == "" && y == 0 && x >= m.width-13 && m.width >= 30 {
+		return m.command("settings", "")
+	}
 	if m.Active == "" && m.menu == nil {
 		for i, r := range l.tabs {
 			if pt.In(r) {
@@ -507,10 +564,26 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 		m.sidebar = false
 		return nil
 	}
-	if pt.In(l.side) && y >= 4 {
-		i := l.sideFirst + (y-4)/2
-		if i < len(m.Sessions) {
-			m.selectSession(m.Sessions[i].ID)
+	if pt.In(l.side) && y == 1 {
+		return m.command("dashboard", "")
+	}
+	if pt.In(l.side) && y == 2 {
+		return m.command("settings", "")
+	}
+	if s := m.current(); s != nil && s.Shared && pt.In(l.side) && y >= m.rosterTop() {
+		i := (y - m.rosterTop() - 1) / 2
+		if y == m.rosterTop() {
+			return m.command("members", "")
+		}
+		if i < len(s.Members) {
+			return m.command("ask", s.Members[i].Name)
+		}
+		return nil
+	}
+	if pt.In(l.side) && y >= 5 {
+		i := l.sideFirst + (y-5)/2
+		if i < len(m.sideRows()) {
+			m.selectSession(m.sideRows()[i].ID)
 		}
 	} else if pt.In(l.editor) {
 		m.sidebar = false

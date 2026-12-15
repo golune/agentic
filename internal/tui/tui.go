@@ -97,6 +97,9 @@ func (m *Model) Init() tea.Cmd {
 		return m.read
 	}
 	m.motion.begin(m.level())
+	if m.cfg.Config().SkipIntro {
+		m.motion.skip()
+	}
 	return tea.Batch(func() tea.Msg {
 		d, err := m.Connect()
 		if err != nil {
@@ -113,6 +116,10 @@ func (m *Model) read() tea.Msg {
 	return f
 }
 func (m *Model) request(r session.Request) bool {
+	if r.Op == "send" || r.Op == "broadcast" {
+		r.Prefix = m.cfg.Config().GlobalPrompt
+		r.Rounds = m.cfg.Config().Rounds
+	}
 	select {
 	case m.out <- r:
 		return true
@@ -130,6 +137,11 @@ func (m *Model) SaveDraft() {
 	}
 }
 func (m *Model) current() *session.Session {
+	for i := range m.Rooms {
+		if m.Rooms[i].ID == m.Active {
+			return &m.Rooms[i]
+		}
+	}
 	for i := range m.Sessions {
 		if m.Sessions[i].ID == m.Active {
 			return &m.Sessions[i]
@@ -143,7 +155,7 @@ func (m *Model) direct() bool {
 }
 func (m *Model) working() bool {
 	s := m.current()
-	return s != nil && s.PID != 0 && s.Permission == "" && s.Busy
+	return s != nil && (s.PID != 0 || s.Shared) && s.Permission == "" && s.Busy
 }
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
@@ -182,8 +194,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.Err = fmt.Errorf("supervisor disconnected: %w", v.err)
 		return m, tea.Quit
 	case session.Snapshot:
+		m.agentEffects(v)
 		m.linked = true
-		if m.Active != v.Active || len(v.Sessions) != len(m.Sessions) {
+		if m.Active != v.Active || len(v.Sessions) != len(m.Sessions) || len(v.Rooms) != len(m.Rooms) {
 			m.motion.burst()
 		}
 		for i, s := range v.Sessions {
@@ -210,7 +223,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if s.Structured() {
 					m.editor.SetValue(s.Draft)
 				}
-				for i, r := range m.Sessions {
+				if _, ok := m.expanded[s.ID]; !ok {
+					m.expanded[s.ID] = m.cfg.Config().ExpandTools
+				}
+				for i, r := range m.sideRows() {
 					if r.ID == s.ID {
 						m.index = i
 					}
@@ -230,8 +246,20 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.reuseBackdrop = m.dialog != nil && m.notice == ""
 		m.notice = ""
+		if !m.direct() {
+			if v.Code == tea.KeyEnter {
+				m.react("send")
+			} else if v.Text != "" {
+				m.react("type")
+			} else {
+				m.react("navigate")
+			}
+		}
 		cmd = m.key(v)
 	case tea.PasteMsg:
+		if !m.direct() {
+			m.react("type")
+		}
 		m.motion.skip()
 		if m.direct() {
 			m.op("paste", v.Content)
@@ -244,19 +272,25 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.MouseClickMsg:
 		if v.Button == tea.MouseLeft {
+			m.react("open")
 			cmd = m.click(v.X, v.Y)
 		}
 	case tea.MouseWheelMsg:
-		d := 3
+		m.react("navigate")
+		d := m.cfg.Config().WheelLines
 		if v.Button == tea.MouseWheelDown {
-			d = -3
+			d = -d
 		}
 		if m.dialog != nil {
 			m.dialog.move(-d)
 		} else if m.menu != nil {
 			move(m.menu, -d)
 		} else if m.Active == "" {
-			m.moveHome(-d / 3)
+			if d > 0 {
+				m.moveHome(-1)
+			} else {
+				m.moveHome(1)
+			}
 		} else {
 			m.scrollBy(d)
 		}
@@ -302,6 +336,7 @@ func (m *Model) edit(msg tea.Msg) tea.Cmd {
 		m.menu = nil
 		if strings.HasPrefix(text, "/") && !strings.HasPrefix(text, "//") && !strings.ContainsAny(text, " \n\t") {
 			m.menu = m.picker(commands, text[1:])
+			selectCommand(m.menu, text[1:])
 		}
 	}
 	return cmd
@@ -417,14 +452,18 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	if m.Active == "" && m.menu == nil {
 		switch key {
 		case "tab", "shift+tab":
-			m.switchTab(1 - m.dashboard.tab)
+			delta := dashboardTab(1)
+			if key == "shift+tab" {
+				delta = -1
+			}
+			m.switchTab((m.dashboard.tab + delta + tabCount) % tabCount)
 			return nil
 		case "left", "right":
 			if m.editor.Value() == "" {
 				if key == "left" {
-					m.switchTab(startTab)
+					m.switchTab((m.dashboard.tab + tabCount - 1) % tabCount)
 				} else {
-					m.switchTab(resumeTab)
+					m.switchTab((m.dashboard.tab + 1) % tabCount)
 				}
 				return nil
 			}
@@ -443,12 +482,18 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	if m.sidebar {
 		switch key {
 		case "up", "down":
-			m.index = min(max(0, m.index+direction(key)), max(0, len(m.Sessions)-1))
+			m.index = min(max(-2, m.index+direction(key)), len(m.sideRows())-1)
 		case "esc":
 			m.sidebar = false
 		case "enter":
-			if m.index < len(m.Sessions) {
-				m.selectSession(m.Sessions[m.index].ID)
+			if m.index == -2 {
+				return m.command("dashboard", "")
+			}
+			if m.index == -1 {
+				return m.command("settings", "")
+			}
+			if m.index < len(m.sideRows()) {
+				m.selectSession(m.sideRows()[m.index].ID)
 			}
 		}
 		return nil
@@ -468,6 +513,18 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		}
 		if s := m.current(); s == nil || s.Status != "running" || s.Initializing || s.Busy || s.Permission != "" {
 			m.notice = "Session unavailable · check /status or Ctrl+P"
+			return nil
+		}
+		if s := m.current(); s.Shared {
+			for _, member := range s.Members {
+				if member.State == "offline" {
+					m.notice = "Unavailable member · /remove or /ask another"
+					return nil
+				}
+			}
+		}
+		if s := m.current(); s.Shared && len(s.Members) == 0 {
+			m.notice = "Use /add to invite an ACP agent"
 			return nil
 		}
 		if m.op("send", strings.TrimPrefix(value, "/")) {
