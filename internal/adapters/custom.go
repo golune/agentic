@@ -58,3 +58,14 @@ func CloneCustomAgents(list []CustomAgent) []CustomAgent {
 	}
 	return out
 }
+
+func customModeID(base string, protocol Protocol) string {
+	switch protocol {
+	case ACP:
+		return base + "-acp"
+	case RPC:
+		return base + "-rpc"
+	default:
+		return base
+	}
+}
