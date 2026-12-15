@@ -50,6 +50,19 @@ ui/common/markdown.go and ui/chat/assistant.go (incremental conversation
 rendering), and cmd/root.go (terminal lifecycle). See internal/tui/tui.go,
 view.go, chat.go, commands.go and cmd/agentic/main.go in Agentic.
 
+fetch
+-----
+
+Copyright (c) 2026 areofyl
+
+Project     https://github.com/areofyl/fetch
+License     ISC (text retained in LICENSE and third_party/fetch/LICENSE)
+
+internal/theme/fetch.go adapts the 3D heightmap, point-cloud extrusion,
+perspective projection, z-buffer, Blinn-Phong lighting and sub-cell shading
+from fetch.c. Agentic uses the adaptation for the System theme's animated
+distribution icon and for user-defined fetch artwork. See docs/themes.md.
+
 External coding agents run as separate user-installed programs. Agentic
 does not bundle those CLI distributions. Their own licenses and service
 terms apply. No upstream affiliation or endorsement is implied.

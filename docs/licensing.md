@@ -132,6 +132,16 @@ with replacement art. Selecting a neutral theme still ships the other
 sprites. Removing screenshots only from the latest tree leaves earlier
 copies reachable. Preserve the private history pending that decision.
 
+## Fetch artwork license review
+
+The System theme renders its animated 3D distribution icon with
+`internal/theme/fetch.go`, adapted from
+[areofyl/fetch](https://github.com/areofyl/fetch), copyright (c) 2026
+areofyl. Upstream is ISC-licensed; the full ISC text and copyright notice
+are retained in `LICENSE` and `third_party/fetch/LICENSE`, with provenance
+in `NOTICE`. The adaptation retains attribution comments and changes only
+the glue needed to render Agentic's logo strings and palette colors.
+
 ## Repository and release checks
 
 A path and pattern scan of 182 reachable blobs through `b6340e7` found no
@@ -150,6 +160,7 @@ Package only explicit release inputs. Avoid archiving the working directory.
 3. Run `go mod verify`, rebuild, and compare `go version -m ./agentic` with
    NOTICE. Refresh the texts from every changed module's LICENSE, COPYING,
    NOTICE, PATENTS and embedded notices. Review new dependencies individually.
-4. Include LICENSE, NOTICE, third_party/crush/LICENSE.md and
-   THIRD_PARTY_NOTICES.txt in source and binary packages. Include ARTWORK.md
-   with the artwork. Record the release date and rights decisions.
+4. Include LICENSE, NOTICE, third_party/crush/LICENSE.md,
+   third_party/fetch/LICENSE and THIRD_PARTY_NOTICES.txt in source and binary
+   packages. Include ARTWORK.md with the artwork. Record the release date and
+   rights decisions.

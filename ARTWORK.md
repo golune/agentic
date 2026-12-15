@@ -65,3 +65,17 @@ Keep these credits with copies and check the applicable guidelines for
 your specific use. Before distributing an adapted character theme, verify
 both the underlying character permissions and any rights in the particular
 artwork you are reusing. Disabling a theme leaves its artwork in the build.
+
+## Procedural and fetch artwork
+
+Ricer theme frames are procedural and contain no third-party character
+art. User themes may supply their own plain-text frames; users are
+responsible for the rights to artwork they add or share.
+
+The System theme's animated 3D distribution icon is produced by
+`internal/theme/fetch.go`, a Go adaptation of the relief renderer in
+[areofyl/fetch](https://github.com/areofyl/fetch), copyright (c) 2026
+areofyl, licensed under the ISC license. The ISC notice is included in
+[LICENSE](LICENSE) and [third_party/fetch/LICENSE](third_party/fetch/LICENSE),
+and the adapted source retains attribution comments. See also
+[docs/themes.md](docs/themes.md).
