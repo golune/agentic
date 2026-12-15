@@ -96,3 +96,7 @@ binary. ACP/RPC modes select models over the protocol where advertised.
   process, timer or network request. Executables are checked only during
   explicit discovery, and protocol adapters are shared.
 
+## Custom agents
+
+Use `/agent add` to register a locally installed executable:
+
