@@ -44,3 +44,35 @@ func TestAllThemes(t *testing.T) {
 		t.Fatalf("expected at least 5 themes, got %d", len(themes))
 	}
 }
+
+func TestOrchestrationConfigMigration(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "agentic.json")
+	write := func(body string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(`{"version":1,"rounds":2,"global_prompt":"use tests"}`)
+	s, err := NewService(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := s.Config(); c.Defaults.Context != 12288 || c.Defaults.Mode != "collaborative" || c.Rounds != 2 || c.Duration != 850 {
+		t.Fatal("incompatible legacy settings")
+	}
+	write(`{"room_defaults":{"mode":"parallel","concurrent":2,"retain":5}}`)
+	if err := s.Load(); err != nil {
+		t.Fatal(err)
+	}
+	before := *s.Config()
+	if before.Defaults.Concurrent != 2 || before.Defaults.Retain != 5 || before.Defaults.Timeout != 300 {
+		t.Fatal(before)
+	}
+	for _, bad := range []string{`{"room_defaults":{"mode":"random"}}`, `{"room_defaults":{"context":-1}}`, `{"room_defaults":{"turns":0}}`, `{"motion_ms":-5}`} {
+		write(bad)
+		if s.Load() == nil || *s.Config() != before {
+			t.Fatalf("accepted or partially applied %s", bad)
+		}
+	}
+}
