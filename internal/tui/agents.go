@@ -142,6 +142,29 @@ func modeList(b discovery.Builtin) string {
 	return strings.Join(lines, "\n")
 }
 
+func (m *Model) showAgentDetail(key string) {
+	key = strings.TrimSpace(key)
+	if strings.HasPrefix(key, "custom:") {
+		id := strings.TrimPrefix(key, "custom:")
+		if c, ok := findCustom(m.cfg.Config().CustomAgents, id); ok {
+			m.showCustomDetail(c)
+			return
+		}
+	}
+	if c, ok := findCustom(m.cfg.Config().CustomAgents, key); ok {
+		m.showCustomDetail(c)
+		return
+	}
+	if id, ok := strings.CutPrefix(key, "builtin:"); ok {
+		key = id
+	}
+	if b, ok := findBuiltin(key); ok {
+		m.showBuiltinDetail(b)
+		return
+	}
+	m.notice = "Unknown agent · /agent list"
+}
+
 func (m *Model) showCustomDetail(c adapters.CustomAgent) {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Custom agent\n\nName: %s\nID: %s\nExecutable: %s\n", c.Name, c.ID, c.Executable)
