@@ -84,6 +84,12 @@ func IsBuiltin(id string) bool {
 	return ok && p.Builtin
 }
 
+// IsCustom reports whether an integration or protocol mode is user registered.
+func IsCustom(id string) bool {
+	p, ok := lookupProfile(id)
+	return ok && p.Custom
+}
+
 // Modes expands discovered installed agents into their selectable protocol
 // modes. Extra modes for built-in and custom integrations are included only
 // when their executable was discovered; companion binaries are discovered as
