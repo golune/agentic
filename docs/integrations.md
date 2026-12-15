@@ -60,3 +60,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | Auggie | `auggie` | `auggie` | PTY, `auggie-acp` (`--acp`) | `--resume ID [--model M]` | Upstream docs differ between versions about `--resume` vs `--session`; verify continuation flags for your installed version. |
 | Cursor CLI | `cursor-cli` | `agent`, `cursor-agent` | PTY, `cursor-cli-acp` (`acp`) | `--resume ID [--model M]` | Executable is `agent` (alias `cursor-agent`), not `cursor-cli`. |
 | GitHub Copilot CLI | `github-copilot` | `copilot` | PTY, `github-copilot-acp` (`--acp`) | `--resume=ID [--model M]` (also `-r`, `--session-id`) | Verify ACP flag availability in your Copilot CLI version. |
+| Factory Droid | `factory-droid` | `droid` | PTY, `factory-droid-acp` (`exec --output-format acp`) | `--resume ID [--model M]` | Droid's ACP transport is through `droid exec --output-format acp`; exec semantics may differ from interactive PTY. |
