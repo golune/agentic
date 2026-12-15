@@ -188,3 +188,7 @@ func (m *Model) installedModesFor(b discovery.Builtin) []discovery.Agent {
 	}
 	return out
 }
+
+func lookExecutable(name string) (string, error) {
+	return adapters.ResolveExecutable(name)
+}
