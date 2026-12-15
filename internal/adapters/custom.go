@@ -421,3 +421,20 @@ func validateExecutableShape(path string) error {
 	}
 	return nil
 }
+
+func validateExecutablePath(path string) error {
+	if err := validateExecutableShape(path); err != nil {
+		return err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return fmt.Errorf("executable not found: %s", path)
+	}
+	if !info.Mode().IsRegular() {
+		return fmt.Errorf("executable is not a regular file: %s", path)
+	}
+	if info.Mode()&0o111 == 0 {
+		return fmt.Errorf("file is not executable: %s", path)
+	}
+	return nil
+}
