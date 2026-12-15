@@ -294,6 +294,7 @@ repeat. Paths can contain spaces and may start with `~/`.
 | Command | Effect |
 |---|---|
 | `/new [id [directory]]`, `/agents` | Start a fresh process or browse installed agents |
+| `/agent [list, add, edit, remove, inspect]` | Manage Built-in and Custom agent integrations |
 | `/sessions`, `/switch [session]` | Inspect or select a session |
 | `/model [id]`, `/cwd [directory]` | Change launch settings and **restart a running process** |
 | `/rename [title]` | Change the sidebar title |
