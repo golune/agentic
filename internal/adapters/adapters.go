@@ -157,6 +157,37 @@ func Modes(agents []discovery.Agent) []discovery.Agent {
 			out = append(out, v)
 		}
 	}
+	// Custom integration modes are synthesized from their discovered executable.
+	for _, c := range customAgents {
+		modes := CustomAgentModes(c)
+		var primary *discovery.Agent
+		for i := range agents {
+			if !agents[i].Custom {
+				continue
+			}
+			for _, id := range modes {
+				if agents[i].ID == id {
+					primary = &agents[i]
+					break
+				}
+			}
+			if primary != nil {
+				break
+			}
+		}
+		if primary == nil {
+			continue
+		}
+		for _, id := range modes {
+			if id == primary.ID || seen[id] {
+				continue
+			}
+			v := *primary
+			v.ID = id
+			seen[id] = true
+			out = append(out, v)
+		}
+	}
 	return out
 }
 
