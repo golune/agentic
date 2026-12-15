@@ -317,9 +317,10 @@ repeat. Paths can contain spaces and may start with `~/`.
 
 **Outside a room, broadcast enters text into each native terminal's current prompt.** Check
 for login and permission screens first. Agentic cannot classify a native
-prompt reliably. Native model flags are enabled for Codex, Kilo, Free-Pi,
-OpenCode, Claude, Gemini, Pi and Aider. Other CLIs use their own selectors.
-Model names and provider login requirements depend on the agent.
+prompt reliably. Native `--model` flags are enabled in the catalogue only
+where upstream documents them; other CLIs use their own selectors. ACP/RPC
+modes use protocol model selection where advertised. Model names, provider
+settings and login requirements depend on the agent.
 
 ### Native prompts and RTK
 
