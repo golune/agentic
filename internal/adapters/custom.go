@@ -9,6 +9,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/kilocode/agentic/internal/discovery"
 )
 
 // CustomProtocol is one protocol selected for a custom integration. Args, when
@@ -336,4 +338,18 @@ func slug(name string) string {
 		out = strings.Trim(out[:48], "-")
 	}
 	return out
+}
+
+var (
+	discoveryBuiltinIDs   = map[string]bool{}
+	discoveryKnownAliases = map[string]bool{}
+)
+
+func init() {
+	for id := range discovery.Builtins {
+		discoveryBuiltinIDs[id] = true
+	}
+	for alias := range discovery.KnownAgents {
+		discoveryKnownAliases[alias] = true
+	}
 }
