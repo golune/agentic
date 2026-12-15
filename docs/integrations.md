@@ -10,3 +10,5 @@ registered by the user through `/agent add` and stored in `agentic.json` under
 
 The columns below are deliberately separate:
 
+- **Implemented**: launch metadata, executable discovery, protocol mode
+  selection, room participation and cleanup use the shared PTY/ACP/RPC adapters.
