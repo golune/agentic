@@ -398,3 +398,89 @@ func (m *Model) agentKey(k tea.KeyPressMsg) {
 	d.problem = ""
 	d.edit(k)
 }
+
+func (m *Model) agentAdvance() {
+	d := m.dialog
+	a := d.agent
+	if a == nil {
+		return
+	}
+	value := strings.TrimSpace(d.field.Value())
+	switch a.step {
+	case 0:
+		if value == "" || len(value) > 80 {
+			d.problem = "Name is required and must be at most 80 characters"
+			return
+		}
+		a.name = value
+		m.agentFill(1)
+	case 1:
+		path, err := adapters.ResolveExecutable(value)
+		if err != nil {
+			d.problem = err.Error()
+			return
+		}
+		a.executable = path
+		m.agentFill(2)
+	case 2:
+		args, err := adapters.ParseArgs(value)
+		if err != nil {
+			d.problem = err.Error()
+			return
+		}
+		a.args = args
+		m.agentFill(3)
+	case 3:
+		protocols, err := adapters.ParseProtocols(value)
+		if err != nil {
+			d.problem = err.Error()
+			return
+		}
+		a.protocols = protocols
+		cfg := m.cfg.Config()
+		id := a.editing
+		if id == "" {
+			id = adapters.CustomID(a.name, cfg.CustomAgents)
+		}
+		agent := adapters.CustomAgent{
+			ID:         id,
+			Name:       strings.TrimSpace(a.name),
+			Executable: a.executable,
+			Args:       append([]string(nil), a.args...),
+			Protocols:  append([]adapters.CustomProtocol(nil), a.protocols...),
+		}
+		if err := adapters.ValidateCustomAgent(agent, cfg.CustomAgents, a.editing); err != nil {
+			d.problem = err.Error()
+			return
+		}
+		old := adapters.CloneCustomAgents(cfg.CustomAgents)
+		if a.editing != "" {
+			replaced := false
+			for i := range cfg.CustomAgents {
+				if cfg.CustomAgents[i].ID == a.editing {
+					cfg.CustomAgents[i] = agent
+					replaced = true
+					break
+				}
+			}
+			if !replaced {
+				cfg.CustomAgents = append(cfg.CustomAgents, agent)
+			}
+		} else {
+			cfg.CustomAgents = append(cfg.CustomAgents, agent)
+		}
+		if err := m.cfg.Save(); err != nil {
+			cfg.CustomAgents = old
+			adapters.SetCustomAgents(old)
+			d.problem = "Cannot save config · " + err.Error()
+			return
+		}
+		m.applyCustomAgents()
+		m.dialog = nil
+		action := "Added"
+		if a.editing != "" {
+			action = "Updated"
+		}
+		m.notice = action + " custom agent · " + agent.Name + " (" + agent.ID + ")"
+	}
+}
