@@ -63,3 +63,8 @@ func (m *Model) rebuildAgents() {
 	m.agents = adapters.Modes(raw)
 	m.dashboard.cursor[startTab] = 0
 }
+
+func (m *Model) applyCustomAgents() {
+	m.rebuildAgents()
+	m.chat = chatCache{}
+}
