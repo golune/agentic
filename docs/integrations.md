@@ -106,3 +106,5 @@ Use `/agent add` to register a locally installed executable:
 3. **Launch arguments**: parsed as argv without a shell. Quotes and backslash
    escapes are supported. These arguments apply to every selected protocol
    unless overridden.
+4. **Protocols**: a comma-separated selection of `PTY`, `ACP` and/or `RPC`.
+   Append `=arguments` for protocol-specific launch arguments, for example:
