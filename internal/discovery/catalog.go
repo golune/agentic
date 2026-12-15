@@ -12,3 +12,16 @@ const (
 	RPC Protocol = "RPC"
 )
 
+// Mode describes one launchable protocol mode of an integration.
+type Mode struct {
+	ID       string
+	Protocol Protocol
+	// Args are launch arguments that select the protocol. ACP and RPC receive
+	// model selection over their protocol rather than through these arguments.
+	Args []string
+	// Model reports whether an explicit model can be selected for this mode.
+	Model bool
+	// ModelFlag is the PTY flag used to pass a model ID. Defaults to --model.
+	ModelFlag string
+}
+
