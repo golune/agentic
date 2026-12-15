@@ -155,4 +155,13 @@ var builtinList = []Builtin{
 		Install:      "python -m pip install aider-install && aider-install",
 		Docs:         "https://aider.chat",
 	},
+	{
+		ID: "goose", Name: "Goose", Description: "Block's Goose autonomous coding agent.",
+		Executables:  []string{"goose"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("goose", true), acp("goose-acp", "acp")},
+		Resume:       &Resume{Args: []string{"session", "--resume", "--session-id", "{session}"}, Flags: [][]string{{"--session-id"}}},
+		Install:      "curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh | bash",
+		Docs:         "https://block.github.io/goose/docs/guides/goose-cli-commands",
+	},
 }
