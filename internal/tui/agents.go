@@ -2,8 +2,10 @@ package tui
 
 import (
 	"os"
+	"path/filepath"
 
 	"github.com/kilocode/agentic/internal/adapters"
+	"github.com/kilocode/agentic/internal/discovery"
 )
 
 type agentDraft struct {
@@ -18,4 +20,36 @@ type agentDraft struct {
 func executableAvailable(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.Mode().IsRegular() && info.Mode()&0o111 != 0
+}
+
+// customDiscovered turns available custom integrations into discovery records.
+// adapters.Modes expands the record into all selectable protocol modes.
+func (m *Model) customDiscovered() []discovery.Agent {
+	var out []discovery.Agent
+	for _, c := range m.cfg.Config().CustomAgents {
+		if !executableAvailable(c.Executable) {
+			continue
+		}
+		modes := adapters.CustomAgentModes(c)
+		if len(modes) == 0 {
+			continue
+		}
+		caps := []discovery.Capability{discovery.CapChat, discovery.CapProjects}
+		for _, p := range c.Protocols {
+			if p.Protocol == adapters.ACP || p.Protocol == adapters.RPC {
+				caps = append(caps, discovery.CapModels)
+				break
+			}
+		}
+		out = append(out, discovery.Agent{
+			ID:           modes[0],
+			Name:         c.Name,
+			Description:  "Custom agent integration.",
+			Executable:   c.Executable,
+			Basename:     filepath.Base(c.Executable),
+			Capabilities: caps,
+			Custom:       true,
+		})
+	}
+	return out
 }
