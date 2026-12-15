@@ -195,6 +195,9 @@ func (s *hub) handle(c *client, r session.Request) error {
 	if r.LearnedResumes != nil {
 		s.learned = adapters.CloneResumeTemplates(*r.LearnedResumes)
 	}
+	if r.CustomAgents != nil {
+		adapters.SetCustomAgents(adapters.CloneCustomAgents(*r.CustomAgents))
+	}
 	if r.Op == "resume_templates" {
 		return nil
 	}
