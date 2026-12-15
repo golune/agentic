@@ -36,3 +36,5 @@ additional selectable modes using the same executable; companion ACP
 executables are discovered separately and never launched through the wrong
 binary. ACP/RPC modes select models over the protocol where advertised.
 
+| Agent | ID | Executables | Protocol modes | Deterministic PTY resume | Notes / upstream limitations |
+|---|---|---|---|---|---|
