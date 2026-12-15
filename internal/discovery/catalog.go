@@ -138,4 +138,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g @agentclientprotocol/claude-agent-acp",
 		Docs:         "https://github.com/agentclientprotocol/claude-agent-acp",
 	},
+	{
+		ID: "gemini-cli", Name: "Gemini CLI", Description: "Google's Gemini command-line interface.",
+		Executables:  []string{"gemini"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("gemini-cli", true), acp("gemini-cli-acp", "--acp")},
+		Resume:       &Resume{Args: []string{"--resume", "{session}", "--model", "{model}"}, Flags: [][]string{{"-r"}}},
+		Install:      "npm install -g @google/gemini-cli",
+		Docs:         "https://geminicli.com/docs",
+	},
 }
