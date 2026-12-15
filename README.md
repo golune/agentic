@@ -259,6 +259,8 @@ and carry over to startup after a clean exit.
 | `/theme teto` | Crimson and brass, bouncing curls and thumbs-down gesture |
 | `/theme kagamine` | Yellow, gold, amber and white. Rin and Len take turns every 5.6 seconds through a spinning portal |
 | `/theme gumi` | Green, lime and orange. GUMI winks, sings into a microphone and opens her arms |
+| `/theme ricer` | Neon showcase with animated synthwave grid artwork, glow, scanlines, particles and component overrides |
+| `/theme system` | Adapts its palette and animated 3D fetch icon to the detected Linux distribution |
 | `/theme dark`, `/theme light`, `/theme charm` | Animated waveform |
 
 | Rin | Portal | Len |
@@ -272,8 +274,8 @@ a still frame, with Rin shown for Kagamine.
 
 New configurations use the Hatsune Miku theme and maximal motion at up to 24 fps.
 The intro runs alongside discovery and connection. A single animation clock
-drives the character, wordmark, notes, particles, focus accents and activity
-indicators. Normal and maximal motion loop continuously on the dashboard.
+drives the character, artwork, wordmark, notes, particles, focus accents and
+activity indicators. Normal and maximal motion loop continuously on the dashboard.
 Approval review pauses decorative motion. The active terminal
 pane belongs to its CLI, whose animations have independent settings.
 
@@ -283,6 +285,21 @@ frame rate, `minimal` animates activity only, and `off` or `reduced`
 stops the clock and skips startup art in motion. Choosing a preset clears
 reduced motion. The corresponding JSON fields are `theme`, `animations`,
 `fps` and `reduced_motion`. Preferences are saved on clean exit.
+
+Create your own themes as plain JSON files in `~/.config/agentic/themes/`
+(or `AGENTIC_THEME_DIR`). Define semantic palette roles, per-component
+styles, visual effects, animated frame artwork and/or rotating 3D fetch
+artwork. Use `/theme reload` to scan new files and `/theme <id>` to switch
+live without restarting. Invalid files are skipped with a notice; missing
+themes fall back to `dark`. `/theme validate <file>` checks one file.
+The built-in `ricer` theme is the complete reference implementation.
+See the [theming guide](docs/themes.md) and the copyable
+[Ricer JSON example](docs/examples/ricer.json).
+
+The System theme derives colors from distribution branding detected in
+`/etc/os-release` and renders an animated 3D fetch icon based on
+[areofyl/fetch](https://github.com/areofyl/fetch). Unknown or unavailable
+identities use a neutral Linux logo and palette.
 
 ## Commands
 
@@ -626,14 +643,28 @@ Codex's alternate-screen sign-in UI. Protocol fixtures exercised model
 catalogs, usage, streaming and approvals. Authenticated turns, physical
 trackpad hardware and all other CLI versions remain unverified.
 
-## Adding character themes
+## Theming
 
-Add a palette and picker label to the [theme catalog](internal/theme/theme.go).
-For character art, supply an indexed color table and a function that draws
-a 64 × 48 sprite from elapsed seconds and the intro flag. Index zero is
-transparent. See [Teto](internal/theme/teto.go) for an example. The catalog
-drives validation, selection and rendering. The shared clock and half-block
-renderer handle motion preferences and terminal sizing.
+All visual styling flows through [internal/theme](internal/theme):
+built-in and user themes share one palette, component/style, effect and
+artwork model. Users do not need to edit source code.
+
+- Use `/theme` to pick any built-in or discovered user theme.
+- Put shareable `*.json` themes in `~/.config/agentic/themes/` and run
+  `/theme reload`. Use `AGENTIC_THEME_DIR` to point elsewhere.
+- The built-in `ricer` theme showcases frame animation, glow, scanlines,
+  particles, trails and per-component styling. Its shareable reference JSON
+  is [docs/examples/ricer.json](docs/examples/ricer.json).
+- The `system` theme detects the Linux distribution, derives a palette from
+  its branding and renders a rotating 3D fetch icon inspired by
+  [areofyl/fetch](https://github.com/areofyl/fetch). It falls back to a
+  neutral Linux identity when detection or assets are missing.
+- Read the complete schema, palette tokens, component names, effect options,
+  artwork formats and authoring guide in [docs/themes.md](docs/themes.md).
+
+Character themes use indexed color tables and 64 × 48 sprite functions in
+internal/theme. See [Teto](internal/theme/teto.go) for an example. The shared
+clock and half-block renderer handle motion preferences and terminal sizing.
 
 ## Licensing and acknowledgments
 
@@ -660,6 +691,14 @@ gradients and synchronization helpers. Crush also informed the editor,
 input routing, Markdown rendering and dialog layout. We thank Charmbracelet,
 Inc., Kujtim Hoxha and the Crush contributors. The [pinned upstream
 license](third_party/crush/LICENSE.md) is preserved with this repository.
+
+The System theme's animated 3D distribution icon adapts the renderer from
+[areofyl/fetch](https://github.com/areofyl/fetch), copyright (c) 2026
+areofyl and licensed under ISC. The full ISC text is retained in
+[LICENSE](LICENSE) and [third_party/fetch/LICENSE](third_party/fetch/LICENSE),
+and the provenance is recorded in [NOTICE](NOTICE). The original project
+uses the same heightmap relief, extruded point cloud, perspective projection,
+z-buffer, Blinn-Phong lighting and sub-cell shading approach.
 
 Agentic adds independent multi-agent supervision, reconnectable sessions,
 agent discovery, PTY routing and structured ACP and Codex integrations.

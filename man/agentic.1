@@ -140,6 +140,19 @@ Return to the dashboard.
 Clear visible history without resetting the underlying model context.
 .It Ic /settings , /theme , /animations
 Change preferences, theme, motion intensity or frame rate.
+.Ic /theme
+lists built-in and user themes.
+.Ic /theme Ar id
+switches immediately without a restart.
+.Ic /theme Cm reload
+rescans the user theme directory.
+.Ic /theme Cm validate Ar file
+checks one JSON theme file.
+.It Ic /theme Ar system
+Detect the Linux distribution from
+.Pa /etc/os-release
+and derive its palette and animated 3D fetch icon.
+Falls back to a neutral Linux identity when detection or assets are missing.
 .It Ic /prompt Op Ar text
 Edit the prefix for structured prompts and reviewed room PTY deliveries.
 Use
@@ -312,6 +325,33 @@ Room turns sharing a checkout or overlapping paths are serialized.
 Other processes and writes outside the workspace remain uncoordinated.
 Review and remove worktrees manually.
 .El
+.Sh THEMES
+Built-in themes include miku, teto, kagamine, gumi, ricer, system,
+dark, light and charm.
+User themes are plain JSON files in
+.Pa ~/.config/agentic/themes/ .
+Each file can define semantic palette colors, per-component styles, visual
+effects, frame artwork or 3D fetch artwork.
+Use
+.Ic /theme
+or
+.Ic /theme Ar id
+to switch at runtime.
+Use
+.Ic /theme Cm reload
+after adding or editing files.
+Set
+.Ev AGENTIC_THEME_DIR
+to use another directory.
+Malformed files are skipped and reported without blocking startup.
+See
+.Pa docs/themes.md
+for the complete schema and the ricer reference example.
+The System theme reads
+.Pa /etc/os-release ,
+looks for a known branding identity and applies a derived palette and an
+animated 3D fetch icon.
+An unknown or missing identification uses the generic Linux fallback.
 .Sh MOTION
 Use
 .Ic /animations
@@ -326,6 +366,9 @@ User preferences, learned resumes and custom agent integrations saved on
 clean exit or when changed.
 .Ev XDG_CONFIG_HOME
 overrides the base configuration directory.
+.It Pa ~/.config/agentic/themes/
+User theme JSON files, loaded on startup and by
+.Ic /theme Cm reload .
 .It Pa ~/.local/state/agentic/run/
 Private supervisor socket and recent standalone launch metadata.
 Room definitions and profiles live in
