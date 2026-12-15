@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/discovery"
 )
@@ -115,6 +116,32 @@ func findBuiltin(query string) (discovery.Builtin, bool) {
 		}
 	}
 	return discovery.Builtin{}, false
+}
+
+func (m *Model) agentList() {
+	opts := []choice{}
+	for _, c := range m.cfg.Config().CustomAgents {
+		state := "installed"
+		if !executableAvailable(c.Executable) {
+			state = "unavailable"
+		}
+		opts = append(opts, choice{"custom:" + c.ID, fmt.Sprintf("%-18s %-11s %-7s %-16s %s", c.Name, state, "Custom", c.ID, adapters.FormatProtocols(c.Protocols))})
+	}
+	for _, b := range discovery.BuiltinList {
+		state := "not installed"
+		if len(m.installedModesFor(b)) > 0 {
+			state = "installed"
+		}
+		kind := "Built-in"
+		label := fmt.Sprintf("%-18s %-11s %-7s %-20s %s", b.Name, state, kind, b.ID, strings.Join(b.Executables, ", "))
+		opts = append(opts, choice{"builtin:" + b.ID, label})
+	}
+	m.show("agentList", "Agents · Built-in and Custom", opts)
+	m.dialog.hint = "Enter inspect   Esc close"
+	m.dialog.run = func(value string) tea.Cmd {
+		m.showAgentDetail(value)
+		return nil
+	}
 }
 
 func modeList(b discovery.Builtin) string {
