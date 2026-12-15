@@ -101,6 +101,11 @@ func KindLabel(id string) string {
 	return "Unregistered"
 }
 
+func isKnown(id string) bool {
+	_, ok := lookupProfile(id)
+	return ok
+}
+
 // Modes expands discovered installed agents into their selectable protocol
 // modes. Extra modes for built-in and custom integrations are included only
 // when their executable was discovered; companion binaries are discovered as
