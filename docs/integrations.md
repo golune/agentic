@@ -45,3 +45,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | OpenCode | `opencode` | `opencode` | PTY, `opencode-acp` (`acp`) | `--session ID [--model M]` | Existing integration. |
 | Claude Code | `claude-code` | `claude`, `claude-code` | PTY | `--resume ID [--model M]` | ACP is exposed by the separate companion `claude-code-acp` (`claude-agent-acp`); the CLI has no native ACP mode. Install companion with `npm install -g @agentclientprotocol/claude-agent-acp`. |
 | Gemini CLI | `gemini-cli` | `gemini`, `gemini-cli` | PTY, `gemini-cli-acp` (`--acp`) | `--resume ID [--model M]` | `--experimental-acp` was replaced by `--acp` in recent releases; verify your CLI version. |
+| Crush | `crush` | `crush` | PTY | `--session ID` | Upstream ACP work is not merged in current documented releases; PTY only. Model selection uses Crush's own selector (`--model` is not assumed). |
