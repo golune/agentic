@@ -414,3 +414,10 @@ func customIDTaken(id string, existing []CustomAgent) bool {
 	}
 	return false
 }
+
+func validateExecutableShape(path string) error {
+	if path == "" || !filepath.IsAbs(path) || len(path) > 4096 || strings.IndexFunc(path, unicode.IsControl) >= 0 {
+		return errors.New("executable must be a resolved absolute path")
+	}
+	return nil
+}
