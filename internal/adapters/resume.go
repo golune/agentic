@@ -124,6 +124,18 @@ func ResumeArgs(id, sessionID, model string) ([]string, bool) {
 	return nil, false
 }
 
+func validExpandedArg(value string) bool {
+	if value == "" || len(value) > 512 || strings.ContainsAny(value, "{}") {
+		return false
+	}
+	for _, r := range value {
+		if !validArgChar(r) {
+			return false
+		}
+	}
+	return true
+}
+
 var token = `([A-Za-z0-9][A-Za-z0-9._:-]{3,127})`
 
 func agentNames(id string) []string {
