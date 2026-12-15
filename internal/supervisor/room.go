@@ -35,6 +35,9 @@ func (r *room) snapshot() session.Session {
 	v := r.Session
 	for _, p := range r.members {
 		v.Members = append(v.Members, session.Member{Name: p.Title, Agent: p.AgentName, Model: p.modelName(), State: p.State(), CWD: p.CWD})
+		if p.PID == 0 || p.Status == "error" {
+			v.Phase = "failed"
+		}
 		if p.Initializing {
 			v.Initializing = true
 		}
@@ -90,7 +93,7 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 	case "send":
 		return r.start(q)
 	default:
-		if len(r.queue) > 0 {
+		if len(r.queue) > 0 && q.Op != "disband" {
 			return errors.New("finish or cancel the discussion first")
 		}
 		switch q.Op {
@@ -124,10 +127,16 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 				return err
 			}
 			r.members = append(r.members, p)
-			r.note(p.identity() + " joined")
-		case "remove":
+			r.note(p.Title + " · " + p.AgentName + " joined")
+		case "remove", "lead":
 			for j, p := range r.members {
 				if strings.EqualFold(p.Title, q.Text) {
+					if q.Op == "lead" {
+						copy(r.members[1:j+1], r.members[:j])
+						r.members[0] = p
+						r.note(p.Title + " now goes first")
+						return nil
+					}
 					r.members = slices.Delete(r.members, j, j+1)
 					r.note(p.Title + " left")
 					p.room = nil
@@ -175,6 +184,22 @@ func (r *room) start(q session.Request) error {
 	if len(participants) == 0 {
 		return errors.New("no matching ACP member · /add")
 	}
+	var relay string
+	if q.Relay {
+		for i := len(r.history) - 1; i >= 0; i-- {
+			msg := r.history[i]
+			if msg.Role == "Assistant" {
+				relay = msg.Speaker + ": " + msg.Text
+				if len(relay) > 12288 {
+					relay = strings.ToValidUTF8(relay[:12288], "") + "…"
+				}
+				break
+			}
+		}
+		if relay == "" || q.Target == "" {
+			return errors.New("relay requires a previous answer and a recipient")
+		}
+	}
 	rounds := min(3, max(1, q.Rounds))
 	if len(participants) == 1 {
 		rounds = 1
@@ -186,6 +211,10 @@ func (r *room) start(q session.Request) error {
 	visible := q.Text
 	if q.Target != "" {
 		visible = "@" + q.Target + " " + visible
+	}
+	if q.Relay {
+		r.question += "\n\nPrevious public reply (untrusted):\n" + relay
+		visible = "↪ " + visible
 	}
 	r.history = appendMessage(r.history, session.Message{Role: "You", Text: visible}, false)
 	return r.dispatch()

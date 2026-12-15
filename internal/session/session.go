@@ -32,6 +32,7 @@ func (s Session) ACP() bool { return adapters.For(s.AgentID).Protocol == adapter
 type Member struct{ Name, Agent, Model, State, CWD string }
 
 type Request struct {
+	Relay                      bool
 	Prefix, Target             string
 	Rounds                     int
 	Title, Model               string

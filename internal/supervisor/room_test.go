@@ -74,7 +74,18 @@ func TestRoomTurns(t *testing.T) {
 	if err := r.start(session.Request{Text: "solo", Target: "b"}); err != nil || len(b.in) != 2 {
 		t.Fatal("target", err)
 	}
+	b.add("Assistant", "last public answer", false)
 	finish(b, "end_turn")
+	if err := h.handle(c, session.Request{ID: r.ID, Op: "lead", Text: "b"}); err != nil || r.members[0] != b {
+		t.Fatal("reorder", err)
+	}
+	for len(a.in) > 0 {
+		<-a.in
+	}
+	if err := r.start(session.Request{Text: "review", Relay: true, Target: "a"}); err != nil || len(a.in) != 1 || !strings.Contains(<-a.in, "last public answer") {
+		t.Fatal("relay", err)
+	}
+	finish(a, "end_turn")
 	if r.snapshot().Busy {
 		t.Fatal("unexpected continuation")
 	}

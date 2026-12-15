@@ -24,9 +24,11 @@ func (p *process) receiveACP(b []byte) {
 		Error  *struct{ Message string }
 		Result struct {
 			ProtocolVersion int
+			Models          struct{ CurrentModelID string }
 			ConfigOptions   []struct {
-				ID, CurrentValue string
-				Options          []struct{ Value string }
+				ID           string
+				CurrentValue json.RawMessage
+				Options      []struct{ Value string }
 			}
 			Usage                 struct{ TotalTokens int64 }
 			SessionID, StopReason string
@@ -74,11 +76,12 @@ func (p *process) receiveACP(b []byte) {
 			p.call("session/new", object{"cwd": p.CWD, "mcpServers": []string{}})
 		case "2":
 			a.thread = m.Result.SessionID
+			p.reportedModel = m.Result.Models.CurrentModelID
 			var models []string
 			for _, cfg := range m.Result.ConfigOptions {
 				if cfg.ID == "model" {
 					if p.Model == "" {
-						p.reportedModel = cfg.CurrentValue
+						_ = json.Unmarshal(cfg.CurrentValue, &p.reportedModel)
 					}
 					for _, o := range cfg.Options {
 						if o.Value != "" {
