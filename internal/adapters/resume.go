@@ -143,25 +143,29 @@ func validExpandedArg(value string) bool {
 var token = `([A-Za-z0-9][A-Za-z0-9._:-]{3,127})`
 
 func agentNames(id string) []string {
-	switch resumeBase(id) {
-	case "codex":
-		return []string{"codex"}
-	case "kilo":
-		return []string{"kilo"}
-	case "opencode":
-		return []string{"opencode"}
-	case "freebuff":
-		return []string{"freebuff"}
-	case "free-pi-cli":
-		return []string{"free-pi-cli", "free_pi_cli"}
-	case "claude-code":
-		return []string{"claude", "claude-code"}
-	case "gemini-cli":
-		return []string{"gemini", "gemini-cli"}
-	case "crush":
-		return []string{"crush"}
+	b, ok := builtinMeta(id)
+	if !ok {
+		return nil
 	}
-	return nil
+	var names []string
+	if b.Resume != nil && len(b.Resume.Names) > 0 {
+		names = append(names, b.Resume.Names...)
+	} else {
+		names = append(names, b.Executables...)
+		if b.ID != "" {
+			names = append(names, b.ID)
+		}
+	}
+	seen := map[string]bool{}
+	out := names[:0]
+	for _, n := range names {
+		if n == "" || seen[n] {
+			continue
+		}
+		seen[n] = true
+		out = append(out, n)
+	}
+	return out
 }
 
 func commandPatterns(id string) []*regexp.Regexp {
