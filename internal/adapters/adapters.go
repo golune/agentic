@@ -7,12 +7,12 @@ import (
 	"github.com/kilocode/agentic/internal/discovery"
 )
 
-type Protocol string
+type Protocol = discovery.Protocol
 
 const (
-	Native Protocol = "PTY"
-	ACP    Protocol = "ACP"
-	RPC    Protocol = "RPC"
+	Native = discovery.Native
+	ACP    = discovery.ACP
+	RPC    = discovery.RPC
 )
 
 type Profile struct {
@@ -38,6 +38,7 @@ func For(id string) Profile {
 	}
 	return p
 }
+
 func Modes(agents []discovery.Agent) []discovery.Agent {
 	var out []discovery.Agent
 	for _, a := range agents {
@@ -52,6 +53,7 @@ func Modes(agents []discovery.Agent) []discovery.Agent {
 	}
 	return out
 }
+
 func Args(id, model string) ([]string, error) {
 	p := For(id)
 	switch p.Protocol {
