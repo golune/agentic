@@ -29,3 +29,10 @@ always prefer the linked upstream documentation for the current release and
 platform. A missing dependency never starts a background process or makes a
 network request.
 
+## Built-in catalogue
+
+Every primary integration has a PTY mode. Structured ACP or RPC modes are
+additional selectable modes using the same executable; companion ACP
+executables are discovered separately and never launched through the wrong
+binary. ACP/RPC modes select models over the protocol where advertised.
+
