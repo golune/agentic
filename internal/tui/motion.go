@@ -104,12 +104,19 @@ func blend(a, b color.Color, t float64) color.Color {
 }
 func (m *Model) glow(phase float64) color.Color {
 	c := m.colors
-	if m.level() < 2 {
+	if m.level() < 2 || !m.effects.Glow {
 		return c.Primary
 	}
-	return blend(c.Primary, c.Accent, .5+.5*math.Sin(m.motion.t*3+phase))
+	speed := m.effects.GlowSpeed
+	if speed <= 0 {
+		speed = 3
+	}
+	return blend(c.Primary, m.compFG(theme.ComponentAccent, c.Accent), .5+.5*math.Sin(m.motion.t*speed+phase))
 }
 func (m *Model) wave(n int) string {
+	if !m.effects.Waveform {
+		return ""
+	}
 	var b strings.Builder
 	n = max(0, n)
 	for i := range n {
@@ -121,7 +128,7 @@ func (m *Model) wave(n int) string {
 
 // Stateless particle trajectories stay bounded regardless of uptime.
 func (m *Model) particles(scr uv.Screen, r image.Rectangle) {
-	if m.cfg.Config().HideParticles || r.Empty() || m.level() < 2 {
+	if m.cfg.Config().HideParticles || !m.effects.Particles || r.Empty() || m.level() < 2 {
 		return
 	}
 	t := m.motion.t
@@ -134,7 +141,10 @@ func (m *Model) particles(scr uv.Screen, r image.Rectangle) {
 			n += 4
 		}
 	}
-	glyphs := []rune("·⋅⋆✦·♪✧♫∘♪")
+	glyphs := []rune(m.effects.ParticleGlyphs)
+	if len(glyphs) == 0 {
+		glyphs = []rune("·⋅⋆✦·♪✧♫∘♪")
+	}
 	for i := range min(n+int(m.motion.energy*20), 140) {
 		x := r.Min.X + int(math.Mod(float64(i*47)+5+4*math.Sin(t+float64(i)), float64(r.Dx())))
 		y := r.Max.Y - 1 - int(math.Mod(float64(i*31)+t*(1+float64(i%5)*.43), float64(r.Dy())))

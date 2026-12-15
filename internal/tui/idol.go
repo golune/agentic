@@ -3,13 +3,25 @@ package tui
 import (
 	"image"
 	"math"
+	"strings"
 
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func (m *Model) drawArt(scr uv.Screen, r image.Rectangle, t float64, intro bool) {
-	if m.cfg.Config().HideArt {
+	if m.cfg.Config().HideArt || r.Empty() {
 		return
+	}
+	if m.artwork != nil {
+		switch m.artwork.Kind {
+		case "frames":
+			m.drawFramesArt(scr, r, t, intro)
+			return
+		case "fetch":
+			m.drawFetchArt(scr, r, t, intro)
+			return
+		}
 	}
 	h := min(24, r.Dy(), r.Dx()*3/8)
 	if h < 6 {
@@ -27,6 +39,10 @@ func (m *Model) drawArt(scr uv.Screen, r image.Rectangle, t float64, intro bool)
 				scr.SetCell(left+x, top+h/2+y, &uv.Cell{Content: "█", Width: 1, Style: uv.Style{Fg: m.glow(phase)}})
 			}
 		}
+		m.scanlines(scr, r)
+		return
+	}
+	if m.artwork != nil {
 		return
 	}
 	pixels := m.character.PixelsAtSize(t, intro, w, 2*h)
@@ -43,6 +59,89 @@ func (m *Model) drawArt(scr uv.Screen, r image.Rectangle, t float64, intro bool)
 				glyph = "▄"
 			}
 			scr.SetCell(left+x, top+y, &uv.Cell{Content: glyph, Width: 1, Style: uv.Style{Fg: inks[a], Bg: inks[b]}})
+		}
+	}
+	m.scanlines(scr, r)
+}
+
+func (m *Model) drawFramesArt(scr uv.Screen, r image.Rectangle, t float64, _ bool) {
+	art := m.artwork
+	if art == nil || len(art.Frames) == 0 || r.Empty() {
+		return
+	}
+	fps := art.FPS
+	if fps <= 0 {
+		fps = 8
+	}
+	idx := int(math.Floor(t*fps)) % len(art.Frames)
+	if idx < 0 {
+		idx += len(art.Frames)
+	}
+	lines := strings.Split(art.Frames[idx], "\n")
+	if len(lines) > r.Dy() {
+		lines = lines[:r.Dy()]
+	}
+	width := 0
+	for _, line := range lines {
+		width = max(width, ansi.StringWidth(line))
+	}
+	if width == 0 {
+		return
+	}
+	top := r.Min.Y + max(0, (r.Dy()-len(lines))/2)
+	left := r.Min.X + max(0, (r.Dx()-width)/2)
+	phase := 0.0
+	if art.ColorCycle {
+		phase = math.Mod(t*.12, 1)
+	}
+	for i, line := range lines {
+		if width > r.Dx() {
+			line = ansi.Truncate(line, r.Dx(), "")
+		}
+		text := m.gradientText(line, art.Colors, phase, art.ColorCycle)
+		row(scr, left, top+i, min(width, r.Dx()), text)
+	}
+	m.scanlines(scr, r)
+}
+
+func (m *Model) drawFetchArt(scr uv.Screen, r image.Rectangle, t float64, _ bool) {
+	if m.artwork == nil || r.Dx() < 8 || r.Dy() < 5 {
+		return
+	}
+	// Leave one cell of breathing room when the art slot allows it.
+	padX, padY := 0, 0
+	if r.Dx() >= 18 {
+		padX = 1
+	}
+	if r.Dy() >= 10 {
+		padY = 1
+	}
+	w, h := r.Dx()-2*padX, r.Dy()-2*padY
+	left, top := r.Min.X+padX, r.Min.Y+padY
+	cells := m.artwork.RenderFetch(t, w, h)
+	for y, line := range cells {
+		for x, cell := range line {
+			if cell.Glyph == "" || cell.Glyph == " " {
+				continue
+			}
+			scr.SetCell(left+x, top+y, &uv.Cell{Content: cell.Glyph, Width: 1, Style: uv.Style{Fg: cell.Color}})
+		}
+	}
+	m.scanlines(scr, r)
+}
+
+func (m *Model) scanlines(scr uv.Screen, r image.Rectangle) {
+	if !m.effects.Scanlines || r.Empty() || m.level() == 0 {
+		return
+	}
+	r = r.Intersect(scr.Bounds())
+	bg := blend(m.colors.BG, m.colors.Primary, .07)
+	for y := r.Min.Y; y < r.Max.Y; y += 2 {
+		for x := r.Min.X; x < r.Max.X; x++ {
+			cell := scr.CellAt(x, y)
+			if cell != nil && cell.Width > 0 && cell.Style.Bg == nil {
+				cell.Style.Bg = bg
+			}
 		}
 	}
 }

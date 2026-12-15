@@ -11,7 +11,6 @@ import (
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/config"
@@ -41,7 +40,11 @@ type Model struct {
 	layout             layout
 	renderer           frameRenderer
 	colors             theme.Palette
+	styles             [theme.ComponentCount]theme.Style
+	effects            theme.Effects
+	artwork            *theme.Artwork
 	character          *theme.Character
+	light              bool
 	editor             textarea.Model
 	spinner            *anim.Anim
 	motion             motion
@@ -95,11 +98,19 @@ func (m *Model) setAgents(agents []discovery.Agent) {
 }
 func (m *Model) theme() {
 	d := theme.Lookup(m.cfg.Config().Theme)
-	m.colors, m.character = d.Palette, d.Character
+	m.colors, m.character, m.artwork = d.Palette, d.Character, d.Artwork
+	m.styles, m.effects, m.light = d.Components, d.Effects, d.IsLight()
+	if m.effects.GlowSpeed <= 0 {
+		m.effects.GlowSpeed = 3
+	}
 	c := m.colors
-	s := textarea.StyleState{Text: lipgloss.NewStyle().Foreground(c.FG), Prompt: lipgloss.NewStyle().Foreground(c.Primary).Bold(true), Placeholder: lipgloss.NewStyle().Foreground(c.Muted), Selection: lipgloss.NewStyle().Background(c.Selected)}
+	editorText := m.applyComponent(theme.ComponentEditor, c.FG, false)
+	prompt := m.applyComponent(theme.ComponentComposer, c.Primary, true)
+	placeholder := m.applyComponent(theme.ComponentMuted, c.Muted, false)
+	selection := m.selectionStyle()
+	s := textarea.StyleState{Text: editorText, Prompt: prompt, Placeholder: placeholder, Selection: selection}
 	m.editor.SetStyles(textarea.Styles{Focused: s, Blurred: s})
-	m.spinner = anim.New(anim.Settings{NoScramble: true, Label: "working", LabelColor: c.Primary, GradColorA: c.Primary, GradColorB: c.Accent})
+	m.spinner = anim.New(anim.Settings{NoScramble: true, Label: "working", LabelColor: c.Primary, GradColorA: c.Primary, GradColorB: m.compFG(theme.ComponentAccent, c.Accent)})
 	m.chat = chatCache{}
 }
 func (m *Model) Init() tea.Cmd {

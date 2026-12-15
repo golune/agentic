@@ -11,6 +11,7 @@ import (
 
 	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
+	"github.com/kilocode/agentic/internal/theme"
 )
 
 func (m *Model) sideRows() []session.Session {
@@ -158,7 +159,7 @@ func (m *Model) drawMembers(scr uv.Screen, s *session.Session) {
 	if len(s.Members) == 0 || y+1 >= side.Max.Y {
 		return
 	}
-	row(scr, 2, y, side.Dx()-3, bold(c.Muted, "MEMBERS  ·  /ask"))
+	row(scr, 2, y, side.Dx()-3, m.styled(theme.ComponentSidebar, c.Muted, true, "MEMBERS  ·  /ask"))
 	for i, a := range s.Members {
 		y = m.rosterTop() + 1 + 2*i
 		if y >= side.Max.Y {
@@ -188,9 +189,9 @@ func (m *Model) drawMembers(scr uv.Screen, s *session.Session) {
 		if a.State == "failed" || a.State == "offline" || a.State == "approval" {
 			mark, fg = "!", c.Warning
 		}
-		row(scr, 1, y, side.Dx()-2, bold(fg, mark+" "+clean(a.Name))+paint(c.Muted, "  "+a.State))
+		row(scr, 1, y, side.Dx()-2, m.styled(theme.ComponentSidebar, fg, true, mark+" "+clean(a.Name))+m.styled(theme.ComponentMuted, c.Muted, false, "  "+a.State))
 		if y+1 < side.Max.Y {
-			row(scr, 3, y+1, side.Dx()-4, paint(c.Muted, clean(memberStats(a, m.cfg.Config().HideUsage))))
+			row(scr, 3, y+1, side.Dx()-4, m.styled(theme.ComponentMuted, c.Muted, false, clean(memberStats(a, m.cfg.Config().HideUsage))))
 		}
 	}
 }
@@ -220,7 +221,7 @@ func (m *Model) activityBar(scr uv.Screen, r image.Rectangle, s session.Session)
 		status += fmt.Sprintf("   ~$%.4f", float64(s.Cost)/1e6)
 	}
 	x := r.Min.X
-	row(scr, x, r.Min.Y, r.Dx(), paint(c.Muted, status))
+	row(scr, x, r.Min.Y, r.Dx(), m.styled(theme.ComponentMuted, c.Muted, false, status))
 	x += ansi.StringWidth(status) + 2
 	for i, name := range s.Pending {
 		if x >= r.Max.X-2 || i >= 6 {
@@ -230,5 +231,5 @@ func (m *Model) activityBar(scr uv.Screen, r image.Rectangle, s session.Session)
 		row(scr, x, r.Min.Y, r.Max.X-x, paint(m.glow(float64(i)), text))
 		x += ansi.StringWidth(text)
 	}
-	tint(scr, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+1), c.Surface, c.FG)
+	tint(scr, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+1), m.compBG(theme.ComponentChat, c.Surface), c.FG)
 }

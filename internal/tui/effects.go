@@ -135,7 +135,7 @@ func (m *Model) signalStyle(kind string) (string, color.Color) {
 
 // Draw only in the unoccupied padding of the composer or dialog.
 func (m *Model) trails(scr uv.Screen, area image.Rectangle) {
-	if !m.reacting() || area.Dx() < 6 {
+	if !m.effects.Trails || !m.reacting() || area.Dx() < 6 {
 		return
 	}
 	e := &m.motion.effects
@@ -151,6 +151,9 @@ func (m *Model) trails(scr uv.Screen, area image.Rectangle) {
 		length := 5
 		if m.level() == 3 {
 			length = 10
+		}
+		if m.effects.TrailLength > 0 {
+			length = m.effects.TrailLength
 		}
 		for j := range length {
 			x := int(progress*float64(area.Dx()+length)) - j
@@ -179,7 +182,7 @@ func (m *Model) trails(scr uv.Screen, area image.Rectangle) {
 // The header visualizer follows the current phase even when a tool is
 // running silently. No transcript or terminal cell is animated.
 func (m *Model) visualizer(scr uv.Screen, left, width int) {
-	if m.level() < 2 || m.cfg.Config().QuietEffects || width < 3 {
+	if m.level() < 2 || !m.effects.Waveform || m.cfg.Config().QuietEffects || width < 3 {
 		return
 	}
 	kind := m.motion.effects.last.kind

@@ -14,6 +14,7 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/kilocode/agentic/internal/session"
+	"github.com/kilocode/agentic/internal/theme"
 	"github.com/kilocode/agentic/internal/tui/list"
 	"github.com/kilocode/agentic/internal/tui/style"
 )
@@ -203,6 +204,9 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		return nil
 	}
 	brand := style.ApplyBoldForegroundGrad(lipgloss.NewStyle(), "◆ Agentic", m.glow(0), m.glow(3.14))
+	if m.styles[theme.ComponentBrand].Set {
+		brand = m.styled(theme.ComponentBrand, m.glow(0), true, "◆ Agentic")
+	}
 	live := 0
 	for _, s := range m.Sessions {
 		if s.PID > 0 {
@@ -227,14 +231,14 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	}
 	row(scr, 2, 0, m.width-3, brand)
 	if m.width > ansi.StringWidth(right)+16 {
-		row(scr, m.width-2-ansi.StringWidth(right), 0, ansi.StringWidth(right), paint(c.Muted, right))
+		row(scr, m.width-2-ansi.StringWidth(right), 0, ansi.StringWidth(right), m.styled(theme.ComponentHeader, c.Muted, false, right))
 	}
 	if m.width >= 60 {
 		n := min(24, m.width-20-ansi.StringWidth(right))
 		row(scr, 15, 0, n, m.wave(n))
 		m.visualizer(scr, 16+n, min(16, m.width-19-n-ansi.StringWidth(right)))
 	}
-	tint(scr, image.Rect(0, 0, m.width, 1), c.Surface, c.FG)
+	tint(scr, image.Rect(0, 0, m.width, 1), m.compBG(theme.ComponentHeader, c.Surface), c.FG)
 	footer := ""
 	if s := m.current(); s != nil {
 		m.drawSession(scr, s)
@@ -295,14 +299,14 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		band := l.menu
 		band.Max.X = l.editor.Max.X
 		draw(scr, band, "")
-		tint(scr, band, c.BG, c.FG)
+		tint(scr, band, m.compBG(theme.ComponentMenu, c.BG), c.FG)
 		drawPicker(scr, l.menu, m.menu)
 		for y := l.menu.Min.Y; y < l.menu.Max.Y; y++ {
 			mark := "▐"
 			if m.reacting() && m.level() == 3 && (y+int(m.motion.t*14))%5 == 0 {
 				mark = "◆"
 			}
-			row(scr, l.menu.Min.X-1, y, 1, paint(m.glow(float64(y)), mark))
+			row(scr, l.menu.Min.X-1, y, 1, paint(m.compFG(theme.ComponentBorder, m.glow(float64(y))), mark))
 		}
 		footer = "↑↓ choose   Tab complete   Enter run   Esc cancel   // forward"
 		if m.width < 68 {
@@ -317,10 +321,13 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		}
 		footer = bold(m.glow(0), string(frames[int(m.motion.t*9)%len(frames)])+" "+label)
 	} else if m.notice != "" {
-		footer = paint(c.Warning, clean(m.notice))
+		footer = m.styled(theme.ComponentWarning, c.Warning, false, clean(m.notice))
+	}
+	if !strings.Contains(footer, "\x1b") {
+		footer = m.styled(theme.ComponentFooter, m.compFG(theme.ComponentFooter, c.Muted), m.compBold(theme.ComponentFooter, false), footer)
 	}
 	row(scr, 2, m.height-1, m.width-3, footer)
-	tint(scr, image.Rect(0, m.height-1, m.width, m.height), c.BG, c.Muted)
+	tint(scr, image.Rect(0, m.height-1, m.width, m.height), m.compBG(theme.ComponentFooter, c.BG), m.compFG(theme.ComponentFooter, c.Muted))
 	if m.native() {
 		if m.direct() && m.CursorVisible && image.Pt(m.CursorX, m.CursorY).In(image.Rect(0, 0, l.chat.Dx(), l.chat.Dy())) {
 			return tea.NewCursor(l.chat.Min.X+m.CursorX, l.chat.Min.Y+m.CursorY)
@@ -335,11 +342,12 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	if m.sidebar {
 		bar = c.Muted
 	}
+	bar = m.compFG(theme.ComponentBorder, bar)
 	for y := panel.Min.Y; y < panel.Max.Y; y++ {
 		row(scr, panel.Min.X, y, 1, paint(bar, "▌"))
 	}
 	m.trails(scr, image.Rect(panel.Min.X+1, panel.Min.Y, panel.Max.X, panel.Max.Y))
-	tint(scr, panel, c.Surface, c.FG)
+	tint(scr, panel, m.compBG(theme.ComponentComposer, m.compBG(theme.ComponentEditor, c.Surface)), c.FG)
 	if m.sidebar {
 		return nil
 	}
@@ -347,7 +355,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	if cur != nil {
 		cur.X += r.Min.X
 		cur.Y += r.Min.Y
-		cur.Color = c.Accent
+		cur.Color = m.compFG(theme.ComponentEditor, c.Accent)
 	}
 	return cur
 }
@@ -380,14 +388,14 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	if !l.side.Empty() {
 		w := l.side.Dx()
 		for i, label := range []string{"⌂ Dashboard", m.gear() + " Settings"} {
-			fg := c.FG
+			fg := m.compFG(theme.ComponentSidebar, c.FG)
 			if m.sidebar && m.index == i-2 {
-				fg = c.Primary
+				fg = m.compFG(theme.ComponentSelected, c.Primary)
 				label = "› " + label
 			}
-			row(scr, 1, 1+i, w-2, bold(fg, label))
+			row(scr, 1, 1+i, w-2, m.styled(theme.ComponentSidebar, fg, true, label))
 		}
-		row(scr, 2, 4, w-3, bold(c.Muted, "SESSIONS"))
+		row(scr, 2, 4, w-3, m.styled(theme.ComponentSidebar, c.Muted, true, "SESSIONS"))
 		rows := m.sideRows()
 		for i := l.sideFirst; i < len(rows); i++ {
 			y := 5 + 2*(i-l.sideFirst)
@@ -425,50 +433,50 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 				row(scr, 3, y+1, w-4, paint(c.Muted, v.State()+" · "+detail))
 			}
 			if v.ID == s.ID || m.sidebar && i == m.index {
-				tint(scr, image.Rect(0, y, w, min(y+2, l.side.Max.Y)), c.Selected, c.FG)
+				tint(scr, image.Rect(0, y, w, min(y+2, l.side.Max.Y)), m.compBG(theme.ComponentSelected, c.Selected), c.FG)
 			}
 		}
 		if s.Shared {
 			m.drawMembers(scr, s)
 		}
-		tint(scr, l.side, c.Surface, c.FG)
+		tint(scr, l.side, m.compBG(theme.ComponentSidebar, c.Surface), c.FG)
 	}
 	r := l.chat
-	title := bold(c.Primary, clean(session.Short(s.Title))) + "  " + paint(c.Muted, clean(shortPath(s.CWD)+"  "+s.Model))
+	title := m.styled(theme.ComponentHeader, c.Primary, true, clean(session.Short(s.Title))) + "  " + m.styled(theme.ComponentMuted, c.Muted, false, clean(shortPath(s.CWD)+"  "+s.Model))
 	if s.Shared {
-		title = bold(c.Primary, "◆ "+clean(session.Short(s.Title)))
+		title = m.styled(theme.ComponentHeader, c.Primary, true, "◆ "+clean(session.Short(s.Title)))
 		if s.Speaker != "" {
-			title += bold(c.Accent, "   › "+clean(s.Speaker))
+			title += m.styled(theme.ComponentAccent, c.Accent, true, "   › "+clean(s.Speaker))
 		}
 		if r.Dy() < 10 {
-			title += paint(c.Muted, fmt.Sprintf("  %s · %d queued", s.Policy.Mode, len(s.Pending)))
+			title += m.styled(theme.ComponentMuted, c.Muted, false, fmt.Sprintf("  %s · %d queued", s.Policy.Mode, len(s.Pending)))
 		}
 	}
-	status := paint(c.Success, s.State())
+	status := m.styled(theme.ComponentStatus, c.Success, false, s.State())
 	if m.native() && s.PID > 0 {
-		status = bold(c.Primary, "◆ PTY")
+		status = m.styled(theme.ComponentStatus, c.Primary, true, "◆ PTY")
 		if !m.direct() {
-			status = bold(c.Accent, "Agentic")
+			status = m.styled(theme.ComponentStatus, c.Accent, true, "Agentic")
 		}
 	}
 	if !m.cfg.Config().HideUsage && s.Structured() && s.Tokens > 0 {
-		title += "  " + paint(c.Primary, fmt.Sprintf("%d tok", s.Tokens))
+		title += "  " + m.styled(theme.ComponentStatus, c.Primary, false, fmt.Sprintf("%d tok", s.Tokens))
 	}
 	if !m.cfg.Config().HideUsage && s.Structured() && s.Window > 0 {
-		title += "  " + paint(c.Success, fmt.Sprintf("%d%% ctx", s.Used*100/s.Window))
+		title += "  " + m.styled(theme.ComponentStatus, c.Success, false, fmt.Sprintf("%d%% ctx", s.Used*100/s.Window))
 	}
 	if s.PID == 0 && !s.Shared {
-		status = paint(c.Warning, s.Status)
+		status = m.styled(theme.ComponentStatus, c.Warning, false, s.Status)
 	}
 	if s.Initializing {
-		status = paint(c.Muted, "Connecting…")
+		status = m.styled(theme.ComponentStatus, c.Muted, false, "Connecting…")
 	} else if s.Structured() && m.working() && m.level() > 0 {
 		status = m.spinner.Render()
 	}
 	if m.Offset+m.scroll > 0 {
-		status = paint(c.Accent, fmt.Sprintf("↑ %d · F4 live", m.Offset+m.scroll))
+		status = m.styled(theme.ComponentStatus, c.Accent, false, fmt.Sprintf("↑ %d · F4 live", m.Offset+m.scroll))
 		if m.Unread {
-			status = bold(c.Warning, "↓ New · F4 live")
+			status = m.styled(theme.ComponentStatus, c.Warning, true, "↓ New · F4 live")
 		}
 	}
 	width := ansi.StringWidth(status)
@@ -506,11 +514,11 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	// dialog. They can otherwise look like part of a permission question.
 	band := image.Rect(l.side.Dx(), r.Min.Y, m.width, r.Max.Y)
 	draw(scr, band, "")
-	tint(scr, band, c.BG, c.FG)
+	tint(scr, band, m.compBG(theme.ComponentDialog, c.BG), c.FG)
 	draw(scr, r, "")
-	defer tint(scr, r, c.Surface, c.FG)
+	defer tint(scr, r, m.compBG(theme.ComponentDialog, c.Surface), c.FG)
 	x, y, w := r.Min.X+2, r.Min.Y+1, r.Dx()-4
-	row(scr, x, y, w, bold(c.Primary, clean(d.title)))
+	row(scr, x, y, w, m.styled(theme.ComponentDialog, c.Primary, true, clean(d.title)))
 	if d.review != "" {
 		lines := strings.Split(ansi.Hardwrap(d.review, w, true), "\n")
 		d.offset = min(d.offset, max(0, len(lines)-(r.Dy()-4)))
@@ -522,13 +530,13 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		if d.name == "inspect" {
 			hint = "↑↓ scroll   Esc close"
 		}
-		row(scr, x, r.Max.Y-2, w, paint(c.Warning, hint))
+		row(scr, x, r.Max.Y-2, w, m.styled(theme.ComponentWarning, c.Warning, false, hint))
 		return nil
 	}
 	m.trails(scr, image.Rect(r.Min.X+1, r.Min.Y, r.Max.X, r.Max.Y))
 	// Animate only the dialog margin, keeping the field and list stationary.
 	for i := 0; i < r.Dy(); i++ {
-		row(scr, r.Min.X, r.Min.Y+i, 1, paint(m.glow(float64(i)*.45), "▌"))
+		row(scr, r.Min.X, r.Min.Y+i, 1, paint(m.compFG(theme.ComponentBorder, m.glow(float64(i)*.45)), "▌"))
 	}
 	row(scr, x, y+1, w, d.field.View())
 	if d.items != nil {
@@ -550,9 +558,9 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		hint = d.hint
 	}
 	if d.problem != "" {
-		row(scr, x, r.Max.Y-2, w, paint(c.Warning, clean(d.problem)))
+		row(scr, x, r.Max.Y-2, w, m.styled(theme.ComponentWarning, c.Warning, false, clean(d.problem)))
 	} else {
-		row(scr, x, r.Max.Y-2, w, paint(c.Muted, hint))
+		row(scr, x, r.Max.Y-2, w, m.styled(theme.ComponentMuted, c.Muted, false, hint))
 	}
 	cur := d.field.Cursor()
 	if cur != nil {

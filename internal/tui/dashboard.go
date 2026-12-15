@@ -146,13 +146,20 @@ func (m *Model) drawDashboard(scr uv.Screen) {
 	for i, tab := range l.tabs {
 		strength := max(0, 1-math.Abs(float64(i)-pos))
 		label := names[i]
-		row(scr, tab.Min.X+max(0, (tab.Dx()-len(label))/2), tab.Min.Y, tab.Dx(), bold(blend(c.Muted, c.Primary, strength), label))
+		color := blend(c.Muted, c.Primary, strength)
+		if m.styles[theme.ComponentTabs].Set {
+			color = c.Muted
+			if i == int(m.dashboard.tab) {
+				color = c.Primary
+			}
+		}
+		row(scr, tab.Min.X+max(0, (tab.Dx()-len(label))/2), tab.Min.Y, tab.Dx(), m.styled(theme.ComponentTabs, color, true, label))
 	}
 	if r.Min.Y > 2 {
 		a, b := l.tabs[int(pos)], l.tabs[int(math.Ceil(pos))]
 		mix := func(x, y int) int { return x + int(math.Round((pos-math.Floor(pos))*float64(y-x))) }
 		w, x := mix(a.Dx(), b.Dx()), mix(a.Min.X, b.Min.X)
-		row(scr, x, r.Min.Y-2, w, paint(m.glow(0), strings.Repeat("━", w)))
+		row(scr, x, r.Min.Y-2, w, paint(m.compFG(theme.ComponentBorder, m.glow(0)), strings.Repeat("━", w)))
 	}
 	if pos == float64(m.dashboard.tab) {
 		m.drawHomeList(scr, r, m.dashboard.tab)
@@ -180,14 +187,17 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 	first, stride := m.listGeometry(tab, r)
 	c := m.colors
 	count := m.homeCount(tab)
+	listFG := m.compFG(theme.ComponentList, c.FG)
+	listBG := m.compBG(theme.ComponentList, c.BG)
+	mutedFG := m.compFG(theme.ComponentMuted, c.Muted)
 	if count == 0 {
 		msg, hint := "No supported agents found", "Install a CLI on PATH, then run /refresh."
 		if tab == resumeTab {
 			msg, hint = "No sessions yet", "Tab to start a session"
 		}
-		row(scr, r.Min.X, r.Min.Y, r.Dx(), paint(c.FG, msg))
+		row(scr, r.Min.X, r.Min.Y, r.Dx(), m.styled(theme.ComponentList, listFG, false, msg))
 		if r.Dy() > 1 {
-			row(scr, r.Min.X, r.Min.Y+1, r.Dx(), paint(c.Muted, hint))
+			row(scr, r.Min.X, r.Min.Y+1, r.Dx(), m.styled(theme.ComponentMuted, mutedFG, false, hint))
 		}
 		return
 	}
@@ -198,13 +208,18 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 			break
 		}
 		y := r.Min.Y + n*stride
-		fg, bg, mark := c.FG, c.BG, " "
-		if i == m.dashboard.cursor[tab] {
-			fg, bg, mark = c.Primary, c.Selected, "›"
+		fg, bg, mark := listFG, listBG, " "
+		selected := i == m.dashboard.cursor[tab]
+		if selected {
+			fg, bg, mark = m.compFG(theme.ComponentSelected, c.Primary), m.compBG(theme.ComponentSelected, c.Selected), "›"
 		}
 
 		x, w := r.Min.X+2, r.Dx()-3
-		row(scr, r.Min.X, y, 1, bold(fg, mark))
+		markStyle := theme.ComponentList
+		if selected {
+			markStyle = theme.ComponentSelected
+		}
+		row(scr, r.Min.X, y, 1, m.styled(markStyle, fg, true, mark))
 		var title, status, detail, path string
 		if tab == startTab {
 			a := m.agents[i]
@@ -233,18 +248,22 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 			}
 			path = clean(shortPath(s.CWD))
 		}
+		comp := theme.ComponentList
+		if selected {
+			comp = theme.ComponentSelected
+		}
 		sw := min(len(status), w/2)
-		row(scr, x, y, w-sw-1, bold(fg, clean(title)))
-		row(scr, x+w-sw, y, sw, paint(c.Accent, status))
+		row(scr, x, y, w-sw-1, m.styled(comp, fg, true, clean(title)))
+		row(scr, x+w-sw, y, sw, m.styled(theme.ComponentAccent, m.compFG(theme.ComponentAccent, c.Accent), false, status))
 		if stride == 2 {
 			detail = ansi.Truncate(detail, w/2, "…") + " · " + path
 		}
 		if stride >= 2 {
-			row(scr, x, y+1, w, paint(c.Muted, detail))
+			row(scr, x, y+1, w, m.styled(theme.ComponentMuted, mutedFG, false, detail))
 		}
 		if stride == 3 {
-			row(scr, x, y+2, w, paint(c.Muted, path))
+			row(scr, x, y+2, w, m.styled(theme.ComponentMuted, mutedFG, false, path))
 		}
-		tint(scr, image.Rect(r.Min.X, y, r.Max.X, y+stride), bg, c.FG)
+		tint(scr, image.Rect(r.Min.X, y, r.Max.X, y+stride), bg, fg)
 	}
 }

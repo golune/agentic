@@ -12,8 +12,8 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/kilocode/agentic/internal/acptrace"
-	"github.com/kilocode/agentic/internal/config"
 	"github.com/kilocode/agentic/internal/session"
+	"github.com/kilocode/agentic/internal/theme"
 )
 
 // As in Crush common/markdown.go and chat/assistant.go, keep the renderer
@@ -37,11 +37,7 @@ func accent(hex string, fallback color.Color) color.Color {
 func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 	c := &m.chat
 	if c.width != r.Dx() {
-		theme := "dark"
-		if m.cfg.Config().Theme == config.ThemeLight {
-			theme = "light"
-		}
-		renderer, _ := glamour.NewTermRenderer(glamour.WithStandardStyle(theme), glamour.WithWordWrap(0), glamour.WithPreservedNewLines())
+		renderer, _ := glamour.NewTermRenderer(glamour.WithStyles(m.markdownStyle()), glamour.WithWordWrap(0), glamour.WithPreservedNewLines())
 		*c = chatCache{width: r.Dx(), renderer: renderer}
 	}
 	if c.dirty || !slices.Equal(m.Messages, c.messages) {
@@ -96,7 +92,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 					text = strings.Trim(s, "\n")
 				}
 			}
-			head := bold(m.colors.Primary, "◆ "+msg.Role)
+			head := m.styled(theme.ComponentAssistant, m.colors.Primary, true, "◆ "+msg.Role)
 			if msg.Speaker != "" {
 				name, detail, _ := strings.Cut(clean(msg.Speaker), " · ")
 				tone := 0
@@ -107,20 +103,20 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				if icon == "" {
 					icon = "◆"
 				}
-				head = bold(accent(msg.Color, blend(m.colors.Primary, m.colors.Accent, float64(tone)/12)), icon+" "+name) + paint(m.colors.Muted, "  "+detail)
+				head = m.styled(theme.ComponentAssistant, accent(msg.Color, blend(m.colors.Primary, m.colors.Accent, float64(tone)/12)), true, icon+" "+name) + m.styled(theme.ComponentMuted, m.colors.Muted, false, "  "+detail)
 			}
 			switch msg.Role {
 			case "Decision":
-				head = bold(m.colors.Accent, "◈ "+clean(text))
+				head = m.styled(theme.ComponentDecision, m.colors.Accent, true, "◈ "+clean(text))
 				text = ""
 			case "Transfer":
-				head = paint(m.colors.Success, clean(text))
+				head = m.styled(theme.ComponentSuccess, m.colors.Success, false, clean(text))
 				text = ""
 			case "Room":
-				head = paint(m.colors.Muted, "◇ "+clean(text))
+				head = m.styled(theme.ComponentMuted, m.colors.Muted, false, "◇ "+clean(text))
 				text = ""
 			case "You":
-				head = bold(m.colors.Accent, "❯ You")
+				head = m.styled(theme.ComponentUser, m.colors.Accent, true, "❯ You")
 				if m.folded[m.Active][msg.Cycle] {
 					head += "  ▸ folded"
 				}
@@ -131,20 +127,20 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 					marker = "▸ "
 					text = ansi.Truncate(clean(text), r.Dx()-1, "…")
 				}
-				head = bold(m.colors.Success, marker+msg.Role) + paint(m.colors.Muted, "  F6")
+				head = m.styled(theme.ComponentTool, m.colors.Success, true, marker+msg.Role) + m.styled(theme.ComponentMuted, m.colors.Muted, false, "  F6")
 			case "Reasoning":
 				block.toggle = true
-				head = paint(m.colors.Muted, "◌ Reasoning · F6")
+				head = m.styled(theme.ComponentReasoning, m.colors.Muted, false, "◌ Reasoning · F6")
 				if !m.expanded[m.Active] {
 					text = ""
 				}
 			case "Error":
-				head = bold(m.colors.Warning, "! Error")
+				head = m.styled(theme.ComponentError, m.colors.Warning, true, "! Error")
 			case "Result":
-				head = paint(m.colors.Success, "↳ Result")
+				head = m.styled(theme.ComponentSuccess, m.colors.Success, false, "↳ Result")
 			}
 			if msg.Speaker != "" && msg.Role != "Assistant" {
-				head += "  " + paint(m.colors.Muted, clean(msg.Speaker))
+				head += "  " + m.styled(theme.ComponentMuted, m.colors.Muted, false, clean(msg.Speaker))
 			}
 			block.addLine(ansi.Truncate(head, r.Dx(), "…"), sourceRow{header: true})
 			if text != "" {

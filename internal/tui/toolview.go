@@ -11,6 +11,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/kilocode/agentic/internal/session"
+	"github.com/kilocode/agentic/internal/theme"
 )
 
 func isToolCall(msg session.Message) bool {
@@ -151,13 +152,26 @@ func toolStatus(msg session.Message) (icon string, label string, colorIdx int) {
 func (m *Model) toolColor(idx int) color.Color {
 	switch idx {
 	case 1:
-		return m.colors.Success
+		return m.compFG(theme.ComponentSuccess, m.colors.Success)
 	case 2:
-		return m.colors.Warning
+		return m.compFG(theme.ComponentError, m.colors.Warning)
 	case 3:
-		return m.colors.Muted
+		return m.compFG(theme.ComponentMuted, m.colors.Muted)
 	default:
-		return m.colors.Primary
+		return m.compFG(theme.ComponentTool, m.colors.Primary)
+	}
+}
+
+func toolComponent(idx int) theme.Component {
+	switch idx {
+	case 1:
+		return theme.ComponentSuccess
+	case 2:
+		return theme.ComponentError
+	case 3:
+		return theme.ComponentMuted
+	default:
+		return theme.ComponentTool
 	}
 }
 
@@ -255,12 +269,13 @@ func toolDetailText(msg session.Message) string {
 func (m *Model) renderToolCall(b *chatBlock, msg session.Message, open bool, width int) {
 	icon, label, colorIdx := toolStatus(msg)
 	fg := m.toolColor(colorIdx)
+	comp := toolComponent(colorIdx)
 	title := toolDisplayTitle(msg)
-	head := bold(fg, icon+" "+title)
+	head := m.styled(comp, fg, true, icon+" "+title)
 	if msg.Speaker != "" {
 		name, _, _ := strings.Cut(clean(msg.Speaker), " · ")
 		if name != "" {
-			head += paint(m.colors.Muted, " · "+name)
+			head += m.styled(theme.ComponentMuted, m.colors.Muted, false, " · "+name)
 		}
 	}
 	b.addLine(ansi.Truncate(head, max(1, width), "…"), sourceRow{header: true})
@@ -271,7 +286,7 @@ func (m *Model) renderToolCall(b *chatBlock, msg session.Message, open bool, wid
 	}
 	parts = append(parts, label)
 	summary := strings.Join(parts, " · ")
-	summaryLine := "  " + paint(m.colors.Muted, clean(summary))
+	summaryLine := "  " + m.styled(theme.ComponentMuted, m.colors.Muted, false, clean(summary))
 	b.addLine(ansi.Truncate(summaryLine, max(1, width), "…"), sourceRow{header: true})
 
 	if open {

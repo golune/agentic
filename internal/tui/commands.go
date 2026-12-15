@@ -9,7 +9,6 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/config"
 	"github.com/kilocode/agentic/internal/discovery"
@@ -42,7 +41,7 @@ var commands = append([]choice{
 	{"resources", "Sample CPU and memory"},
 	{"broadcast", "All room members or standalone agents"},
 	{"refresh", "Scan for agents"},
-	{"theme", "Choose colors"}, {"animations", "Motion and frame rate"},
+	{"theme", "Choose, reload or validate themes"}, {"animations", "Motion and frame rate"},
 	{"settings", "Dashboard settings"},
 	{"dashboard", "Return home"},
 	{"room", "Create shared session"},
@@ -81,6 +80,9 @@ type dialog struct {
 func (m *Model) picker(opts []choice, query string) *list.FilterableList {
 	c := m.colors
 	l := list.NewFilterableList()
+	normal := m.applyComponent(theme.ComponentMenu, c.FG, false).Background(m.compBG(theme.ComponentMenu, c.Surface))
+	selected := m.selectionStyle()
+	match := m.applyComponent(theme.ComponentAccent, c.Accent, false).Underline(true)
 	var items []list.FilterableItem
 	for _, o := range opts {
 		label := o.label
@@ -90,7 +92,7 @@ func (m *Model) picker(opts []choice, query string) *list.FilterableList {
 				break
 			}
 		}
-		items = append(items, NewCompletionItem(clean(label), o.value, lipgloss.NewStyle().Background(c.Surface).Foreground(c.FG), lipgloss.NewStyle().Background(c.Selected).Foreground(c.Primary).Bold(true), lipgloss.NewStyle().Foreground(c.Accent).Underline(true)))
+		items = append(items, NewCompletionItem(clean(label), o.value, normal, selected, match))
 	}
 	l.SetItems(items...)
 	l.SetFilter(query)
@@ -104,6 +106,7 @@ func (m *Model) show(name, title string, opts []choice) {
 	f.Prompt = "› "
 	f.Placeholder = "Type a value…"
 	f.SetVirtualCursor(false)
+	f.SetStyles(m.textInputStyles())
 	f.Focus()
 	d := &dialog{name: name, title: title, field: f}
 	if opts != nil {
@@ -485,17 +488,46 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		m.notice = "Motion · " + arg
 	case "theme":
 		if arg == "" {
+			_, _ = m.cfg.ReloadThemes()
 			var choices []choice
 			for _, d := range theme.All() {
-				choices = append(choices, choice{string(d.ID), d.Label})
+				label := d.Label
+				if d.Custom {
+					label += "  ·  user"
+				}
+				choices = append(choices, choice{string(d.ID), label})
 			}
-			m.show(name, "Theme", choices)
+			m.show(name, "Theme  ·  "+shortPath(m.cfg.ThemeDir()), choices)
 			return nil
 		}
+		if arg == "reload" {
+			ids, err := m.cfg.ReloadThemes()
+			if err != nil {
+				m.notice = "Themes · " + err.Error()
+			} else {
+				m.notice = fmt.Sprintf("Themes reloaded · %d user themes", len(ids))
+			}
+			return nil
+		}
+		if strings.HasPrefix(arg, "validate ") {
+			path, err := expand(m.cwd, strings.TrimSpace(strings.TrimPrefix(arg, "validate ")))
+			if err != nil {
+				m.notice = err.Error()
+				return nil
+			}
+			if d, err := theme.LoadFile(path); err != nil {
+				m.notice = err.Error()
+			} else {
+				m.notice = fmt.Sprintf("Valid theme · %s · %s", d.ID, d.Label)
+			}
+			return nil
+		}
+		_, _ = m.cfg.ReloadThemes()
 		if err := m.cfg.SetTheme(config.Theme(arg)); err != nil {
 			m.notice = err.Error()
 		} else {
 			m.theme()
+			m.notice = "Theme · " + theme.Lookup(config.Theme(arg)).Label
 		}
 	case "refresh":
 		return func() tea.Msg { a, _ := discovery.NewDiscovery().Discover(); return discovered(a) }
