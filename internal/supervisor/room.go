@@ -86,6 +86,9 @@ func (s *hub) newRoom(c *client, q session.Request) error {
 	if len(s.rooms) >= 16 || len(q.Text) > 128 || strings.TrimSpace(q.Text) == "" {
 		return errors.New("name required · maximum 16 rooms")
 	}
+	if q.CWD != "" && !filepath.IsAbs(q.CWD) {
+		return errors.New("room directory must be an absolute path")
+	}
 	for _, r := range s.rooms {
 		if strings.EqualFold(q.Text, r.Title) {
 			return errors.New("room name already taken")
@@ -98,7 +101,7 @@ func (s *hub) newRoom(c *client, q session.Request) error {
 	if err := policy.Validate(); err != nil {
 		return err
 	}
-	r := &room{hub: s, Session: session.Session{Policy: policy, ID: rand.Text()[:10], Title: q.Text, Shared: true, Status: "running"}}
+	r := &room{hub: s, Session: session.Session{Policy: policy, ID: rand.Text()[:10], Title: q.Text, CWD: q.CWD, Shared: true, Status: "running"}}
 	s.rooms = append(s.rooms, r)
 	c.active = r.ID
 	return nil

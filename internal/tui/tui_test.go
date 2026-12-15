@@ -411,6 +411,33 @@ func TestAnimatedDashboardLayouts(t *testing.T) {
 	}
 }
 
+func TestSharedRoomSetupFromDashboard(t *testing.T) {
+	m, out := model(t)
+	m.cwd = t.TempDir()
+	m.command("animations", "off")
+	press(m, tea.KeyTab)
+	press(m, tea.KeyTab)
+	press(m, tea.KeyEnter)
+	if m.dialog == nil || m.dialog.name != "directory" || m.dialog.form == nil || !m.dialog.form.newRoom {
+		t.Fatal("dashboard shared session did not open directory selector")
+	}
+	typeText(m, m.cwd)
+	press(m, tea.KeyEnter)
+	if m.dialog == nil || m.dialog.name != "title" {
+		t.Fatal("shared session directory did not advance to name")
+	}
+	typeText(m, "Studio")
+	press(m, tea.KeyEnter)
+	select {
+	case req := <-out:
+		if req.Op != "room" || req.Text != "Studio" || req.CWD != m.cwd {
+			t.Fatal(req)
+		}
+	default:
+		t.Fatal("missing room request")
+	}
+}
+
 func TestSharedNavigation(t *testing.T) {
 	m, out := model(t)
 	m.cwd = t.TempDir()
@@ -428,8 +455,11 @@ func TestSharedNavigation(t *testing.T) {
 		return r
 	}
 	run("/room")
+	run(m.cwd)
 	run("Studio")
-	expect("room")
+	if req := expect("room"); req.Text != "Studio" || req.CWD != m.cwd {
+		t.Fatal(req)
+	}
 	r := session.Session{ID: "abc", Title: "Studio", Shared: true, Status: "running"}
 	m.Update(session.Snapshot{Active: r.ID, Rooms: []session.Session{r}})
 	run("/add")

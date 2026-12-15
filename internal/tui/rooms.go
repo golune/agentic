@@ -33,7 +33,7 @@ func (m *Model) roomCommand(name, arg string) {
 	switch name {
 	case "room":
 		if arg == "" {
-			m.show("room", "New shared session · name", nil)
+			m.createRoom()
 			return
 		}
 		m.SaveDraft()
@@ -76,7 +76,11 @@ func (m *Model) roomCommand(name, arg string) {
 					id += "-pty"
 				}
 				if id == arg || mode.Base == arg {
-					m.createStep(&creation{agent: a, room: r.ID, path: m.workdir}, "directory")
+					path := m.workdir
+					if path == "" {
+						path = r.CWD
+					}
+					m.createStep(&creation{agent: a, room: r.ID, path: path}, "directory")
 					m.workdir = ""
 					return
 				}

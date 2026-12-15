@@ -16,10 +16,10 @@ import (
 
 // Persist launch recipes, never approvals, transcripts, drafts or live queues.
 type recipe struct {
-	ID, Title string
-	Policy    session.Policy
-	Archived  bool
-	Members   []memberRecipe
+	ID, Title, CWD string
+	Policy         session.Policy
+	Archived       bool
+	Members        []memberRecipe
 }
 type memberRecipe struct {
 	Title, AgentID, AgentName, Executable, CWD, Model string
@@ -27,7 +27,7 @@ type memberRecipe struct {
 }
 
 func recipeOf(r *room) recipe {
-	v := recipe{r.ID, r.Title, r.Policy, r.Archived, nil}
+	v := recipe{ID: r.ID, Title: r.Title, CWD: r.CWD, Policy: r.Policy, Archived: r.Archived}
 	for _, p := range r.members {
 		v.Members = append(v.Members, memberRecipe{p.Title, p.AgentID, p.AgentName, p.Executable, p.CWD, p.Model, p.profile})
 	}
@@ -40,7 +40,10 @@ func (s *hub) offline(v recipe) (*room, error) {
 	if err := v.Policy.Validate(); err != nil {
 		return nil, err
 	}
-	r := &room{hub: s, Session: session.Session{ID: v.ID, Title: v.Title, Policy: v.Policy, Shared: true, Status: "running", Archived: v.Archived}}
+	if v.CWD != "" && !filepath.IsAbs(v.CWD) {
+		return nil, errors.New("invalid room directory")
+	}
+	r := &room{hub: s, Session: session.Session{ID: v.ID, Title: v.Title, CWD: v.CWD, Policy: v.Policy, Shared: true, Status: "running", Archived: v.Archived}}
 	for _, m := range v.Members {
 		p := &process{room: r, profile: m.Profile, Session: session.Session{ID: rand.Text()[:10], Title: m.Title, AgentID: m.AgentID, AgentName: m.AgentName, Executable: m.Executable, CWD: m.CWD, Model: m.Model, Status: "stopped"}}
 		if !adapters.RoomCapable(p.AgentID) || !session.ValidName(p.Title) || r.member(p.Title) != nil || !filepath.IsAbs(p.Executable) || !filepath.IsAbs(p.CWD) {

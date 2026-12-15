@@ -16,6 +16,7 @@ import (
 
 type creation struct {
 	room               string
+	newRoom            bool
 	agent              discovery.Agent
 	path, title, model string
 }
@@ -116,10 +117,32 @@ func (m *Model) directories() {
 func (m *Model) create(a discovery.Agent) {
 	m.createStep(&creation{agent: a}, "directory")
 }
+func (m *Model) createRoom() {
+	m.createStep(&creation{newRoom: true}, "directory")
+}
 func (m *Model) createStep(f *creation, step string) {
 	m.show(step, "", nil)
 	d := m.dialog
 	d.form = f
+	if f.newRoom {
+		d.title = "New  /  Shared session"
+		d.hint = "Enter next   Esc back"
+		switch step {
+		case "directory":
+			d.title += "   /   Directory"
+			d.field.Placeholder = shortPath(m.cwd)
+			d.field.SetValue(f.path)
+			d.hint = "↑↓ browse  Tab complete  Enter next  Esc back"
+			m.directories()
+		case "title":
+			d.title += "   /   Name"
+			d.field.Placeholder = "Session name"
+			d.field.SetValue(f.title)
+			d.hint = "Enter create   Esc back"
+		}
+		d.field.CursorEnd()
+		return
+	}
 	mode := string(adapters.For(f.agent.ID).Protocol)
 	d.title = "New  /  " + f.agent.Name + "  ·  " + mode
 	d.hint = "Enter next   ^S launch   ^T mode   Esc back"
@@ -163,6 +186,15 @@ func (m *Model) launch(f *creation) error {
 	if err != nil {
 		return err
 	}
+	if f.newRoom {
+		m.SaveDraft()
+		defaults := m.cfg.Config().Defaults
+		if !m.request(session.Request{Op: "room", Text: f.title, CWD: path, Defaults: &defaults}) {
+			return fmt.Errorf("queue full · try again")
+		}
+		m.dialog = nil
+		return nil
+	}
 	if _, err = adapters.Args(f.agent.ID, f.model); err != nil {
 		return err
 	}
@@ -204,7 +236,7 @@ func (m *Model) formKey(msg tea.Msg) {
 		}
 		return
 	case "ctrl+t":
-		if d.name == "cwd" || f.room != "" {
+		if d.name == "cwd" || f.room != "" || f.newRoom {
 			return
 		}
 		for _, a := range m.agents {
@@ -224,6 +256,9 @@ func (m *Model) formKey(msg tea.Msg) {
 		return
 	case "tab", "enter", "ctrl+s":
 		if dir {
+			if k == "ctrl+s" && f.newRoom {
+				k = "enter"
+			}
 			if k == "tab" && d.items.Selected() < 0 {
 				for i, item := range d.items.FilteredItems() {
 					if strings.HasPrefix(item.(*CompletionItem).Text(), "▸") {
@@ -257,11 +292,15 @@ func (m *Model) formKey(msg tea.Msg) {
 			}
 		} else if d.name == "title" {
 			f.title = strings.TrimSpace(d.field.Value())
+			if f.newRoom && f.title == "" {
+				d.problem = "Enter a session name"
+				return
+			}
 			if f.room != "" && strings.ContainsAny(f.title, " \t") {
 				d.problem = "Use a one-word nickname"
 				return
 			}
-			if adapters.For(f.agent.ID).Model && k != "ctrl+s" {
+			if !f.newRoom && adapters.For(f.agent.ID).Model && k != "ctrl+s" {
 				m.createStep(f, "modelID")
 				return
 			}

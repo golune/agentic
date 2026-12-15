@@ -52,6 +52,7 @@ type Request struct {
 	Prefix, Target             string
 	Rounds                     int
 	Title, Model               string
+	CWD                        string
 	Op, ID, Text, Token, Draft string
 	Agent                      discovery.Agent
 	Width, Height, Delta       int
