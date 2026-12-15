@@ -166,3 +166,25 @@ func valueOrNone(s string) string {
 	}
 	return s
 }
+
+// installedModesFor returns the discovered modes belonging to b. Companion
+// executables are matched only by their own integration ID.
+func (m *Model) installedModesFor(b discovery.Builtin) []discovery.Agent {
+	var out []discovery.Agent
+	for _, a := range m.agents {
+		if a.ID == b.ID {
+			out = append(out, a)
+			continue
+		}
+		if b.Base != "" {
+			continue
+		}
+		for _, mode := range b.Modes {
+			if mode.ID == a.ID {
+				out = append(out, a)
+				break
+			}
+		}
+	}
+	return out
+}
