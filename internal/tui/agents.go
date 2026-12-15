@@ -339,3 +339,38 @@ func (m *Model) startAgentForm(editing *adapters.CustomAgent, prefillName string
 	m.dialog.agent = draft
 	m.agentFill(0)
 }
+
+func (m *Model) agentFill(step int) {
+	d := m.dialog
+	a := d.agent
+	if a == nil {
+		return
+	}
+	a.step = step
+	d.problem = ""
+	prefix := "Add custom agent"
+	if a.editing != "" {
+		prefix = "Edit custom agent · " + a.editing
+	}
+	labels := []string{"1 Name", "2 Executable", "3 Launch arguments", "4 Protocols"}
+	d.title = prefix + "   /   " + labels[step]
+	switch step {
+	case 0:
+		d.field.Placeholder = "Display name"
+		d.field.SetValue(a.name)
+		d.hint = "Enter next   Esc cancel"
+	case 1:
+		d.field.Placeholder = "Command on PATH or absolute path"
+		d.field.SetValue(a.executable)
+		d.hint = "Enter validate executable   Esc back"
+	case 2:
+		d.field.Placeholder = "--flag value   (blank allowed)"
+		d.field.SetValue(adapters.FormatArgs(a.args))
+		d.hint = "Enter next   Esc back"
+	case 3:
+		d.field.Placeholder = "PTY, ACP=--acp, RPC=--rpc"
+		d.field.SetValue(adapters.FormatProtocols(a.protocols))
+		d.hint = "Enter save   Esc back"
+	}
+	d.field.CursorEnd()
+}
