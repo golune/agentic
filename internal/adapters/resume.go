@@ -189,6 +189,14 @@ func templatePrefix(args []string) ([]string, bool) {
 	return nil, false
 }
 
+func flagPattern(tokens []string) string {
+	quoted := make([]string, 0, len(tokens))
+	for _, t := range tokens {
+		quoted = append(quoted, regexp.QuoteMeta(t))
+	}
+	return strings.Join(quoted, `\s+`)
+}
+
 func commandPatterns(id string) []*regexp.Regexp {
 	var patterns []*regexp.Regexp
 	names := agentNames(id)
