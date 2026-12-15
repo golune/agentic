@@ -90,6 +90,17 @@ func IsCustom(id string) bool {
 	return ok && p.Custom
 }
 
+// KindLabel returns the user-visible integration category.
+func KindLabel(id string) string {
+	if IsBuiltin(id) {
+		return "Built-in"
+	}
+	if IsCustom(id) {
+		return "Custom"
+	}
+	return "Unregistered"
+}
+
 // Modes expands discovered installed agents into their selectable protocol
 // modes. Extra modes for built-in and custom integrations are included only
 // when their executable was discovered; companion binaries are discovered as
