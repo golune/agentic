@@ -6,3 +6,7 @@ central catalogue in `internal/discovery/catalog.go`; custom integrations are
 registered by the user through `/agent add` and stored in `agentic.json` under
 `custom_agents`.
 
+## Verification status
+
+The columns below are deliberately separate:
+
