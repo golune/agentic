@@ -113,6 +113,7 @@ one slash command family:
 |---|---|
 | `/agent add` | Prompt for name, executable, launch arguments and protocols (`PTY`, `ACP`, `RPC`); one integration can expose several protocols |
 | `/agent edit <id>` | Modify a Custom integration without editing JSON; its ID stays stable |
+| `/agent remove <id>` | Confirm removal of a Custom integration; built-ins and built-in modes cannot be removed |
 
 **PTY** gives the CLI the entire pane, including its own input, dialogs,
 colors and slash commands. Type `/help` directly to the CLI. The header
