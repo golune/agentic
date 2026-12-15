@@ -49,25 +49,27 @@ type Config struct {
 	// LearnedResumes holds user-confirmed PTY resume templates without literal
 	// session identifiers. Entries are keyed by executable and invocation.
 	LearnedResumes []adapters.ResumeTemplate `json:"learned_resumes,omitempty"`
-	Selection      Selection                 `json:"selection"`
-	Defaults       session.Policy            `json:"room_defaults"`
-	Compact        bool                      `json:"compact"`
-	Duration       int                       `json:"motion_ms"`
-	GlobalPrompt   string                    `json:"global_prompt,omitempty"`
-	Rounds         int                       `json:"rounds"`
-	ComposerRows   int                       `json:"composer_rows"`
-	WheelLines     int                       `json:"wheel_lines"`
-	SkipIntro      bool                      `json:"skip_intro"`
-	QuietEffects   bool                      `json:"quiet_effects"`
-	HideParticles  bool                      `json:"hide_particles"`
-	HideArt        bool                      `json:"hide_art"`
-	ExpandTools    bool                      `json:"expand_tools"`
-	PlainText      bool                      `json:"plain_text"`
-	NerdFont       bool                      `json:"nerd_font"`
-	HideUsage      bool                      `json:"hide_usage"`
-	Animations     string                    `json:"animations"`
-	FPS            int                       `json:"fps"`
-	ReducedMotion  bool                      `json:"reduced_motion"`
+	// CustomAgents holds user-registered agent integrations.
+	CustomAgents  []adapters.CustomAgent `json:"custom_agents,omitempty"`
+	Selection     Selection              `json:"selection"`
+	Defaults      session.Policy         `json:"room_defaults"`
+	Compact       bool                   `json:"compact"`
+	Duration      int                    `json:"motion_ms"`
+	GlobalPrompt  string                 `json:"global_prompt,omitempty"`
+	Rounds        int                    `json:"rounds"`
+	ComposerRows  int                    `json:"composer_rows"`
+	WheelLines    int                    `json:"wheel_lines"`
+	SkipIntro     bool                   `json:"skip_intro"`
+	QuietEffects  bool                   `json:"quiet_effects"`
+	HideParticles bool                   `json:"hide_particles"`
+	HideArt       bool                   `json:"hide_art"`
+	ExpandTools   bool                   `json:"expand_tools"`
+	PlainText     bool                   `json:"plain_text"`
+	NerdFont      bool                   `json:"nerd_font"`
+	HideUsage     bool                   `json:"hide_usage"`
+	Animations    string                 `json:"animations"`
+	FPS           int                    `json:"fps"`
+	ReducedMotion bool                   `json:"reduced_motion"`
 
 	Collapsed bool `json:"collapsed"`
 	// Version is the config schema version.
