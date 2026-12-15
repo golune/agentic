@@ -284,4 +284,13 @@ var builtinList = []Builtin{
 		Install:      "curl https://cursor.com/install -fsS | bash",
 		Docs:         "https://cursor.com/docs/cli",
 	},
+	{
+		ID: "github-copilot", Name: "GitHub Copilot CLI", Description: "GitHub Copilot in the terminal.",
+		Executables:  []string{"copilot"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("github-copilot", true), acp("github-copilot-acp", "--acp")},
+		Resume:       &Resume{Args: []string{"--resume={session}", "--model", "{model}"}, Flags: [][]string{{"-r"}, {"--session-id"}}},
+		Install:      "npm install -g @github/copilot",
+		Docs:         "https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli",
+	},
 }
