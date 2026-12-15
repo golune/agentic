@@ -48,3 +48,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | Crush | `crush` | `crush` | PTY | `--session ID` | Upstream ACP work is not merged in current documented releases; PTY only. Model selection uses Crush's own selector (`--model` is not assumed). |
 | Pi | `pi` | `pi` | PTY | none (learned/inferred PTY fallback) | Pi has a Pi-specific JSONL RPC mode, not the Codex app-server RPC protocol, so Agentic exposes PTY rather than claiming RPC compatibility. `--model`/`--provider` are native; session continuation through `/resume`/`--continue` is interactive rather than a documented ID flag. |
 | Aider | `aider` | `aider` | PTY | none (learned/inferred PTY fallback) | Aider restores the latest chat history; no specific session-ID resume flag was documented. Supports `--model`. |
+| Goose | `goose` | `goose` | PTY, `goose-acp` (`acp`) | `session --resume --session-id ID` | `goose acp` is documented; verify installed Goose version. |
