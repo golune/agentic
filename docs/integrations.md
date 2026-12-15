@@ -140,3 +140,6 @@ rooms and persistence; deterministic resume templates are learned/inferred
 current `/agent add` workflow), and explicit PTY model flags are not exposed
 through the four-field workflow. Running processes are not stopped by removing
 their configuration; restart or recreate them after re-registering if needed.
+
+Custom definitions live in `agentic.json`:
+
