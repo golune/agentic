@@ -58,3 +58,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | Codebuff | `codebuff` | `codebuff` | PTY | none (learned/inferred PTY fallback) | No official ACP adapter was verified. ID-based continuation is not documented; Agentic does not guess a resume command. |
 | Amp | `amp` | `amp` | PTY | `amp threads continue ID` | ACP is exposed by the separate community `amp-acp` companion. Follow https://ampcode.com/docs/cli for the current installer. |
 | Auggie | `auggie` | `auggie` | PTY, `auggie-acp` (`--acp`) | `--resume ID [--model M]` | Upstream docs differ between versions about `--resume` vs `--session`; verify continuation flags for your installed version. |
+| Cursor CLI | `cursor-cli` | `agent`, `cursor-agent` | PTY, `cursor-cli-acp` (`acp`) | `--resume ID [--model M]` | Executable is `agent` (alias `cursor-agent`), not `cursor-cli`. |
