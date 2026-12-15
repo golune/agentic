@@ -79,7 +79,7 @@
       "fg": "#ff4fd8"
     }
   },
-  "description": "Copy of the built-in Ricer reference theme with neon grid frames, component overrides, glow, scanlines, particles and trails. Change the id before installing.",
+  "description": "Example theme with neon grid frames, component overrides, glow, scanlines, particles and trails. Copy it into your theme directory and change the id if you want a separate copy.",
   "effects": {
     "glow": true,
     "glow_speed": 4.2,
@@ -90,8 +90,8 @@
     "trails": true,
     "waveform": true
   },
-  "id": "my-ricer",
-  "label": "My Ricer · neon grid showcase",
+  "id": "example-theme",
+  "label": "Example Theme · neon grid showcase",
   "palette": {
     "accent": "#ff4fd8",
     "bg": "#050711",

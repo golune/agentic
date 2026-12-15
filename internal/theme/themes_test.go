@@ -186,33 +186,42 @@ func TestThemeDiscoveryAndReload(t *testing.T) {
 	}
 }
 
-func TestRicerShowcaseTheme(t *testing.T) {
-	d := Lookup(Ricer)
-	if d.ID != Ricer || d.Artwork == nil || d.Artwork.Kind != "frames" || len(d.Artwork.Frames) < 2 {
-		t.Fatalf("ricer artwork = %+v", d.Artwork)
+func TestDefaultShowcaseThemeIsMiku(t *testing.T) {
+	builtins := Builtins()
+	if len(builtins) == 0 || builtins[0].ID != Miku {
+		t.Fatalf("first built-in = %+v, want Hatsune Miku", builtins)
 	}
-	if !d.Components[ComponentSelected].Set || !d.Effects.Scanlines || d.Effects.TrailLength == 0 {
-		t.Fatal("ricer showcase is missing component/effect features")
+	d := Lookup(Miku)
+	if d.ID != Miku || d.Character == nil || !strings.Contains(d.Description, "Default showcase") {
+		t.Fatalf("miku showcase = %+v", d)
 	}
-	if d.Artwork.Frames[0] == d.Artwork.Frames[1] {
-		t.Fatal("ricer frames do not animate")
+	for _, b := range builtins {
+		if b.ID == "ricer" {
+			t.Fatal("ricer must not ship as a built-in theme")
+		}
 	}
-	if out, err := MarshalDefinition(d); err != nil || !strings.Contains(string(out), `"ricer"`) || !strings.Contains(string(out), `"frames"`) {
-		t.Fatalf("ricer export: %v %s", err, out)
+	if _, ok := Resolve("ricer"); ok {
+		t.Fatal("ricer resolved as a built-in theme")
+	}
+	if out, err := MarshalDefinition(d); err != nil || !strings.Contains(string(out), `"miku"`) {
+		t.Fatalf("miku export: %v %s", err, out)
 	}
 }
 
 func TestExampleThemeParses(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "docs", "examples", "ricer.json"))
+	data, err := os.ReadFile(filepath.Join("..", "..", "docs", "examples", "example-theme.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	def, err := Parse(data, "docs/examples/ricer.json")
+	def, err := Parse(data, "docs/examples/example-theme.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if def.ID != "my-ricer" || def.Artwork == nil || def.Artwork.Kind != "frames" || len(def.Artwork.Frames) != 8 {
+	if def.ID != "example-theme" || def.Artwork == nil || def.Artwork.Kind != "frames" || len(def.Artwork.Frames) != 8 {
 		t.Fatalf("example = id=%s artwork=%+v", def.ID, def.Artwork)
+	}
+	if def.Label == "" || len(def.Components) == 0 {
+		t.Fatalf("example = %+v", def)
 	}
 }
 

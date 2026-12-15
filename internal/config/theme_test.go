@@ -8,6 +8,20 @@ import (
 	"github.com/kilocode/agentic/internal/theme"
 )
 
+func TestDefaultThemeIsMiku(t *testing.T) {
+	if cfg := DefaultConfig(); cfg.Theme != ThemeMiku {
+		t.Fatalf("default theme = %q, want %q", cfg.Theme, ThemeMiku)
+	}
+	if _, err := NewService(filepath.Join(t.TempDir(), "empty.json")); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range theme.Builtins() {
+		if d.ID == "ricer" {
+			t.Fatal("ricer must not be a built-in theme")
+		}
+	}
+}
+
 func TestCustomThemeDiscoveryAndFallback(t *testing.T) {
 	t.Cleanup(theme.ResetCustom)
 	dir := t.TempDir()

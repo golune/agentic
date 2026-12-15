@@ -27,7 +27,6 @@ const (
 	ThemeTeto     = theme.Teto
 	ThemeKagamine = theme.Kagamine
 	ThemeGumi     = theme.Gumi
-	ThemeRicer    = theme.Ricer
 	ThemeSystem   = theme.System
 	ThemeDark     = theme.Dark
 	// ThemeLight is the light theme variant.

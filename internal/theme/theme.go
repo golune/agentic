@@ -19,7 +19,6 @@ const (
 	Teto     ID = "teto"
 	Kagamine ID = "kagamine"
 	Gumi     ID = "gumi"
-	Ricer    ID = "ricer"
 	System   ID = "system"
 	Dark     ID = "dark"
 	Light    ID = "light"
@@ -278,11 +277,10 @@ var registry struct {
 }
 
 var builtinCatalog = []Definition{
-	{ID: Miku, Label: "Hatsune Miku · cyan / sakura", Description: "Cyan and sakura with an animated wink and peace sign.", Palette: Palette{rgb(0x070e19), rgb(0x0c1c2b), rgb(0x10394a), rgb(0xe2faff), rgb(0x83acc2), rgb(0x38f6e6), rgb(0xff71c3), rgb(0x6af7b4), rgb(0xffafcc), rgb(0xff6183), rgb(0x1b4152), rgb(0x7bdcff)}, Effects: DefaultEffects(), Character: &Character{mikuInks, mikuFrame}},
+	{ID: Miku, Label: "Hatsune Miku · cyan / sakura", Description: "Default showcase theme: cyan and sakura with an animated wink and peace sign.", Palette: Palette{rgb(0x070e19), rgb(0x0c1c2b), rgb(0x10394a), rgb(0xe2faff), rgb(0x83acc2), rgb(0x38f6e6), rgb(0xff71c3), rgb(0x6af7b4), rgb(0xffafcc), rgb(0xff6183), rgb(0x1b4152), rgb(0x7bdcff)}, Effects: DefaultEffects(), Character: &Character{mikuInks, mikuFrame}},
 	{ID: Teto, Label: "Kasane Teto · crimson / brass", Description: "Crimson and brass with bouncing curls and a thumbs-down gesture.", Palette: Palette{rgb(0x160c13), rgb(0x29151f), rgb(0x611e37), rgb(0xfff2f4), rgb(0xd2a5b3), rgb(0xff6183), rgb(0xffcf72), rgb(0xfadea3), rgb(0xff9eac), rgb(0xff5d7a), rgb(0x5c2b3b), rgb(0xffb3c4)}, Effects: DefaultEffects(), Character: &Character{tetoInks, tetoFrame}},
 	{ID: Kagamine, Label: "Kagamine Rin & Len · gold / amber", Description: "Gold and amber. Rin and Len exchange places through a portal.", Palette: Palette{rgb(0x141007), rgb(0x261d0c), rgb(0x544013), rgb(0xfffcf2), rgb(0xd5bc83), rgb(0xffed47), rgb(0xff9c32), rgb(0xfff8d3), rgb(0xffbb66), rgb(0xff7a59), rgb(0x59471a), rgb(0xffe68a)}, Effects: DefaultEffects(), Character: &Character{kagamineInks, kagamineFrame}},
 	{ID: Gumi, Label: "GUMI · lime / tangerine", Description: "Lime and tangerine. GUMI winks, sings and opens her arms.", Palette: Palette{rgb(0x08140e), rgb(0x11271c), rgb(0x28482b), rgb(0xf3ffef), rgb(0x9fc49c), rgb(0xb2fa42), rgb(0xff9b42), rgb(0x65f6a6), rgb(0xff96ba), rgb(0xff6b7f), rgb(0x2b4a31), rgb(0xd8ff7a)}, Effects: DefaultEffects(), Character: &Character{gumiInks, gumiFrame}},
-	{ID: Ricer, Label: "Ricer · neon grid showcase", Description: "Default showcase for ricers: neon grid artwork, glow, particles, trails and component overrides.", Palette: Palette{rgb(0x050711), rgb(0x0b1022), rgb(0x1d2a55), rgb(0xf2f7ff), rgb(0x8292b8), rgb(0x35f2ff), rgb(0xff4fd8), rgb(0x5dffa8), rgb(0xffd166), rgb(0xff5d73), rgb(0x27365f), rgb(0x7bd7ff)}, Components: ricerComponents(), Effects: Effects{Particles: true, Waveform: true, Glow: true, Trails: true, Scanlines: true, ParticleGlyphs: "·⋅✦⋆♪✧♫∘◆◇", GlowSpeed: 4.2, TrailLength: 14}, Artwork: &Artwork{Kind: "frames", Frames: ricerFrames(), FPS: 7, ColorCycle: true}},
 	{ID: Dark, Label: "Midnight · dark", Description: "Quiet violet midnight palette with an animated spectrum.", Palette: Palette{rgb(0x14131c), rgb(0x201f2c), rgb(0x393052), rgb(0xeeeaf7), rgb(0xa19ab7), rgb(0xbb99ff), rgb(0xff85c6), rgb(0x62dfbe), rgb(0xffc174), rgb(0xff6f91), rgb(0x342f47), rgb(0x9cc8ff)}, Effects: DefaultEffects()},
 	{ID: Light, Label: "Daylight · light", Description: "Bright violet and rose palette for light terminals.", Palette: Palette{rgb(0xfaf8ff), rgb(0xeeeaf6), rgb(0xe0d7ff), rgb(0x272237), rgb(0x665e7c), rgb(0x6630c1), rgb(0xa52373), rgb(0x087b5a), rgb(0xaa460c), rgb(0xb3263f), rgb(0xc9bfdf), rgb(0x225ea8)}, Effects: DefaultEffects(), Light: true},
 	{ID: Charm, Label: "Candy · charm", Description: "Pink, gold and mint with a sweet terminal glow.", Palette: Palette{rgb(0x13111b), rgb(0x211e2b), rgb(0x423052), rgb(0xf6efff), rgb(0xa89bb9), rgb(0xff80bf), rgb(0xf9dc5c), rgb(0x57e3b0), rgb(0xff9659), rgb(0xff6d8d), rgb(0x493757), rgb(0x86d9ff)}, Effects: DefaultEffects()},
