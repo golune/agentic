@@ -207,4 +207,13 @@ var builtinList = []Builtin{
 		Install:      "Install Kimi Code CLI from https://www.kimi.com/code/docs/en/kimi-code-cli/",
 		Docs:         "https://www.kimi.com/code/docs/en/kimi-code-cli/reference/kimi-command",
 	},
+	{
+		ID: "openhands", Name: "OpenHands CLI", Description: "OpenHands terminal coding agent.",
+		Executables:  []string{"openhands"},
+		Capabilities: caps(CapChat, CapPTY, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("openhands", false), acp("openhands-acp", "acp")},
+		Resume:       &Resume{Args: []string{"--resume", "{session}"}, Flags: [][]string{{"-r"}}},
+		Install:      "Install OpenHands CLI from https://docs.openhands.dev/openhands/usage/cli/installation",
+		Docs:         "https://docs.openhands.dev/openhands/usage/cli/command-reference",
+	},
 }
