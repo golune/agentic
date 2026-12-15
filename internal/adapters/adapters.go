@@ -194,3 +194,54 @@ func CustomAgents() []CustomAgent {
 	}
 	return out
 }
+
+func buildCustomRegistry(list []CustomAgent) (map[string]Profile, []CustomAgent) {
+	profiles := map[string]Profile{}
+	var agents []CustomAgent
+	reserved := map[string]bool{}
+	for id := range builtinProfiles {
+		reserved[id] = true
+	}
+	for _, c := range list {
+		c = CloneCustomAgent(c)
+		ids := CustomAgentModes(c)
+		if len(ids) == 0 {
+			continue
+		}
+		duplicate := false
+		for _, id := range append(append([]string(nil), ids...), c.ID) {
+			if reserved[id] {
+				duplicate = true
+				break
+			}
+		}
+		if duplicate {
+			continue
+		}
+		for _, id := range append(append([]string(nil), ids...), c.ID) {
+			reserved[id] = true
+		}
+		for _, cp := range c.Protocols {
+			id := customModeID(c.ID, cp.Protocol)
+			args := EffectiveArgs(c, cp)
+			model := false
+			flag := ""
+			if cp.Protocol == ACP || cp.Protocol == RPC {
+				model = true
+			}
+			if cp.Protocol == Native && c.Model {
+				model, flag = true, c.ModelFlag
+			}
+			profiles[id] = Profile{
+				Base:      c.ID,
+				Protocol:  cp.Protocol,
+				Model:     model,
+				ModelFlag: flag,
+				Args:      append([]string(nil), args...),
+				Custom:    true,
+			}
+		}
+		agents = append(agents, c)
+	}
+	return profiles, agents
+}
