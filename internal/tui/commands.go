@@ -363,7 +363,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 					if (adapters.For(a.ID).Protocol == adapters.Native) != native {
 						continue
 					}
-					opts = append(opts, choice{a.ID, fmt.Sprintf("%-16s %-4s  %s", a.Name, adapters.For(a.ID).Protocol, a.Executable)})
+					opts = append(opts, choice{a.ID, fmt.Sprintf("%-16s %-4s  %-8s %-18s %s", a.Name, adapters.For(a.ID).Protocol, adapters.KindLabel(a.ID), a.ID, a.Executable)})
 				}
 			}
 			m.show("new", "New session · "+shortPath(m.cwd), opts)
