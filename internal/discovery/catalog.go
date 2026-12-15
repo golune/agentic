@@ -249,4 +249,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g codebuff",
 		Docs:         "https://codebuff.com/docs",
 	},
+	{
+		ID: "amp", Name: "Amp", Description: "Sourcegraph Amp terminal coding agent.",
+		Executables:  []string{"amp"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("amp", true)},
+		Resume:       &Resume{Args: []string{"threads", "continue", "{session}"}},
+		Install:      "curl -fsSL https://ampcode.com/install.sh | bash",
+		Docs:         "https://ampcode.com/docs/cli",
+	},
 }
