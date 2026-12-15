@@ -552,7 +552,8 @@ Enter to toggle or edit. Preferences save on clean exit.
 * Bubble Tea owns terminal setup, signals, alternate-screen cleanup and the
   single UI event loop. Ultraviolet draws clipped regions. Crush's frame
   renderer reuses screen buffers and serializes changed rows. The editor
-  grows to four lines by default. Settled idle views schedule no frames. Motion can be disabled entirely.
+  grows to four lines by default. Idle sessions stop scheduling frames once
+  effects settle. Motion can be disabled entirely.
 * `internal/adapters` declares protocol and launch capabilities. Supervisor
   protocol handlers translate ACP and Codex events into session snapshots.
   The UI selects a presentation by capability. Integrations are compiled in.
