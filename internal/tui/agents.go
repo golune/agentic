@@ -3,6 +3,7 @@ package tui
 import (
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/discovery"
@@ -67,4 +68,22 @@ func (m *Model) rebuildAgents() {
 func (m *Model) applyCustomAgents() {
 	m.rebuildAgents()
 	m.chat = chatCache{}
+}
+
+func findCustom(list []adapters.CustomAgent, query string) (adapters.CustomAgent, bool) {
+	q := strings.TrimSpace(query)
+	if q == "" {
+		return adapters.CustomAgent{}, false
+	}
+	for _, c := range list {
+		if strings.EqualFold(c.ID, q) || strings.EqualFold(c.Name, q) {
+			return c, true
+		}
+	}
+	for _, c := range list {
+		if strings.Contains(strings.ToLower(c.ID), strings.ToLower(q)) || strings.Contains(strings.ToLower(c.Name), strings.ToLower(q)) {
+			return c, true
+		}
+	}
+	return adapters.CustomAgent{}, false
 }
