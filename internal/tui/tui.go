@@ -30,6 +30,7 @@ type Model struct {
 	installed     int
 	reuseBackdrop bool
 	cfg           *config.Service
+	rawAgents     []discovery.Agent
 	agents        []discovery.Agent
 	cwd           string
 	input         *json.Decoder
