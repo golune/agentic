@@ -113,7 +113,7 @@ func (m *Model) insertPrompt(body string) {
 	}
 	text := clean(strings.ReplaceAll(prefix, "\r\n", "\n")) + " " + clean(body)
 	q := session.Request{ID: s.ID, Op: "insert", Target: strconv.Itoa(s.PID), Text: text}
-	m.show("confirmTurn", "Insert into "+s.Title+" · verify an empty CLI prompt", nil)
+	m.show("confirmTurn", "Insert into "+session.Short(s.Title)+" · verify an empty CLI prompt", nil)
 	m.dialog.review = text
 	m.dialog.hint = "Enter paste only   ↑↓ inspect   Esc cancel"
 	m.dialog.accept = func(string) { m.request(q) }

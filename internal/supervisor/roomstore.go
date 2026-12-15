@@ -16,10 +16,10 @@ import (
 
 // Persist launch recipes, never approvals, transcripts, drafts or live queues.
 type recipe struct {
-	ID, Title, CWD string
-	Policy         session.Policy
-	Archived       bool
-	Members        []memberRecipe
+	ID, UUID, Title, CWD string
+	Policy              session.Policy
+	Archived            bool
+	Members             []memberRecipe
 }
 type memberRecipe struct {
 	Title, AgentID, AgentName, Executable, CWD, Model string
@@ -27,7 +27,7 @@ type memberRecipe struct {
 }
 
 func recipeOf(r *room) recipe {
-	v := recipe{ID: r.ID, Title: r.Title, CWD: r.CWD, Policy: r.Policy, Archived: r.Archived}
+	v := recipe{ID: r.ID, UUID: r.UUID, Title: r.Title, CWD: r.CWD, Policy: r.Policy, Archived: r.Archived}
 	for _, p := range r.members {
 		v.Members = append(v.Members, memberRecipe{p.Title, p.AgentID, p.AgentName, p.Executable, p.CWD, p.Model, p.profile})
 	}
@@ -43,7 +43,7 @@ func (s *hub) offline(v recipe) (*room, error) {
 	if v.CWD != "" && !filepath.IsAbs(v.CWD) {
 		return nil, errors.New("invalid room directory")
 	}
-	r := &room{hub: s, Session: session.Session{ID: v.ID, Title: v.Title, CWD: v.CWD, Policy: v.Policy, Shared: true, Status: "running", Archived: v.Archived}}
+	r := &room{hub: s, Session: session.Session{ID: v.ID, UUID: v.UUID, Title: v.Title, CWD: v.CWD, Policy: v.Policy, Shared: true, Status: "running", Archived: v.Archived}}
 	for _, m := range v.Members {
 		p := &process{room: r, profile: m.Profile, Session: session.Session{ID: rand.Text()[:10], Title: m.Title, AgentID: m.AgentID, AgentName: m.AgentName, Executable: m.Executable, CWD: m.CWD, Model: m.Model, Status: "stopped"}}
 		if !adapters.RoomCapable(p.AgentID) || !session.ValidName(p.Title) || r.member(p.Title) != nil || !filepath.IsAbs(p.Executable) || !filepath.IsAbs(p.CWD) {
@@ -128,12 +128,12 @@ func (s *hub) editRoom(c *client, r *room, q session.Request) error {
 			return errors.New("use a room name of 1–128 bytes")
 		}
 		for _, other := range s.rooms {
-			if strings.EqualFold(other.Title, q.Text) {
+			if other != r && sameRoomName(q.Text, other.Title) {
 				return errors.New("room name taken")
 			}
 		}
 		if q.Op == "rename" {
-			r.Title = q.Text
+			r.Title = s.namedRoom(r, q.Text)
 			return nil
 		}
 		if len(s.rooms) >= 16 {
@@ -141,12 +141,13 @@ func (s *hub) editRoom(c *client, r *room, q session.Request) error {
 		}
 		v := recipeOf(r)
 		v.ID = rand.Text()[:10]
-		v.Title = q.Text
+		v.UUID = ""
 		v.Archived = false
 		copy, err := s.offline(v)
 		if err != nil {
 			return err
 		}
+		copy.Title = s.namedRoom(copy, q.Text)
 		s.rooms = append(s.rooms, copy)
 		c.notice = "Duplicated offline · /restore to launch"
 	case "archive":

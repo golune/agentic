@@ -49,7 +49,7 @@ func (m *Model) roomCommand(name, arg string) {
 			return
 		}
 		for _, r := range m.Rooms {
-			if r.ID == arg || r.Title == arg {
+			if r.ID == arg || r.Title == arg || strings.EqualFold(session.Short(r.Title), arg) {
 				m.selectSession(r.ID)
 				return
 			}
@@ -91,7 +91,7 @@ func (m *Model) roomCommand(name, arg string) {
 			m.notice = "Agent unavailable · /refresh then /add"
 			return
 		}
-		m.show("add", "Add a member · "+r.Title, opts)
+		m.show("add", "Add a member · "+session.Short(r.Title), opts)
 		m.dialog.hint = "Room answers are shared with peers. Agents can use tools."
 	case "remove", "lead", "relay", "ask", "members":
 		if len(r.Members) == 0 {
@@ -136,7 +136,7 @@ func (m *Model) roomCommand(name, arg string) {
 		m.op("interrupt", "")
 	case "disband":
 		if arg != "confirm" {
-			m.show("disband", "Stop all members and delete room history?", []choice{{"back", "Keep room"}, {"confirm", "Stop and delete " + r.Title}})
+			m.show("disband", "Stop all members and delete room history?", []choice{{"back", "Keep room"}, {"confirm", "Stop and delete " + session.Short(r.Title)}})
 			return
 		}
 		m.op("disband", "")

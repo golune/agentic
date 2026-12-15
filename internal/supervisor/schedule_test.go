@@ -285,7 +285,7 @@ func TestRoomRecipeOperations(t *testing.T) {
 			t.Fatal(op, err)
 		}
 	}
-	if len(h.rooms) != 1 || r.Title != "lab" || !clone.Archived || clone.Title != "renamed" {
+	if len(h.rooms) != 1 || session.Short(r.Title) != "lab" || !clone.Archived || session.Short(clone.Title) != "renamed" {
 		t.Fatal("room editing affected original")
 	}
 }

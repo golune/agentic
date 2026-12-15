@@ -10,6 +10,7 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/kilocode/agentic/internal/adapters"
+	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/theme"
 )
 
@@ -213,7 +214,7 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 			detail, path = "F5 Manage", "select room"
 			if i > 0 {
 				s := m.Rooms[i-1]
-				title, status = s.Title+" · "+s.Policy.Mode, s.State()
+				title, status = session.Short(s.Title)+" · "+s.Policy.Mode, s.State()
 				detail = fmt.Sprintf("%d live · %d queued", len(s.Running), len(s.Pending))
 				path = clean(roomLabel(s))
 				if len(s.Running) > 0 {
@@ -222,7 +223,7 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 			}
 		} else {
 			s := m.Sessions[i]
-			title, status = s.Title, s.State()
+			title, status = session.Short(s.Title), s.State()
 			if status == "PTY" {
 				status = "live"
 			}

@@ -2,11 +2,42 @@ package supervisor
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/kilocode/agentic/internal/session"
 )
+
+func TestRoomGeneratedName(t *testing.T) {
+	h := newHub(10, filepath.Join(t.TempDir(), "recent.json"))
+	c := &client{}
+	if err := h.newRoom(c, session.Request{Text: "Studio"}); err != nil {
+		t.Fatal(err)
+	}
+	r := h.rooms[0]
+	if r.UUID == "" || r.Title != session.Name("Studio", "ROOM", r.UUID) || session.Short(r.Title) != "studio" {
+		t.Fatal(r.Title, r.UUID)
+	}
+	if err := h.newRoom(c, session.Request{Text: "studio"}); err == nil {
+		t.Fatal("duplicate room name accepted")
+	}
+	uuid := r.UUID
+	if err := h.handle(c, session.Request{ID: r.ID, Op: "rename", Text: "My Lab"}); err != nil {
+		t.Fatal(err)
+	}
+	if r.UUID != uuid || r.Title != session.Name("My Lab", "ROOM", uuid) {
+		t.Fatal(r.Title, r.UUID)
+	}
+	if err := h.saveRooms(); err != nil {
+		t.Fatal(err)
+	}
+	again := newHub(10, h.recent)
+	again.loadRooms()
+	if len(again.rooms) != 1 || again.rooms[0].Title != r.Title || again.rooms[0].UUID != uuid {
+		t.Fatal("persistence", again.rooms)
+	}
+}
 
 func TestRoomTurns(t *testing.T) {
 	h := newHub(100, "")

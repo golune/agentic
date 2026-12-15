@@ -77,7 +77,7 @@ func modeChoices() []choice {
 func (m *Model) manage() {
 	opts := []choice{{"new", "Launch  ·  available agents"}, {"sessions", "Activity  ·  sessions and rooms"}, {"room", "Create shared session"}, {"rooms", "Browse shared sessions"}, {"resources", "CPU and memory  ·  live processes"}, {"globals", "Global prompt"}, {"defaults", "Default orchestration policy"}, {"settings", "Display and behavior"}}
 	if r := m.selectedRoom(); r != nil {
-		opts = append([]choice{{"profile", "Members  ·  provider / model / roles"}, {"mode", "Orchestration  ·  " + r.Policy.Mode}, {"budget", "Limits and context"}, {"rename", "Rename " + r.Title}, {"duplicate", "Duplicate settings"}, {"archive", "Archive and stop"}, {"restore", "Restore offline members"}, {"delete", "Delete " + r.Title}}, opts...)
+		opts = append([]choice{{"profile", "Members  ·  provider / model / roles"}, {"mode", "Orchestration  ·  " + r.Policy.Mode}, {"budget", "Limits and context"}, {"rename", "Rename " + session.Short(r.Title)}, {"duplicate", "Duplicate settings"}, {"archive", "Archive and stop"}, {"restore", "Restore offline members"}, {"delete", "Delete " + session.Short(r.Title)}}, opts...)
 	}
 	m.show("manage", "Workspace   /   F5", opts)
 }
@@ -279,7 +279,11 @@ func (m *Model) orchestrate(r *session.Session, op, arg string) tea.Cmd {
 		req("interrupt", "", "")
 	case "rename", "duplicate":
 		if arg == "" {
-			m.inputValue(op+"   /   "+r.Title, "", func(v string) { req(op, "", v) })
+			initial := ""
+			if op == "rename" {
+				initial = session.Short(r.Title)
+			}
+			m.inputValue(op+"   /   "+session.Short(r.Title), initial, func(v string) { req(op, "", v) })
 		} else {
 			req(op, "", arg)
 		}
@@ -288,14 +292,14 @@ func (m *Model) orchestrate(r *session.Session, op, arg string) tea.Cmd {
 		if action == "delete" {
 			action = "disband"
 		}
-		m.choose("Stop members and "+op+" "+r.Title+"?", []choice{{"no", "Cancel"}, {"yes", "Confirm " + op}}, func(v string) {
+		m.choose("Stop members and "+op+" "+session.Short(r.Title)+"?", []choice{{"no", "Cancel"}, {"yes", "Confirm " + op}}, func(v string) {
 			if v == "yes" {
 				req(action, "", "")
 			}
 		})
 	case "debate", "consensus", "broadcast":
 		if arg == "" {
-			m.inputValue(op+"   /   "+r.Title, "", func(v string) {
+			m.inputValue(op+"   /   "+session.Short(r.Title), "", func(v string) {
 				if v != "" {
 					m.orchestrate(r, op, v)
 				}

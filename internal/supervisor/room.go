@@ -90,7 +90,7 @@ func (s *hub) newRoom(c *client, q session.Request) error {
 		return errors.New("room directory must be an absolute path")
 	}
 	for _, r := range s.rooms {
-		if strings.EqualFold(q.Text, r.Title) {
+		if sameRoomName(q.Text, r.Title) {
 			return errors.New("room name already taken")
 		}
 	}
@@ -101,7 +101,8 @@ func (s *hub) newRoom(c *client, q session.Request) error {
 	if err := policy.Validate(); err != nil {
 		return err
 	}
-	r := &room{hub: s, Session: session.Session{Policy: policy, ID: rand.Text()[:10], Title: q.Text, CWD: q.CWD, Shared: true, Status: "running"}}
+	r := &room{hub: s, Session: session.Session{Policy: policy, ID: rand.Text()[:10], CWD: q.CWD, Shared: true, Status: "running"}}
+	r.Title = s.namedRoom(r, q.Text)
 	s.rooms = append(s.rooms, r)
 	c.active = r.ID
 	return nil

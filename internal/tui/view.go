@@ -434,9 +434,9 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 		tint(scr, l.side, c.Surface, c.FG)
 	}
 	r := l.chat
-	title := bold(c.Primary, clean(s.Title)) + "  " + paint(c.Muted, clean(shortPath(s.CWD)+"  "+s.Model))
+	title := bold(c.Primary, clean(session.Short(s.Title))) + "  " + paint(c.Muted, clean(shortPath(s.CWD)+"  "+s.Model))
 	if s.Shared {
-		title = bold(c.Primary, "◆ "+clean(s.Title))
+		title = bold(c.Primary, "◆ "+clean(session.Short(s.Title)))
 		if s.Speaker != "" {
 			title += bold(c.Accent, "   › "+clean(s.Speaker))
 		}

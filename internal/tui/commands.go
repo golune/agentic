@@ -372,7 +372,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		}
 		if arg != "" {
 			for _, s := range m.sideRows() {
-				if s.ID == arg || s.Title == arg {
+				if s.ID == arg || s.Title == arg || strings.EqualFold(session.Short(s.Title), arg) {
 					m.selectSession(s.ID)
 					if name == "resume" && !s.Shared && s.PID == 0 {
 						m.request(session.Request{Op: "resume", ID: s.ID})
@@ -387,13 +387,13 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		for _, s := range m.sideRows() {
 			if s.Shared {
 				if name != "resources" {
-					opts = append(opts, choice{s.ID, "◆ " + s.Title + "   shared · " + roomLabel(s)})
+					opts = append(opts, choice{s.ID, "◆ " + session.Short(s.Title) + "   shared · " + roomLabel(s)})
 				}
 				continue
 			}
-			label := fmt.Sprintf("%s  %s  %s  %s", s.Title, s.State(), s.ID, shortPath(s.CWD))
+			label := fmt.Sprintf("%s  %s  %s  %s", session.Short(s.Title), s.State(), s.ID, shortPath(s.CWD))
 			if name == "status" {
-				label = fmt.Sprintf("%s  %s  PID %d  %s  %s", s.Title, s.State(), s.PID, s.Model, s.Detail)
+				label = fmt.Sprintf("%s  %s  PID %d  %s  %s", session.Short(s.Title), s.State(), s.PID, s.Model, s.Detail)
 			}
 			opts = append(opts, choice{s.ID, label})
 		}
@@ -544,7 +544,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		if arg != "" {
 			id = ""
 			for _, s := range m.Sessions {
-				if s.ID == arg || s.Title == arg {
+				if s.ID == arg || s.Title == arg || strings.EqualFold(session.Short(s.Title), arg) {
 					id = s.ID
 					break
 				}
@@ -591,7 +591,7 @@ func resources(sessions []session.Session) resourcesMsg {
 				info = fmt.Sprintf("%.1f%%   %.1f MiB", float64(ticks-before[s.PID])/time.Since(start).Seconds(), float64(rss)/(1<<20))
 			}
 		}
-		rows = append(rows, choice{s.ID, s.Title + "    " + info})
+		rows = append(rows, choice{s.ID, session.Short(s.Title) + "    " + info})
 	}
 	return rows
 }

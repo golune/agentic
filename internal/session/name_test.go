@@ -37,6 +37,7 @@ func TestShortName(t *testing.T) {
 	for _, c := range []struct{ title, want string }{
 		{Name("Freebuff", "PTY", uuid), "freebuff"},
 		{Name("My Project", "ACP", uuid), "my-project"},
+		{Name("Studio", "ROOM", uuid), "studio"},
 		{Name("", "RPC", uuid), "agentic-rpc-" + uuid},
 		{"Studio", "Studio"},
 		{"agentic-freebuff-pty-not-a-uuid", "agentic-freebuff-pty-not-a-uuid"},
