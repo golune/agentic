@@ -53,3 +53,13 @@ func (m *Model) customDiscovered() []discovery.Agent {
 	}
 	return out
 }
+
+func (m *Model) rebuildAgents() {
+	adapters.SetCustomAgents(m.cfg.Config().CustomAgents)
+	raw := append([]discovery.Agent(nil), m.rawAgents...)
+	custom := m.customDiscovered()
+	raw = append(raw, custom...)
+	m.installed = len(raw)
+	m.agents = adapters.Modes(raw)
+	m.dashboard.cursor[startTab] = 0
+}
