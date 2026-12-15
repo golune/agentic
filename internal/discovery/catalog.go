@@ -216,4 +216,12 @@ var builtinList = []Builtin{
 		Install:      "Install OpenHands CLI from https://docs.openhands.dev/openhands/usage/cli/installation",
 		Docs:         "https://docs.openhands.dev/openhands/usage/cli/command-reference",
 	},
+	{
+		ID: "continue", Name: "Continue CLI", Description: "Continue's terminal coding agent (cn).",
+		Executables:  []string{"cn", "continue"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("continue", true)},
+		Install:      "npm install -g @continuedev/cli",
+		Docs:         "https://docs.continue.dev/cli/quickstart",
+	},
 }
