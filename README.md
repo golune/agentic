@@ -116,6 +116,10 @@ one slash command family:
 | `/agent remove <id>` | Confirm removal of a Custom integration; built-ins and built-in modes cannot be removed |
 | `/agent list`, `/agent inspect <id>` | Show Built-in vs Custom, availability, protocol modes and install guidance |
 
+For protocol-specific launch arguments use `NAME=arguments`, for example
+`PTY, ACP=--acp --stdio`. Launch arguments are parsed as argv without a shell.
+Executable availability, argument safety, protocol names and ID collisions are
+
 **PTY** gives the CLI the entire pane, including its own input, dialogs,
 colors and slash commands. Type `/help` directly to the CLI. The header
 shows **◆ PTY** for terminal focus and **Agentic** for dashboard focus.
