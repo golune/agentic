@@ -3,6 +3,9 @@ package adapters
 import (
 	"errors"
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -246,4 +249,59 @@ func FormatProtocols(protocols []CustomProtocol) string {
 		parts = append(parts, s)
 	}
 	return strings.Join(parts, ", ")
+}
+
+// ResolveExecutable finds an executable on PATH or validates an absolute or
+// relative path. It never runs the executable.
+func ResolveExecutable(input string) (string, error) {
+	input = strings.TrimSpace(input)
+	if input == "" {
+		return "", errors.New("executable is required")
+	}
+	if strings.IndexFunc(input, func(r rune) bool { return unicode.IsControl(r) }) >= 0 {
+		return "", errors.New("executable contains control characters")
+	}
+	if strings.HasPrefix(input, "~/") {
+		if home, err := os.UserHomeDir(); err == nil {
+			input = filepath.Join(home, input[2:])
+		}
+	}
+	var candidates []string
+	if strings.ContainsAny(input, `/\`) {
+		abs, err := filepath.Abs(input)
+		if err != nil {
+			return "", err
+		}
+		candidates = []string{abs}
+	} else {
+		if filepath.IsAbs(input) {
+			candidates = []string{input}
+		} else {
+			path, err := exec.LookPath(input)
+			if err != nil {
+				return "", fmt.Errorf("%s was not found on PATH · install it or enter an absolute path", input)
+			}
+			if abs, err := filepath.Abs(path); err == nil {
+				path = abs
+			}
+			candidates = []string{path}
+		}
+	}
+	for _, candidate := range candidates {
+		info, err := os.Stat(candidate)
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return "", fmt.Errorf("executable not found: %s", candidate)
+			}
+			return "", err
+		}
+		if !info.Mode().IsRegular() {
+			return "", fmt.Errorf("executable is not a regular file: %s", candidate)
+		}
+		if info.Mode()&0o111 == 0 {
+			return "", fmt.Errorf("file is not executable: %s", candidate)
+		}
+		return filepath.Clean(candidate), nil
+	}
+	return "", fmt.Errorf("executable not found: %s", input)
 }
