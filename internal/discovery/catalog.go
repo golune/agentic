@@ -338,4 +338,13 @@ var builtinList = []Builtin{
 		Install:      "curl -fsSL https://forgecode.dev/cli | sh",
 		Docs:         "https://forgecode.dev/docs",
 	},
+	{
+		ID: "kiro-cli", Name: "Kiro CLI", Description: "Kiro's terminal coding agent.",
+		Executables:  []string{"kiro-cli", "kiro"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("kiro-cli", true), acp("kiro-cli-acp", "acp")},
+		Resume:       &Resume{Args: []string{"chat", "--resume-id", "{session}", "--model", "{model}"}, Flags: [][]string{{"--resume-id"}}},
+		Install:      "curl -fsSL https://cli.kiro.dev/install | bash",
+		Docs:         "https://kiro.dev/docs/cli/reference",
+	},
 }
