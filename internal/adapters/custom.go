@@ -46,3 +46,15 @@ func EffectiveArgs(c CustomAgent, p CustomProtocol) []string {
 	}
 	return append([]string(nil), c.Args...)
 }
+
+// CloneCustomAgents copies a custom integration list.
+func CloneCustomAgents(list []CustomAgent) []CustomAgent {
+	if list == nil {
+		return nil
+	}
+	out := make([]CustomAgent, len(list))
+	for i, c := range list {
+		out[i] = CloneCustomAgent(c)
+	}
+	return out
+}
