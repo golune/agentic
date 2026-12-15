@@ -147,4 +147,12 @@ var builtinList = []Builtin{
 		Install:      "npm install -g @google/gemini-cli",
 		Docs:         "https://geminicli.com/docs",
 	},
+	{
+		ID: "aider", Name: "Aider", Description: "Aider AI pair programming in the terminal.",
+		Executables:  []string{"aider"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("aider", true)},
+		Install:      "python -m pip install aider-install && aider-install",
+		Docs:         "https://aider.chat",
+	},
 }
