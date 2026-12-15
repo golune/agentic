@@ -127,3 +127,5 @@ Other commands:
   install/docs guidance for unavailable built-ins.
 - `/agent edit <id>`: run the same workflow with existing values prefilled; the
   stable ID is preserved.
+- `/agent remove <id>`: confirm and remove a Custom integration. Built-in
+  integrations and their protocol modes cannot be edited or removed.
