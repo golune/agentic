@@ -62,3 +62,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | GitHub Copilot CLI | `github-copilot` | `copilot` | PTY, `github-copilot-acp` (`--acp`) | `--resume=ID [--model M]` (also `-r`, `--session-id`) | Verify ACP flag availability in your Copilot CLI version. |
 | Factory Droid | `factory-droid` | `droid` | PTY, `factory-droid-acp` (`exec --output-format acp`) | `--resume ID [--model M]` | Droid's ACP transport is through `droid exec --output-format acp`; exec semantics may differ from interactive PTY. |
 | Codewhale | `codewhale` | `codewhale` | PTY, `codewhale-acp` (`acp`) | `resume ID` | Model switching is documented primarily through `/model`; PTY does not assume `--model`. |
+| Reasonix | `reasonix` | `reasonix` | PTY, `reasonix-acp` (`acp`) | `--resume ID [--model M]` | Verify installed release for ACP and resume flags. |
