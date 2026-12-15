@@ -275,4 +275,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g @augmentcode/auggie",
 		Docs:         "https://docs.augmentcode.com/cli/reference",
 	},
+	{
+		ID: "cursor-cli", Name: "Cursor CLI", Description: "Cursor's terminal coding agent.",
+		Executables:  []string{"agent", "cursor-agent"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("cursor-cli", true), acp("cursor-cli-acp", "acp")},
+		Resume:       &Resume{Args: []string{"--resume", "{session}", "--model", "{model}"}, Flags: [][]string{{"-r"}}},
+		Install:      "curl https://cursor.com/install -fsS | bash",
+		Docs:         "https://cursor.com/docs/cli",
+	},
 }
