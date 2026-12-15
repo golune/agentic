@@ -286,6 +286,17 @@ func lookExecutable(name string) (string, error) {
 	return adapters.ResolveExecutable(name)
 }
 
+func (m *Model) confirmRemoveCustom(c adapters.CustomAgent) {
+	m.show("agentRemove", "Remove custom agent · "+c.Name, []choice{{"confirm", "Remove custom integration"}, {"cancel", "Keep integration"}})
+	m.dialog.hint = "Enter select   Esc cancel"
+	m.dialog.run = func(value string) tea.Cmd {
+		if value == "confirm" {
+			m.removeCustomAgent(c.ID)
+		}
+		return nil
+	}
+}
+
 func (m *Model) removeCustomAgent(id string) {
 	cfg := m.cfg.Config()
 	old := adapters.CloneCustomAgents(cfg.CustomAgents)
