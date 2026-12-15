@@ -436,6 +436,121 @@ func cleanDistroName(s string) string {
 	return s
 }
 
+// TerminalScheme holds the terminal emulator colors reported by OSC 10, 11
+// and 12 queries. Nil fields mean the terminal did not report that color.
+type TerminalScheme struct {
+	Background color.Color
+	Foreground color.Color
+	Cursor     color.Color
+}
+
+var terminalSchemeState struct {
+	sync.RWMutex
+	scheme TerminalScheme
+}
+
+// SetTerminalScheme records the latest polled terminal colorscheme. The System
+// theme cache is invalidated only when the reported colors actually change.
+func SetTerminalScheme(s TerminalScheme) {
+	terminalSchemeState.Lock()
+	changed := schemeKey(terminalSchemeState.scheme) != schemeKey(s)
+	terminalSchemeState.scheme = s
+	terminalSchemeState.Unlock()
+	if changed {
+		systemThemes.Range(func(key, _ any) bool {
+			systemThemes.Delete(key)
+			return true
+		})
+	}
+}
+
+// CurrentTerminalScheme returns the most recently polled terminal colors.
+func CurrentTerminalScheme() TerminalScheme {
+	terminalSchemeState.RLock()
+	defer terminalSchemeState.RUnlock()
+	return terminalSchemeState.scheme
+}
+
+// ResetTerminalScheme clears the polled terminal colorscheme. Tests use it to
+// restore distro-brand fallbacks between cases.
+func ResetTerminalScheme() {
+	SetTerminalScheme(TerminalScheme{})
+}
+
+func colorKey(c color.Color) string {
+	if c == nil {
+		return ""
+	}
+	return hexString(c)
+}
+
+func schemeKey(s TerminalScheme) string {
+	return colorKey(s.Background) + "|" + colorKey(s.Foreground) + "|" + colorKey(s.Cursor)
+}
+
+// PaletteForDistroScheme derives the System palette from the terminal's
+// existing colorscheme when it is available. The terminal background,
+// foreground and cursor colors provide the base surface, text and accent
+// colors; the distribution's brand colors supply primary/accent identity,
+// contrast-adjusted for the terminal background. Without a polled scheme it
+// falls back to PaletteForDistro.
+func PaletteForDistroScheme(d Distro, scheme TerminalScheme) Palette {
+	if scheme.Background == nil && scheme.Foreground == nil && scheme.Cursor == nil {
+		return PaletteForDistro(d)
+	}
+	primary, err := ParseColor(d.Primary)
+	if err != nil {
+		primary = rgb(0x4E9AF1)
+	}
+	secondary, err := ParseColor(d.Secondary)
+	if err != nil {
+		secondary = mix(primary, rgb(0xffffff), .55)
+	}
+	bg := scheme.Background
+	fg := scheme.Foreground
+	if bg == nil {
+		// A foreground-only reply cannot describe a background. Pick a
+		// contrasting base tinted by the distribution brand.
+		if luminance(fg) < .35 {
+			bg = mix(rgb(0xf8f7f2), primary, .05)
+		} else {
+			bg = mix(rgb(0x05060c), primary, .10)
+		}
+	}
+	if fg == nil {
+		if luminance(bg) > .62 {
+			fg = mix(rgb(0x101018), bg, .12)
+		} else {
+			fg = mix(rgb(0xf5f7ff), bg, .08)
+		}
+	}
+	light := luminance(bg) > .62
+	primary = ensureBright(primary, bg)
+	accent := ensureBright(secondary, bg)
+	if scheme.Cursor != nil {
+		cursor := ensureBright(scheme.Cursor, bg)
+		// Cursor color is the terminal colorscheme's natural accent. Keep it
+		// when it remains readable against the reported background.
+		bgL, curL := luminance(bg), luminance(cursor)
+		if (bgL > .62 && curL < .62) || (bgL <= .62 && curL > .22) {
+			accent = cursor
+		}
+	}
+	surface := mix(bg, fg, .07)
+	selected := mix(surface, primary, .38)
+	muted := mix(fg, bg, .45)
+	border := mix(surface, fg, .20)
+	success, warning, failure := rgb(0x5BE49B), rgb(0xFFC857), rgb(0xFF5D73)
+	if light {
+		success, warning, failure = rgb(0x087B5A), rgb(0xAA460C), rgb(0xB3263F)
+	}
+	return Palette{
+		BG: bg, Surface: surface, Selected: selected, FG: fg, Muted: muted,
+		Primary: primary, Accent: accent, Success: success, Warning: warning,
+		Error: failure, Border: border, Info: mix(primary, fg, .3),
+	}
+}
+
 // PaletteForDistro derives cohesive semantic colors from a distribution's
 // branding. Known distributions use their brand colors; any unknown identity
 // with valid hex colors also works.
@@ -489,11 +604,12 @@ var systemThemes sync.Map // key: detection identity -> Definition
 // cheap and comparable during a frame.
 func SystemDefinition() Definition {
 	d := DetectDistro()
-	key := strings.Join([]string{d.ID, d.Name, d.Primary, d.Secondary}, "|")
+	scheme := CurrentTerminalScheme()
+	key := strings.Join([]string{d.ID, d.Name, d.Primary, d.Secondary, schemeKey(scheme)}, "|")
 	if cached, ok := systemThemes.Load(key); ok {
 		return cached.(Definition)
 	}
-	p := PaletteForDistro(d)
+	p := PaletteForDistroScheme(d, scheme)
 	art := &Artwork{
 		Kind: "fetch", Logo: d.Logo, Outer: p.Accent, Inner: p.Primary,
 		ShadingMode: "blocks", Light: "top-left", Spin: "xy", Speed: .85,

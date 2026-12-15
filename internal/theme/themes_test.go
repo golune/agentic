@@ -1,6 +1,7 @@
 package theme
 
 import (
+	"image/color"
 	"os"
 	"path/filepath"
 	"strings"
@@ -222,6 +223,52 @@ func TestExampleThemeParses(t *testing.T) {
 	}
 	if def.Label == "" || len(def.Components) == 0 {
 		t.Fatalf("example = %+v", def)
+	}
+}
+
+func TestSystemThemeUsesTerminalColorscheme(t *testing.T) {
+	t.Cleanup(ResetTerminalScheme)
+	ResetTerminalScheme()
+	t.Setenv("AGENTIC_DISTRO", "ubuntu")
+	brand := SystemDefinition()
+	if brand.Artwork == nil || brand.Artwork.Inner == nil {
+		t.Fatal("brand fallback missing artwork colors")
+	}
+	darkBG := color.RGBA{0x10, 0x18, 0x28, 255}
+	darkFG := color.RGBA{0xdd, 0xe6, 0xf5, 255}
+	cursor := color.RGBA{0xff, 0xb0, 0x60, 255}
+	SetTerminalScheme(TerminalScheme{Background: darkBG, Foreground: darkFG, Cursor: cursor})
+	dark := SystemDefinition()
+	if dark.Palette.BG != darkBG || dark.Palette.FG != darkFG {
+		t.Fatalf("system palette did not follow terminal scheme: bg=%v fg=%v", dark.Palette.BG, dark.Palette.FG)
+	}
+	if dark.Palette.BG == brand.Palette.BG {
+		t.Fatal("terminal background did not replace brand background")
+	}
+	if dark.IsLight() {
+		t.Fatal("dark terminal scheme marked light")
+	}
+	if hexString(dark.Palette.Accent) != hexString(cursor) {
+		t.Fatalf("cursor accent = %s, want %s", hexString(dark.Palette.Accent), hexString(cursor))
+	}
+	lightBG := color.RGBA{0xf7, 0xf3, 0xe8, 255}
+	lightFG := color.RGBA{0x20, 0x22, 0x2c, 255}
+	SetTerminalScheme(TerminalScheme{Background: lightBG, Foreground: lightFG})
+	light := SystemDefinition()
+	if !light.IsLight() || light.Palette.BG != lightBG || light.Palette.FG != lightFG {
+		t.Fatalf("light terminal scheme not applied: %+v", light.Palette)
+	}
+	if light.Palette.Primary == nil || light.Palette.Border == nil || light.Palette.Selected == nil {
+		t.Fatal("derived light scheme palette incomplete")
+	}
+	// Updating the polled scheme invalidates the cached definition.
+	SetTerminalScheme(TerminalScheme{Background: darkBG, Foreground: darkFG})
+	if again := SystemDefinition(); again.Palette.BG != darkBG || hexString(again.Palette.Accent) == hexString(cursor) {
+		t.Fatal("system theme cache did not refresh after colorscheme change")
+	}
+	ResetTerminalScheme()
+	if restored := SystemDefinition(); restored.Palette.BG != brand.Palette.BG {
+		t.Fatal("reset did not restore distro-brand fallback")
 	}
 }
 
