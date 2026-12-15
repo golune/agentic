@@ -53,7 +53,7 @@ var commands = append([]choice{
 	{"prompt", "Edit global prompt prefix"},
 	{"insert", "Paste global prompt into PTY · F8"},
 	{"instructions", "Save prompt as project instructions"},
-	{"rtk", "Preview project RTK integration"},
+	{"rtk", "RTK project setup · status / remove"},
 	{"clear", "Clear visible history"},
 	{"help", "Keyboard and commands"},
 	{"quit", "Close dashboard"},
@@ -229,7 +229,7 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 		}
 	case "settings":
 		if value == "rtk" || value == "instructions" {
-			return m.projectSetup(value)
+			return m.projectSetup(value, "")
 		}
 		m.changeSetting(value)
 	case "relaytext":
@@ -257,7 +257,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		m.insertPrompt(arg)
 		return nil
 	case "rtk", "instructions":
-		return m.projectSetup(name)
+		return m.projectSetup(name, arg)
 	case "terminal":
 		m.openTerminal(arg)
 		return nil

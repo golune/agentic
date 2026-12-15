@@ -194,14 +194,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	switch v := msg.(type) {
 	case setupResult:
-		if m.dialog == v.dialog && m.Active == v.id {
-			m.dialog = nil
-			if v.err != nil {
-				m.notice = v.err.Error()
-			} else {
-				m.previewProject(v.dir, v.file)
-			}
-		}
+		m.reviewRTK(v)
 	case worktreeResult:
 		if v.err != nil {
 			m.notice = v.err.Error()

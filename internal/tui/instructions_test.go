@@ -95,3 +95,51 @@ func TestRTKSetupCancel(t *testing.T) {
 		t.Fatal("cancelled setup reopened")
 	}
 }
+
+func TestRTKPreviewAndRemoval(t *testing.T) {
+	m, _ := model(t)
+	s := active()
+	dir := t.TempDir()
+	s.Sessions[0].CWD = dir
+	s.Sessions[0].AgentID = "freebuff"
+	m.cfg.Config().SocketDir = t.TempDir()
+	m.Update(s)
+	bin := t.TempDir()
+	if err := os.WriteFile(filepath.Join(bin, "rtk"), []byte("#!/bin/sh\nexit 1\n"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	run := func(arg string) {
+		t.Helper()
+		cmd := m.command("rtk", arg)
+		if cmd == nil {
+			t.Fatal("missing preview command")
+		}
+		m.Update(cmd())
+		if m.dialog == nil {
+			t.Fatal(m.notice)
+		}
+	}
+	run("")
+	frame(t, m)
+	press(m, tea.KeyEsc)
+	entry := filepath.Join(dir, "AGENTS.md")
+	if _, err := os.Stat(entry); !os.IsNotExist(err) {
+		t.Fatal("preview wrote project files")
+	}
+	run("install")
+	press(m, tea.KeyEnter)
+	if _, err := os.Stat(entry); err != nil {
+		t.Fatal(err)
+	}
+	run("status")
+	if m.dialog.name != "inspect" {
+		t.Fatal("status must be read-only")
+	}
+	press(m, tea.KeyEsc)
+	run("remove")
+	press(m, tea.KeyEnter)
+	if _, err := os.Stat(entry); !os.IsNotExist(err) {
+		t.Fatal("managed reference still exists")
+	}
+}

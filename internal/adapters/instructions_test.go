@@ -43,6 +43,10 @@ func TestInstructionFiles(t *testing.T) {
 
 func TestRTKStaging(t *testing.T) {
 	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	for _, env := range []string{"CODEX_HOME", "CLAUDE_CONFIG_DIR", "PI_CODING_AGENT_DIR"} {
+		t.Setenv(env, "")
+	}
 	// Emulate the installer without depending on RTK or touching the user's home.
 	if os.Getenv("AGENTIC_TEST_RTK") == "" {
 		script := `#!/bin/sh
@@ -52,6 +56,7 @@ test "$1" = init
 test "$2" = --no-trust-filters
 case "$*" in
  *--codex) mkdir .codex; echo 'rtk hook codex' > .codex/hooks.json ;;
+ *claude*) mkdir .claude; echo 'rtk hook claude' > .claude/settings.json ;;
  *kilocode) mkdir -p .kilocode/rules; echo 'rtk git' > .kilocode/rules/rtk-rules.md ;;
  *pi) mkdir -p .pi/extensions; echo 'rtk' > .pi/extensions/rtk.ts ;;
  *) exit 1 ;;
@@ -62,13 +67,18 @@ esac
 		}
 		t.Setenv("PATH", dir+":"+os.Getenv("PATH"))
 	}
-	for id, path := range map[string]string{"codex-rpc": ".codex/hooks.json", "kilo": ".kilocode/rules/rtk-rules.md", "pi": ".pi/extensions/rtk.ts", "freebuff": "AGENTS.md"} {
-		f, err := RTK(t.Context(), id)
-		if err != nil || f.Path != path || !strings.Contains(f.Content, "rtk") {
-			t.Fatal(id, err, f.Path)
-		}
-		if err = f.Create(dir); err != nil {
+	for id, path := range map[string]string{"codex-rpc": ".codex/hooks.json", "kilo": ".kilocode/rules/rtk-rules.md", "pi": ".pi/extensions/rtk.ts", "freebuff": "RTK.md", "claude-code": ".claude/settings.json"} {
+		project := t.TempDir()
+		plan, err := PlanRTK(t.Context(), id, project, t.TempDir(), "")
+		if err != nil {
 			t.Fatal(err)
+		}
+		if err = plan.Apply(); err != nil {
+			t.Fatal(err)
+		}
+		data, err := os.ReadFile(filepath.Join(project, path))
+		if err != nil || !strings.Contains(string(data), "rtk") {
+			t.Fatal(id, err, path)
 		}
 	}
 }

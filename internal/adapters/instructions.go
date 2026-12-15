@@ -45,29 +45,10 @@ func projectFile(path, text string) (ProjectFile, error) {
 	return ProjectFile{path, text}, nil
 }
 
-// Generate a single supported project artifact with the installed RTK version.
-// No init process ever runs in the user's project or real configuration tree.
-func RTK(ctx context.Context, id string) (ProjectFile, error) {
-	bin, err := exec.LookPath("rtk")
-	if err != nil {
-		return ProjectFile{}, errors.New("rtk not found on PATH")
-	}
-	var path string
-	args := []string{"init", "--no-trust-filters"}
-	switch For(id).Base {
-	case "codex":
-		path = ".codex/hooks.json"
-		args = append(args, "--codex")
-	case "pi":
-		path = ".pi/extensions/rtk.ts"
-		args = append(args, "--agent", "pi")
-	case "kilo":
-		path = ".kilocode/rules/rtk-rules.md"
-		args = append(args, "--agent", "kilocode")
-	default:
-		// Agents without project hooks can still follow a tracking instruction.
-		return Instructions(id, "For external commands, use `rtk proxy <command> <arguments>` to track usage. Leave shell builtins and shell syntax unchanged.")
-	}
+// Generate only the native artifact. The shared RTK instructions are managed
+// separately so multiple agents can safely use the same working directory.
+func generateNative(ctx context.Context, bin, path string, args []string) (ProjectFile, error) {
+	args = append([]string{"init", "--no-trust-filters"}, args...)
 	dir, err := os.MkdirTemp("", "agentic-rtk-")
 	if err != nil {
 		return ProjectFile{}, err
@@ -94,6 +75,9 @@ func (f ProjectFile) Create(dir string) error {
 		return err
 	}
 	defer root.Close()
+	return f.create(root, 0600)
+}
+func (f ProjectFile) create(root *os.Root, mode os.FileMode) error {
 	parent := "."
 	for _, part := range strings.Split(filepath.Dir(f.Path), string(filepath.Separator)) {
 		if part == "." {
@@ -111,7 +95,7 @@ func (f ProjectFile) Create(dir string) error {
 			return fmt.Errorf("refusing non-directory or symlink %s", parent)
 		}
 	}
-	out, err := root.OpenFile(f.Path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	out, err := root.OpenFile(f.Path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
 	if errors.Is(err, os.ErrExist) {
 		return fmt.Errorf("%s exists · left unchanged", f.Path)
 	}

@@ -330,6 +330,11 @@ func (m *Model) suggest(text string) {
 	if !strings.HasPrefix(text, "/") && !strings.HasPrefix(text, "@") {
 		return
 	}
+	if query, ok := strings.CutPrefix(text, "/rtk "); ok && !strings.ContainsAny(query, " \n") {
+		m.argument = "/rtk "
+		m.menu = m.picker([]choice{{"install", "install · preview changes"}, {"status", "status · inspect existing integration"}, {"remove", "remove · undo project setup"}}, query)
+		return
+	}
 	r := m.selectedRoom()
 	if r == nil || m.Active != r.ID {
 		return

@@ -3,7 +3,9 @@ package tui
 import (
 	"context"
 	"path/filepath"
+	"strings"
 	"time"
+	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/kilocode/agentic/internal/adapters"
@@ -12,11 +14,11 @@ import (
 type setupResult struct {
 	dialog  *dialog
 	id, dir string
-	file    adapters.ProjectFile
+	plan    *adapters.RTKPlan
 	err     error
 }
 
-func (m *Model) projectSetup(kind string) tea.Cmd {
+func (m *Model) projectSetup(kind, arg string) tea.Cmd {
 	s := m.current()
 	if s == nil || s.Shared || s.Busy || m.TurnToken != "" {
 		m.notice = "Open an idle agent session or use F7 for a room terminal"
@@ -33,11 +35,11 @@ func (m *Model) projectSetup(kind string) tea.Cmd {
 	}
 	m.inspect("Preparing RTK integration…")
 	result := setupResult{dialog: m.dialog, id: s.ID, dir: s.CWD}
-	agent := s.AgentID
+	agent, state := s.AgentID, m.cfg.Config().SocketDir
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		result.file, result.err = adapters.RTK(ctx, agent)
+		result.plan, result.err = adapters.PlanRTK(ctx, agent, result.dir, state, arg)
 		return result
 	}
 }
@@ -51,5 +53,41 @@ func (m *Model) previewProject(dir string, file adapters.ProjectFile) {
 			return
 		}
 		m.notice = "Created " + file.Path + " · restart the agent to load it"
+	}
+}
+
+func (m *Model) reviewRTK(v setupResult) {
+	if m.dialog != v.dialog || m.Active != v.id {
+		return
+	}
+	m.dialog = nil
+	if v.err != nil {
+		m.notice = v.err.Error()
+		return
+	}
+	review := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) && r != '\n' && r != '\t' {
+			return ' '
+		}
+		return r
+	}, v.plan.Preview())
+	if !v.plan.Changed() {
+		m.inspect(review)
+		return
+	}
+	m.show("confirmTurn", "RTK · review project changes before applying", nil)
+	m.dialog.review = review
+	m.dialog.hint = "Enter apply   ↑↓ inspect   Esc cancel"
+	m.dialog.accept = func(string) {
+		s := m.current()
+		if s == nil || s.ID != v.id || s.CWD != v.dir || s.Busy {
+			m.notice = "Session changed · preview again"
+			return
+		}
+		if err := v.plan.Apply(); err != nil {
+			m.notice = err.Error()
+			return
+		}
+		m.notice = "RTK files updated · restart the agent to load changes"
 	}
 }

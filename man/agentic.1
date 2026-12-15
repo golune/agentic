@@ -98,14 +98,24 @@ Raw typing and native slash commands remain under CLI control.
 .It Ic /instructions
 Preview a project instruction file containing the current global prompt.
 This copy may be tracked by Git and persists after clearing the global prompt.
-.It Ic /rtk
-Preview a project RTK hook for Codex, rules for Kilo, an extension for Pi,
-or a tracking instruction for other supported agents.
+.It Ic /rtk Op Cm install
+Preview filtered command instructions in RTK.md and a marked reference in
+the selected agent's project instruction file.
+Where available, stage a Codex or Claude Code hook,
+Kilo rules or a Pi extension.
 Requires rtk on PATH.
-Both project setup commands create a file only after confirmation.
-Existing files remain untouched.
-Restart the CLI and review its trust prompts.
-Model instructions cannot enforce command usage.
+Review project changes before confirming,
+restart the CLI and follow its trust prompts.
+Use rtk git status for filtered output.
+In RTK 1.3, rtk proxy and rtk bypass both return unfiltered output.
+.It Ic /rtk Cm status
+Inspect known user and project integration paths without writing files.
+Detection does not verify whether the agent has enabled a hook.
+.It Ic /rtk Cm remove
+Preview removal of Agentic additions for all agents in this directory.
+Preserve unrelated edits, modified hooks and referenced guides.
+Restore any migrated legacy tracking rule.
+Removal uses private records under socket_dir/rtk keyed by project path.
 .It Ic /help , /quit
 Browse commands or close the dashboard.
 .El
