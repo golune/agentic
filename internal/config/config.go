@@ -108,6 +108,7 @@ func NewService(path string) (*Service, error) {
 	}
 	s := &Service{path: path, config: DefaultConfig()}
 	if err := s.load(); err != nil && !errors.Is(err, os.ErrNotExist) {
+		adapters.SetCustomAgents(nil)
 		return nil, err
 	}
 	return s, nil
