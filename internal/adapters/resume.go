@@ -198,24 +198,40 @@ func flagPattern(tokens []string) string {
 }
 
 func commandPatterns(id string) []*regexp.Regexp {
-	var patterns []*regexp.Regexp
-	names := agentNames(id)
-	flags := ""
-	switch resumeBase(id) {
-	case "codex":
-		flags = `resume\s+`
-	case "freebuff":
-		flags = `--continue\s+`
-	case "claude-code", "gemini-cli":
-		flags = `(?:--resume|-r)\s+`
-	default:
-		flags = `(?:--session|-s)\s+`
+	b, ok := builtinMeta(id)
+	if !ok || b.Resume == nil {
+		return nil
 	}
-	for _, name := range names {
+	var flagSets [][]string
+	if prefix, ok := templatePrefix(b.Resume.Args); ok && len(prefix) > 0 {
+		quoted := make([]string, len(prefix))
+		for i, t := range prefix {
+			quoted[i] = regexp.QuoteMeta(t)
+		}
+		flagSets = append(flagSets, quoted)
+	}
+	for _, extra := range b.Resume.Flags {
+		if len(extra) == 0 {
+			continue
+		}
+		quoted := make([]string, len(extra))
+		for i, t := range extra {
+			quoted[i] = regexp.QuoteMeta(t)
+		}
+		flagSets = append(flagSets, quoted)
+	}
+	if len(flagSets) == 0 {
+		return nil
+	}
+	var alts []string
+	for _, set := range flagSets {
+		alts = append(alts, flagPattern(set))
+	}
+	flags := `(?:` + strings.Join(alts, `|`) + `)(?:=|\s+)`
+	var patterns []*regexp.Regexp
+	for _, name := range agentNames(id) {
 		n := regexp.QuoteMeta(name)
-		patterns = append(patterns,
-			regexp.MustCompile(`(?i)(?:^|[\s/\\'"`+"`"+`(])`+n+`(?:\.exe)?\s+`+flags+token+`(?:\s|$|[`+"`"+`'".,;:)])`),
-		)
+		patterns = append(patterns, regexp.MustCompile(`(?i)(?:^|[\s/\\'"`+"`"+`(])`+n+`(?:\.exe)?\s+`+flags+token+`(?:\s|$|[`+"`"+`'\".,;:)])`))
 	}
 	return patterns
 }
