@@ -236,7 +236,7 @@ func commandPatterns(id string) []*regexp.Regexp {
 	return patterns
 }
 
-var sessionLabel = regexp.MustCompile(`(?i)\b(?:session(?:\s+id)?|conversation(?:\s+id)?)\s*[:=]\s*` + token + `(?:\s|$|[` + "`" + `'".,;:)])`)
+var sessionLabel = regexp.MustCompile(`(?i)\b(?:session(?:\s+id)?|conversation(?:\s+id)?)\s*[:=]\s*` + token + `(?:\s|$|[` + "`" + `'\".,;:)])`)
 
 // ParseSessionID extracts a reported session identifier deterministically.
 // It reads the most recent matching lines first and rejects unsafe tokens.
