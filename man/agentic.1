@@ -111,6 +111,12 @@ Manage Built-in and Custom agent integrations.
 .Ic add
 prompts for name, executable, launch arguments and protocols (PTY, ACP
 and/or RPC); protocol-specific arguments use NAME=arguments.
+.Ic edit
+and
+.Ic remove
+apply only to Custom integrations; built-in agents and built-in protocol
+modes cannot be edited or removed.
+Unavailable built-ins are listed with install and documentation guidance.
 .It Ic /sessions , /switch , /resume
 Select a session or relaunch a stopped process.
 .It Ic /model , /cwd
