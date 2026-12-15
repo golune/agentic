@@ -172,4 +172,12 @@ var builtinList = []Builtin{
 		Install:      "curl -fsSL https://pi.dev/install.sh | sh",
 		Docs:         "https://pi.dev/docs/latest/cli",
 	},
+	{
+		ID: "capy", Name: "Capy", Description: "Capy coding agent and Dock CLI.",
+		Executables:  []string{"capy"},
+		Capabilities: caps(CapChat, CapProjects),
+		Modes:        []Mode{pty("capy", false)},
+		Install:      "curl -fsSL https://downloads.capy.ai/stable/dock/install.sh | sh",
+		Docs:         "https://docs.capy.ai/dock",
+	},
 }
