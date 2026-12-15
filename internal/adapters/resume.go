@@ -3,6 +3,8 @@ package adapters
 import (
 	"regexp"
 	"strings"
+
+	"github.com/kilocode/agentic/internal/discovery"
 )
 
 // ValidSessionID accepts only conservative identifiers from terminal output or
@@ -52,6 +54,11 @@ func resumeBase(id string) string {
 		return "free-pi-cli"
 	}
 	return base
+}
+
+func builtinMeta(id string) (discovery.Builtin, bool) {
+	b, ok := discovery.Builtins[resumeBase(id)]
+	return b, ok
 }
 
 // ResumeSupported reports whether Agentic knows a safe resume invocation for
