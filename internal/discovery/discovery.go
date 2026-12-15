@@ -39,6 +39,8 @@ var AllCapabilities = []Capability{
 type Agent struct {
 	// ID is a stable, machine-friendly identifier (e.g. "claude-code").
 	ID string
+	// Custom is true for user-registered integrations.
+	Custom bool
 	// Name is the human-readable name (e.g. "Claude Code").
 	Name string
 	// Executable is the resolved absolute path to the agent binary.
