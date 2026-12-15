@@ -27,6 +27,7 @@ var commands = append([]choice{
 	{"utility", "Alt+L / Ctrl+Shift+L · utility model"},
 	{"selection", "Text selection · Ctrl+Shift+C copy"},
 	{"agents", "Room members or installed agents"},
+	{"agent", "Inspect / add / edit / remove custom agents"},
 	{"sessions", "Browse sessions"},
 	{"switch", "Select a session"},
 	{"model", "Set model and restart"},
