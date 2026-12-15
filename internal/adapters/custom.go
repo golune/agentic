@@ -415,6 +415,92 @@ func customIDTaken(id string, existing []CustomAgent) bool {
 	return false
 }
 
+func validateCustomAgent(c CustomAgent, existing []CustomAgent, editingID string, checkExecutable bool) error {
+	if len(c.Protocols) > 3 {
+		return errors.New("at most three protocols can be selected")
+	}
+	if !validCustomID(c.ID) {
+		return errors.New("custom agent ID must use lowercase letters, digits and hyphens")
+	}
+	name := strings.TrimSpace(c.Name)
+	if name == "" || len(name) > 80 || strings.IndexFunc(name, unicode.IsControl) >= 0 {
+		return errors.New("agent name is required and must be at most 80 characters")
+	}
+	if checkExecutable {
+		if err := validateExecutablePath(c.Executable); err != nil {
+			return err
+		}
+	} else if err := validateExecutableShape(c.Executable); err != nil {
+		return err
+	}
+	if len(c.Args) > 64 {
+		return errors.New("too many launch arguments")
+	}
+	for _, a := range c.Args {
+		if a == "" || len(a) > 1024 || strings.IndexFunc(a, unicode.IsControl) >= 0 {
+			return errors.New("launch arguments must be non-empty values without control characters")
+		}
+	}
+	if len(c.Protocols) == 0 {
+		return errors.New("select at least one protocol: PTY, ACP or RPC")
+	}
+	seen := map[Protocol]bool{}
+	for _, p := range c.Protocols {
+		switch p.Protocol {
+		case Native, ACP, RPC:
+		default:
+			return fmt.Errorf("unknown protocol %q · use PTY, ACP or RPC", p.Protocol)
+		}
+		if seen[p.Protocol] {
+			return fmt.Errorf("protocol %s listed more than once", p.Protocol)
+		}
+		seen[p.Protocol] = true
+		if len(p.Args) > 64 {
+			return errors.New("too many protocol launch arguments")
+		}
+		for _, a := range p.Args {
+			if a == "" || len(a) > 1024 || strings.IndexFunc(a, unicode.IsControl) >= 0 {
+				return errors.New("protocol launch arguments must be non-empty values without control characters")
+			}
+		}
+	}
+	if c.Model && c.ModelFlag != "" && (len(c.ModelFlag) > 64 || strings.IndexFunc(c.ModelFlag, unicode.IsControl) >= 0) {
+		return errors.New("invalid model flag")
+	}
+	// Reject collisions with built-in integrations, built-in mode IDs, aliases
+	// and other custom integrations (including their protocol mode IDs).
+	others := make([]CustomAgent, 0, len(existing))
+	for _, other := range existing {
+		if editingID != "" && other.ID == editingID {
+			continue
+		}
+		others = append(others, other)
+	}
+	ids := append(append([]string(nil), CustomAgentModes(c)...), c.ID)
+	for _, id := range ids {
+		if id == c.ID && editingID != "" && id == editingID {
+			// Editing keeps its own base ID; still ensure it does not collide
+			// with built-in integration metadata.
+			if reservedID(id) {
+				return fmt.Errorf("ID %q is reserved by a built-in integration", id)
+			}
+		} else if reservedID(id) {
+			return fmt.Errorf("ID %q is reserved by a built-in integration", id)
+		}
+		for _, other := range others {
+			if other.ID == id {
+				return fmt.Errorf("ID %q is already used by custom agent %q", id, other.Name)
+			}
+			for _, mode := range CustomAgentModes(other) {
+				if mode == id {
+					return fmt.Errorf("ID %q collides with custom agent %q", id, other.Name)
+				}
+			}
+		}
+	}
+	return nil
+}
+
 func validateExecutableShape(path string) error {
 	if path == "" || !filepath.IsAbs(path) || len(path) > 4096 || strings.IndexFunc(path, unicode.IsControl) >= 0 {
 		return errors.New("executable must be a resolved absolute path")
