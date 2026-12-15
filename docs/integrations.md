@@ -70,3 +70,5 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 
 ### Capability notes
 
+- **Executable discovery** is read-only: it checks executable names on `PATH`
+  and common install directories without running binaries.
