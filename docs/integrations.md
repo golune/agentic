@@ -120,3 +120,5 @@ built-in IDs, executable aliases, built-in mode IDs and existing custom IDs.
 Invalid definitions, unsafe argument characters, missing or non-executable
 binaries and protocol collisions are rejected before saving.
 
+Other commands:
+
