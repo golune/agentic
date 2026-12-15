@@ -85,4 +85,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g @kilocode/cli",
 		Docs:         "https://kilo.ai/docs/cli",
 	},
+	{
+		ID: "freebuff", Name: "Freebuff", Description: "Freebuff AI coding assistant.",
+		Executables:  []string{"freebuff"},
+		Capabilities: caps(CapChat, CapPTY, CapProjects),
+		Modes:        []Mode{pty("freebuff", false)},
+		Resume:       &Resume{Args: []string{"--continue", "{session}"}, Flags: [][]string{{"-c"}}},
+		Install:      "npm install -g freebuff",
+		Docs:         "https://codebuff.com",
+	},
 }
