@@ -189,4 +189,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g cline",
 		Docs:         "https://docs.cline.bot/cli/cli-reference",
 	},
+	{
+		ID: "qwen-code", Name: "Qwen Code", Description: "Qwen Code terminal coding agent.",
+		Executables:  []string{"qwen"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("qwen-code", true), acp("qwen-code-acp", "--acp")},
+		Resume:       &Resume{Args: []string{"--resume", "{session}", "--model", "{model}"}, Flags: [][]string{{"-r"}}},
+		Install:      "npm install -g @qwen-code/qwen-code",
+		Docs:         "https://qwenlm.github.io/qwen-code-docs",
+	},
 }
