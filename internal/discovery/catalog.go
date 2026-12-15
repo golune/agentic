@@ -348,3 +348,27 @@ var builtinList = []Builtin{
 		Docs:         "https://kiro.dev/docs/cli/reference",
 	},
 }
+
+// Builtins maps integration and companion IDs to metadata.
+var Builtins = map[string]Builtin{}
+
+// BuiltinList preserves stable catalog order.
+var BuiltinList []Builtin
+
+func init() {
+	KnownAgents = map[string]Agent{}
+	for _, b := range builtinList {
+		Builtins[b.ID] = b
+		BuiltinList = append(BuiltinList, b)
+		for _, exe := range b.Executables {
+			KnownAgents[exe] = Agent{
+				ID:           b.ID,
+				Name:         b.Name,
+				Description:  b.Description,
+				Executable:   exe,
+				Basename:     exe,
+				Capabilities: append([]Capability(nil), b.Capabilities...),
+			}
+		}
+	}
+}
