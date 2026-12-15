@@ -119,6 +119,11 @@ one slash command family:
 For protocol-specific launch arguments use `NAME=arguments`, for example
 `PTY, ACP=--acp --stdio`. Launch arguments are parsed as argv without a shell.
 Executable availability, argument safety, protocol names and ID collisions are
+validated before registration. Custom integrations appear in the agent
+picker, sessions, rooms, learned resume handling and persistence. Custom ACP
+and RPC modes use the existing structured adapters; custom PTY modes use the
+existing terminal adapter and learned/inferred resume flow. See
+[Custom agents](docs/integrations.md#custom-agents) for details and limits.
 
 **PTY** gives the CLI the entire pane, including its own input, dialogs,
 colors and slash commands. Type `/help` directly to the CLI. The header
