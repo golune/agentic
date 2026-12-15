@@ -103,6 +103,8 @@ func TestRTKPreviewAndRemoval(t *testing.T) {
 	s.Sessions[0].CWD = dir
 	s.Sessions[0].AgentID = "freebuff"
 	m.cfg.Config().SocketDir = t.TempDir()
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	t.Setenv("XDG_STATE_HOME", t.TempDir())
 	m.Update(s)
 	bin := t.TempDir()
 	if err := os.WriteFile(filepath.Join(bin, "rtk"), []byte("#!/bin/sh\nexit 1\n"), 0700); err != nil {

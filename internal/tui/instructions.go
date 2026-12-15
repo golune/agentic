@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/kilocode/agentic/internal/adapters"
+	"github.com/kilocode/agentic/internal/xdg"
 )
 
 type setupResult struct {
@@ -35,10 +36,15 @@ func (m *Model) projectSetup(kind, arg string) tea.Cmd {
 	}
 	m.inspect("Preparing RTK integration…")
 	result := setupResult{dialog: m.dialog, id: s.ID, dir: s.CWD}
-	agent, state := s.AgentID, m.cfg.Config().SocketDir
+	agent, state := s.AgentID, xdg.DataDir()
+	legacy := []string{filepath.Join(xdg.StateDir(), "run", "rtk"), filepath.Join(m.cfg.Config().SocketDir, "rtk")}
 	return func() tea.Msg {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
+		_ = xdg.Ensure(state, 0o700)
+		for _, src := range legacy {
+			_ = adapters.MigrateRTK(filepath.Join(state, "rtk"), src)
+		}
 		result.plan, result.err = adapters.PlanRTK(ctx, agent, result.dir, state, arg)
 		return result
 	}

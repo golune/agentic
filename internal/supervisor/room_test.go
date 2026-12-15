@@ -2,7 +2,6 @@ package supervisor
 
 import (
 	"fmt"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -10,7 +9,8 @@ import (
 )
 
 func TestRoomGeneratedName(t *testing.T) {
-	h := newHub(10, filepath.Join(t.TempDir(), "recent.json"))
+	dir := t.TempDir()
+	h := newHub(10, dir)
 	c := &client{}
 	if err := h.newRoom(c, session.Request{Text: "Studio"}); err != nil {
 		t.Fatal(err)
@@ -32,8 +32,7 @@ func TestRoomGeneratedName(t *testing.T) {
 	if err := h.saveRooms(); err != nil {
 		t.Fatal(err)
 	}
-	again := newHub(10, h.recent)
-	again.loadRooms()
+	again := newHub(10, dir)
 	if len(again.rooms) != 1 || again.rooms[0].Title != r.Title || again.rooms[0].UUID != uuid {
 		t.Fatal("persistence", again.rooms)
 	}

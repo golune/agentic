@@ -16,13 +16,16 @@ import (
 
 type object = map[string]any
 type conversation struct {
-	thread, turn, lastTurn string
-	startID                int
-	streamed               map[string]bool
-	seq                    int
-	history                []session.Message
-	toolIndex              transcriptIndex
-	approvals              []approval
+	thread, turn, lastTurn  string
+	resume                  string
+	resuming, loading       bool
+	startID                 int
+	sessionCall, threadCall int
+	streamed                map[string]bool
+	seq                     int
+	history                 []session.Message
+	toolIndex               transcriptIndex
+	approvals               []approval
 }
 type approval struct {
 	id          json.RawMessage
@@ -140,9 +143,13 @@ func (p *process) add(role, text string, delta bool) {
 			}
 		}
 		p.room.history = appendMessage(p.room.history, msg, delta)
+		p.room.hub.saveRoomHistory(p.room)
 		return
 	}
 	p.rpc.history = appendMessage(p.rpc.history, msg, delta)
+	if p.hub != nil {
+		p.hub.saveSessionHistory(p)
+	}
 }
 
 var messageID atomic.Uint64
@@ -270,6 +277,18 @@ func (p *process) receive(b []byte) {
 		return
 	}
 	if m.Error != nil {
+		if a.resuming && a.threadCall > 0 && string(m.ID) == fmt.Sprint(a.threadCall) {
+			a.resuming, a.threadCall = false, 0
+			a.thread, a.resume = "", ""
+			p.setAgentSession("")
+			params := object{"cwd": p.CWD}
+			if p.Model != "" {
+				params["model"] = p.Model
+			}
+			p.call("thread/start", params)
+			a.threadCall = a.seq
+			return
+		}
 		a.turn = ""
 		a.approvals = nil
 		p.nextApproval()
@@ -285,19 +304,37 @@ func (p *process) receive(b []byte) {
 		switch string(m.ID) {
 		case "1":
 			p.writeRPC(object{"method": "initialized"})
-			params := object{"cwd": p.CWD}
-			if p.Model != "" {
-				params["model"] = p.Model
+			if a.resuming && a.resume != "" {
+				params := object{"threadId": a.resume, "cwd": p.CWD}
+				if p.Model != "" {
+					params["model"] = p.Model
+				}
+				p.call("thread/resume", params)
+			} else {
+				params := object{"cwd": p.CWD}
+				if p.Model != "" {
+					params["model"] = p.Model
+				}
+				p.call("thread/start", params)
 			}
-			p.call("thread/start", params)
-		case "2":
-			a.thread = m.Result.Thread.ID
-			p.reportedModel = m.Result.Model
-			if p.room != nil && p.profile.Provider == "" {
-				p.profile.Provider = m.Result.ModelProvider
+			a.threadCall = a.seq
+		default:
+			if a.threadCall > 0 && string(m.ID) == fmt.Sprint(a.threadCall) {
+				a.thread = m.Result.Thread.ID
+				if a.thread == "" && a.resuming {
+					a.thread = a.resume
+				}
+				a.resuming, a.resume = false, ""
+				if a.thread != "" {
+					p.setAgentSession(a.thread)
+				}
+				p.reportedModel = m.Result.Model
+				if p.room != nil && p.profile.Provider == "" {
+					p.profile.Provider = m.Result.ModelProvider
+				}
+				p.Initializing = a.thread == ""
+				p.writeRPC(object{"id": "catalog", "method": "model/list", "params": object{}})
 			}
-			p.Initializing = a.thread == ""
-			p.writeRPC(object{"id": "catalog", "method": "model/list", "params": object{}})
 		}
 		if m.Result.Turn.ID != "" && a.turn == "" {
 			a.turn = m.Result.Turn.ID

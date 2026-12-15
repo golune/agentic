@@ -116,6 +116,7 @@ func (r *room) start(q session.Request) error {
 		visible = "↪ " + visible
 	}
 	r.history = appendMessage(r.history, session.Message{Role: "You", Text: visible, Cycle: r.cycle}, false)
+	r.hub.saveRoomHistory(r)
 	return r.dispatch()
 }
 
@@ -205,6 +206,7 @@ func (r *room) dispatch() error {
 		}
 		if p.lastContext != "" {
 			r.history = appendMessage(r.history, session.Message{Role: "Transfer", Cycle: r.cycle, Text: fmt.Sprintf("→ %s  ·  %d B peer context", p.Title, len(p.lastContext))}, false)
+			r.hub.saveRoomHistory(r)
 		}
 
 		if !p.Structured() {
@@ -350,6 +352,7 @@ func (r *room) advance(p *process) {
 		} else {
 			r.history = appendMessage(r.history, session.Message{Role: "Decision", Cycle: r.cycle, Text: "Review · " + p.Title}, false)
 		}
+		r.hub.saveRoomHistory(r)
 	}
 	r.dispatch()
 }

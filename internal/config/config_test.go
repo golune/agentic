@@ -7,6 +7,8 @@ import (
 )
 
 func TestDefaultConfig(t *testing.T) {
+	runtime := t.TempDir()
+	t.Setenv("XDG_RUNTIME_DIR", runtime)
 	c := DefaultConfig()
 	if c.Theme != ThemeMiku {
 		t.Fatalf("expected miku theme, got %s", c.Theme)
@@ -14,10 +16,38 @@ func TestDefaultConfig(t *testing.T) {
 	if c.OutputBufferMaxLines != 10000 {
 		t.Fatalf("expected 10000 buffer lines, got %d", c.OutputBufferMaxLines)
 	}
-	home, _ := os.UserHomeDir()
-	expected := filepath.Join(home, ".local", "state", "agentic", "run")
+	expected := filepath.Join(runtime, "agentic")
 	if c.SocketDir != expected {
 		t.Fatalf("expected socket dir %s, got %s", expected, c.SocketDir)
+	}
+}
+
+func TestLegacySocketDirMigratesAndCustomIsPreserved(t *testing.T) {
+	home := t.TempDir()
+	runtime := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_RUNTIME_DIR", runtime)
+	path := filepath.Join(t.TempDir(), "agentic.json")
+	legacy := filepath.Join(home, ".local", "state", "agentic", "run")
+	if err := os.WriteFile(path, []byte(`{"version":1,"socket_dir":`+"\""+legacy+"\""+`,"rounds":2}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := NewService(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Config().SocketDir != filepath.Join(runtime, "agentic") || s.Config().Rounds != 2 {
+		t.Fatal(s.Config())
+	}
+	custom := filepath.Join(t.TempDir(), "custom")
+	if err := os.WriteFile(path, []byte(`{"version":1,"socket_dir":`+"\""+custom+"\""+`}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if s.Config().SocketDir != custom {
+		t.Fatal(s.Config().SocketDir)
 	}
 }
 

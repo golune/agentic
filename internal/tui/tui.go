@@ -124,15 +124,15 @@ func (m *Model) read() tea.Msg {
 	return f
 }
 func (m *Model) request(r session.Request) bool {
+	cfg := m.cfg.Config().Utility
 	if r.Op == "send" || r.Op == "broadcast" {
-		cfg := m.cfg.Config().Utility
 		if cfg.Name {
 			cfg.Enhancement = ""
-			r.Utility = &cfg
 		}
 		r.Prefix = m.cfg.Config().GlobalPrompt
 		r.Rounds = m.cfg.Config().Rounds
 	}
+	r.Utility = &cfg
 	select {
 	case m.out <- r:
 		return true

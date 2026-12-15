@@ -81,6 +81,51 @@ func hasRTK(text string) bool {
 
 func digest(s string) string { return fmt.Sprintf("%x", sha256.Sum256([]byte(s))) }
 
+// MigrateRTK copies legacy RTK receipts into the XDG data directory without
+// removing the source files. Existing destination receipts always win.
+func MigrateRTK(dst, src string) error {
+	if dst == "" || src == "" || filepath.Clean(dst) == filepath.Clean(src) {
+		return nil
+	}
+	entries, err := os.ReadDir(src)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dst, 0700); err != nil {
+		return err
+	}
+	if err := os.Chmod(dst, 0700); err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".json") {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(src, entry.Name()))
+		if err != nil || len(data) > 1<<20 {
+			continue
+		}
+		path := filepath.Join(dst, entry.Name())
+		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		_, werr := f.Write(data)
+		cerr := f.Close()
+		if werr != nil || cerr != nil {
+			_ = os.Remove(path)
+			return errors.Join(werr, cerr)
+		}
+	}
+	return nil
+}
+
 // A receipt stores fingerprints and our own additions only, never project text.
 type ownership struct {
 	Digest  string

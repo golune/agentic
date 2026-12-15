@@ -1,6 +1,9 @@
 package supervisor
 
 import (
+	"strings"
+	"unicode/utf8"
+
 	"charm.land/cvt"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
@@ -38,6 +41,26 @@ func newTerminal(w, h, limit int) terminal {
 	})
 	t.vt.SetScrollbackSize(min(limit, 16384))
 	return t
+}
+func (t *terminal) transcript(limit int) string {
+	if t.vt == nil {
+		return ""
+	}
+	lines := make([]string, 0, len(t.rows)+t.vt.Height())
+	for i := range len(t.rows) {
+		lines = append(lines, t.rows[(t.head+i)%len(t.rows)])
+	}
+	for y := range t.vt.Height() {
+		lines = append(lines, t.line(y).Render())
+	}
+	text := ansi.Strip(strings.Join(lines, "\n"))
+	if len(text) > limit {
+		text = text[len(text)-limit:]
+		for len(text) > 0 && !utf8.RuneStart(text[0]) {
+			text = text[1:]
+		}
+	}
+	return text
 }
 func (t *terminal) mouse() bool {
 	return t.modes[ansi.ModeMouseX10] || t.modes[ansi.ModeMouseNormal] || t.modes[ansi.ModeMouseHighlight] || t.modes[ansi.ModeMouseButtonEvent] || t.modes[ansi.ModeMouseAnyEvent]

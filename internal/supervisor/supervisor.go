@@ -6,7 +6,6 @@ import (
 	"bufio"
 	"context"
 	"crypto/rand"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -25,20 +24,26 @@ import (
 	"github.com/creack/pty"
 	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
+	"github.com/kilocode/agentic/internal/store"
 	"github.com/kilocode/agentic/internal/utility"
 )
 
 type hub struct {
-	inference utility.Service
-	naming    int
-	roomErr   error
-	mu        sync.Mutex
-	sessions  []*process
-	rooms     []*room
-	clients   map[*client]bool
-	listener  *net.UnixListener
-	limit     int
-	recent    string
+	inference  utility.Service
+	utility    utility.Config
+	hasUtility bool
+	naming     int
+	roomErr    error
+	storeErr   error
+	historyErr error
+	store      *store.Store
+	stateDir   string
+	mu         sync.Mutex
+	sessions   []*process
+	rooms      []*room
+	clients    map[*client]bool
+	listener   *net.UnixListener
+	limit      int
 }
 type process struct {
 	cancelName                     context.CancelFunc
@@ -50,6 +55,10 @@ type process struct {
 	timer                          *time.Timer
 	usage                          int64
 	session.Session
+	hub           *hub
+	agentSession  string
+	ptySession    string
+	historyLoaded bool
 	terminal
 	file          *os.File
 	cmd           *exec.Cmd
@@ -62,33 +71,28 @@ type process struct {
 	reportedModel string
 }
 
-func newHub(limit int, path string) *hub {
-	s := &hub{clients: map[*client]bool{}, limit: min(max(limit, 1), 10000), recent: path}
-	var recent []session.Session
-	data, _ := os.ReadFile(path)
-	if json.Unmarshal(data, &recent) == nil {
-		for _, m := range recent {
-			s.sessions = append(s.sessions, &process{Session: m})
+func newHub(limit int, stateDir string) *hub {
+	s := &hub{clients: map[*client]bool{}, limit: min(max(limit, 1), 10000), stateDir: stateDir}
+	if stateDir != "" {
+		st, err := store.Open(stateDir)
+		if err != nil {
+			s.storeErr = err
+		} else {
+			s.store = st
+			if err := store.MigrateLegacy(st, stateDir, ""); err != nil {
+				s.storeErr = err
+			}
+			s.loadSessions()
+			s.loadRooms()
 		}
 	}
-	s.loadRooms()
 	return s
 }
 
-// Only launch metadata goes to disk. Prompts, drafts and terminal contents
-// live exclusively in the supervisor's memory.
+// Save launch metadata and resumable agent identities. Drafts and raw
+// terminal contents remain in memory.
 func (s *hub) save() {
-	if s.recent == "" {
-		return
-	}
-	var recent []session.Session
-	for _, p := range s.sessions[:min(20, len(s.sessions))] {
-		recent = append(recent, session.Session{Untitled: p.Untitled, ID: p.ID, UUID: p.UUID, Title: p.Title, AgentID: p.AgentID, AgentName: p.AgentName, Executable: p.Executable, CWD: p.CWD, Model: p.Model, Status: "stopped"})
-	}
-	b, _ := json.Marshal(recent)
-	if os.WriteFile(s.recent+".tmp", b, 0600) == nil {
-		os.Rename(s.recent+".tmp", s.recent)
-	}
+	s.saveSessionRecords()
 }
 
 func (s *hub) idle() bool {
@@ -132,6 +136,9 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 	v.notice = ""
 	for _, room := range s.rooms {
 		f.Rooms = append(f.Rooms, room.snapshot())
+		if v.active == room.ID {
+			s.ensureRoomHistory(room)
+		}
 		for _, p := range room.members {
 			if p.ID == v.active && !p.Structured() {
 				view := p.Session
@@ -150,9 +157,14 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 		if p.ID != v.active {
 			continue
 		}
-		if p.rpc != nil {
-			f.Messages = slices.Clone(p.rpc.history)
-			continue
+		if adapters.For(p.AgentID).Protocol != adapters.Native {
+			s.ensureHistory(p)
+			if p.rpc != nil {
+				f.Messages = slices.Clone(p.rpc.history)
+				if p.vt == nil {
+					continue
+				}
+			}
 		}
 		if p.vt == nil {
 			continue
@@ -163,6 +175,9 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 }
 
 func (s *hub) handle(c *client, r session.Request) error {
+	if r.Utility != nil {
+		s.utility, s.hasUtility = *r.Utility, true
+	}
 	if (r.Op == "new" || r.Op == "select") && r.Width > 0 && r.Height > 0 {
 		c.w, c.h = min(r.Width, 500), min(r.Height, 200)
 	}
@@ -196,7 +211,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 		if _, err := adapters.Args(r.Agent.ID, r.Model); err != nil {
 			return err
 		}
-		p := &process{Session: session.Session{ID: rand.Text()[:10], UUID: s.uniqueUUID(), Untitled: r.Title == "", Model: r.Model, Draft: r.Draft, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
+		p := &process{hub: s, historyLoaded: true, Session: session.Session{ID: rand.Text()[:10], UUID: s.uniqueUUID(), Untitled: r.Title == "", Model: r.Model, Draft: r.Draft, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
 		p.Title = s.named(p, title)
 		s.sessions = append([]*process{p}, s.sessions...)
 		c.active = p.ID
@@ -270,21 +285,26 @@ func (s *hub) handle(c *client, r session.Request) error {
 			if p.vt != nil {
 				if p.PID == 0 {
 					p.vt = nil
-					return nil
+				} else {
+					p.rows = nil
+					p.head = 0
+					p.vt.ClearScrollback()
+					p.vt.WriteString("\x1b[2J\x1b[H")
 				}
-				p.rows = nil
-				p.head = 0
-				p.vt.ClearScrollback()
-				p.vt.WriteString("\x1b[2J\x1b[H")
 			}
 			if p.rpc != nil {
 				p.rpc.history = nil
 				p.rpc.toolIndex.reset()
 			}
+			p.historyLoaded = true
+			s.deleteHistory("session", p.ID)
 			*c.position(p.ID) = position{}
 		case "model", "cwd", "restart", "resume", "stop":
 			if r.Op == "resume" && p.PID != 0 {
 				return errors.New("already running")
+			}
+			if r.Op == "restart" {
+				s.resetConversation(p)
 			}
 			if r.Op == "model" {
 				if _, err := adapters.Args(p.AgentID, r.Text); err != nil {
@@ -297,6 +317,9 @@ func (s *hub) handle(c *client, r session.Request) error {
 					return errors.New("invalid directory")
 				}
 				p.CWD = r.Text
+				if !p.Structured() {
+					p.ptySession = ""
+				}
 			}
 			s.save()
 			if p.PID == 0 {
@@ -421,6 +444,9 @@ func (p *process) send(text, prefix string) error {
 }
 
 func (s *hub) launch(p *process) (err error) {
+	if p.hub == nil {
+		p.hub = s
+	}
 	p.Phase, p.Models, p.Tokens, p.Used, p.Window = "", nil, 0, 0, 0
 	p.Status, p.Detail, p.Permission, p.RequestID, p.Busy = "starting", "", "", "", false
 	defer func() {
@@ -431,6 +457,11 @@ func (s *hub) launch(p *process) (err error) {
 	args, err := adapters.Args(p.AgentID, p.Model)
 	if err != nil {
 		return err
+	}
+	if !p.Structured() && p.ptySession != "" {
+		if resumeArgs, ok := adapters.ResumeArgs(p.AgentID, p.ptySession, p.Model); ok {
+			args = resumeArgs
+		}
 	}
 	cmd := exec.Command(p.Executable, args...)
 	cmd.Dir = p.CWD
@@ -449,7 +480,9 @@ func (s *hub) launch(p *process) (err error) {
 			return err
 		}
 		p.reportedModel = ""
-		p.rpc = &conversation{}
+		s.ensureHistory(p)
+		history := p.rpc.history
+		p.rpc = &conversation{history: history, resume: p.agentSession, resuming: p.agentSession != ""}
 		p.Initializing = true
 	} else {
 		if p.w < 1 || p.h < 1 {
@@ -558,6 +591,10 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	var transcript string
+	if !p.Structured() && p.vt != nil {
+		transcript = p.terminal.transcript(32 * 1024)
+	}
 	close(p.done)
 	if p.vt != nil {
 		p.vt.Close()
@@ -572,6 +609,9 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 	if p.room != nil {
 		p.clearTurn()
 		p.room.advance(p)
+	}
+	if !p.restart && !p.Structured() && transcript != "" {
+		s.capturePTYSession(p, transcript)
 	}
 	if p.restart {
 		p.restart = false

@@ -5,31 +5,32 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 
 	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
+	"github.com/kilocode/agentic/internal/store"
 )
 
 // Persist launch recipes, never approvals, transcripts, drafts or live queues.
 type recipe struct {
 	ID, UUID, Title, CWD string
-	Policy              session.Policy
-	Archived            bool
-	Members             []memberRecipe
+	Policy               session.Policy
+	Archived             bool
+	Members              []memberRecipe
 }
 type memberRecipe struct {
 	Title, AgentID, AgentName, Executable, CWD, Model string
+	AgentSession, PTYSession                          string
 	Profile                                           session.Profile
 }
 
 func recipeOf(r *room) recipe {
 	v := recipe{ID: r.ID, UUID: r.UUID, Title: r.Title, CWD: r.CWD, Policy: r.Policy, Archived: r.Archived}
 	for _, p := range r.members {
-		v.Members = append(v.Members, memberRecipe{p.Title, p.AgentID, p.AgentName, p.Executable, p.CWD, p.Model, p.profile})
+		v.Members = append(v.Members, memberRecipe{Title: p.Title, AgentID: p.AgentID, AgentName: p.AgentName, Executable: p.Executable, CWD: p.CWD, Model: p.Model, AgentSession: p.agentSession, PTYSession: p.ptySession, Profile: p.profile})
 	}
 	return v
 }
@@ -45,7 +46,7 @@ func (s *hub) offline(v recipe) (*room, error) {
 	}
 	r := &room{hub: s, Session: session.Session{ID: v.ID, UUID: v.UUID, Title: v.Title, CWD: v.CWD, Policy: v.Policy, Shared: true, Status: "running", Archived: v.Archived}}
 	for _, m := range v.Members {
-		p := &process{room: r, profile: m.Profile, Session: session.Session{ID: rand.Text()[:10], Title: m.Title, AgentID: m.AgentID, AgentName: m.AgentName, Executable: m.Executable, CWD: m.CWD, Model: m.Model, Status: "stopped"}}
+		p := &process{hub: s, room: r, profile: m.Profile, agentSession: m.AgentSession, ptySession: m.PTYSession, Session: session.Session{ID: rand.Text()[:10], Title: m.Title, AgentID: m.AgentID, AgentName: m.AgentName, Executable: m.Executable, CWD: m.CWD, Model: m.Model, Status: "stopped"}}
 		if !adapters.RoomCapable(p.AgentID) || !session.ValidName(p.Title) || r.member(p.Title) != nil || !filepath.IsAbs(p.Executable) || !filepath.IsAbs(p.CWD) {
 			return nil, errors.New("invalid agent launch recipe")
 		}
@@ -57,59 +58,74 @@ func (s *hub) offline(v recipe) (*room, error) {
 	return r, nil
 }
 func (s *hub) loadRooms() {
-	if s.recent == "" {
+	if s.store == nil {
 		return
 	}
-	data, err := os.ReadFile(filepath.Join(filepath.Dir(s.recent), "rooms.json"))
-	if errors.Is(err, os.ErrNotExist) {
+	records, err := s.store.LoadRooms()
+	if err != nil {
+		s.roomErr = errors.New("cannot load rooms · check configuration")
 		return
 	}
-	var entries []recipe
-	if err != nil || json.Unmarshal(data, &entries) != nil || len(entries) > 16 {
-		s.roomErr = errors.New("cannot load rooms.json · check configuration")
+	if len(records) > 16 {
+		s.roomErr = errors.New("too many rooms · check configuration")
 		return
 	}
 	var loaded []*room
-	for _, v := range entries {
+	for _, record := range records {
+		var v recipe
+		if json.Unmarshal(record.Recipe, &v) != nil {
+			s.roomErr = errors.New("cannot load rooms · check configuration")
+			return
+		}
+		if v.UUID == "" {
+			v.UUID = record.UUID
+		}
 		for _, other := range loaded {
 			if other.ID == v.ID || strings.EqualFold(other.Title, v.Title) {
-				s.roomErr = errors.New("duplicate room in rooms.json")
+				s.roomErr = errors.New("duplicate room in rooms")
 				return
 			}
 		}
 		r, err := s.offline(v)
 		if err != nil {
-			s.roomErr = fmt.Errorf("rooms.json: %w", err)
+			s.roomErr = fmt.Errorf("rooms: %w", err)
 			return
+		}
+		if r.historyLoaded {
+			r.historyLoaded = false
 		}
 		loaded = append(loaded, r)
 	}
 	s.rooms = loaded
+	changed := false
+	for _, r := range s.rooms {
+		if r.UUID == "" {
+			r.UUID = s.uniqueUUID()
+			changed = true
+		}
+	}
+	if changed {
+		if err := s.saveRooms(); err != nil {
+			s.roomErr = err
+		}
+	}
 }
 func (s *hub) saveRooms() error {
-	if s.recent == "" {
+	if s.store == nil {
 		return nil
 	}
 	if s.roomErr != nil {
 		return s.roomErr
 	}
-	entries := make([]recipe, 0, len(s.rooms))
+	records := make([]store.RoomRecord, 0, len(s.rooms))
 	for _, r := range s.rooms {
-		entries = append(entries, recipeOf(r))
+		data, err := json.Marshal(recipeOf(r))
+		if err != nil {
+			return err
+		}
+		records = append(records, store.RoomRecord{ID: r.ID, UUID: r.UUID, Title: r.Title, Recipe: data})
 	}
-	file, err := os.CreateTemp(filepath.Dir(s.recent), ".rooms-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(file.Name())
-	err = json.NewEncoder(file).Encode(entries)
-	if closeErr := file.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		return err
-	}
-	return os.Rename(file.Name(), filepath.Join(filepath.Dir(s.recent), "rooms.json"))
+	return s.store.SaveRooms(records)
 }
 func (s *hub) editRoom(c *client, r *room, q session.Request) error {
 	switch q.Op {

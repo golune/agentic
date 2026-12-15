@@ -12,6 +12,7 @@ import (
 	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/theme"
 	"github.com/kilocode/agentic/internal/utility"
+	"github.com/kilocode/agentic/internal/xdg"
 )
 
 // DefaultConfigFile is the default path to the Agentic config file.
@@ -79,12 +80,11 @@ type Config struct {
 
 // DefaultConfig returns a config with sensible defaults.
 func DefaultConfig() *Config {
-	home, _ := os.UserHomeDir()
 	return &Config{
 		Utility: utility.Defaults(), Selection: Selection{Enabled: true, AutoCopy: true, Backend: "auto", Notify: true, AutoScroll: true},
 		Version: 1, Defaults: session.DefaultPolicy(), Duration: 850, Rounds: 1, ComposerRows: 4, WheelLines: 3,
 		Theme: ThemeMiku, Animations: "maximal", FPS: 24,
-		SocketDir:            filepath.Join(home, ".local", "state", "agentic", "run"),
+		SocketDir:            xdg.RuntimeDir(),
 		OutputBufferMaxLines: 10000,
 	}
 }
@@ -145,6 +145,14 @@ func (s *Service) load() error {
 	if cfg.FPS < 1 || cfg.FPS > 60 {
 		cfg.FPS = 24
 	}
+	legacyState := filepath.Join(xdg.StateDir(), "run")
+	legacyHome := ""
+	if home, err := os.UserHomeDir(); err == nil {
+		legacyHome = filepath.Join(home, ".local", "state", "agentic", "run")
+	}
+	if cfg.SocketDir == "" || filepath.Clean(cfg.SocketDir) == filepath.Clean(legacyState) || legacyHome != "" && filepath.Clean(cfg.SocketDir) == legacyHome {
+		cfg.SocketDir = xdg.RuntimeDir()
+	}
 	switch cfg.Animations {
 	case "off", "minimal", "normal", "maximal":
 	default:
@@ -160,7 +168,7 @@ func (s *Service) Save() error {
 		s.path = DefaultConfigFile
 	}
 	if dir := filepath.Dir(s.path); dir != "" && dir != "." {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		if err := xdg.Ensure(dir, 0o700); err != nil {
 			return err
 		}
 	}
@@ -180,7 +188,10 @@ func (s *Service) Save() error {
 	if err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), s.path)
+	if err := os.Rename(f.Name(), s.path); err != nil {
+		return err
+	}
+	return xdg.SecureFile(s.path)
 }
 
 // Config returns the current configuration.

@@ -25,6 +25,7 @@ type room struct {
 	votes            map[string]string
 	members, queue   []*process
 	history          []session.Message
+	historyLoaded    bool
 	toolIndex        transcriptIndex
 	prefix, question string
 }
@@ -110,6 +111,7 @@ func (s *hub) newRoom(c *client, q session.Request) error {
 
 func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 	r := s.rooms[i]
+	s.ensureRoomHistory(r)
 	switch q.Op {
 	case "select":
 		c.active = r.ID
@@ -156,6 +158,7 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 				p.lastContext = ""
 				p.answer = ""
 			}
+			s.deleteHistory("room", r.ID)
 		case "add":
 			if r.Archived {
 				return errors.New("restore the room first")
@@ -163,7 +166,7 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 			if len(r.members) >= 6 {
 				return errors.New("maximum six agents per room")
 			}
-			p := &process{room: r, Session: session.Session{ID: rand.Text()[:10], Title: q.Title, AgentID: q.Agent.ID, AgentName: q.Agent.Name, Executable: q.Agent.Executable, Model: q.Model, CWD: q.Text}}
+			p := &process{hub: s, room: r, Session: session.Session{ID: rand.Text()[:10], Title: q.Title, AgentID: q.Agent.ID, AgentName: q.Agent.Name, Executable: q.Agent.Executable, Model: q.Model, CWD: q.Text}}
 			if !adapters.RoomCapable(p.AgentID) || !filepath.IsAbs(p.Executable) || !filepath.IsAbs(p.CWD) {
 				return errors.New("choose a registered agent and a working directory")
 			}
@@ -232,4 +235,5 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 
 func (r *room) note(text string) {
 	r.history = appendMessage(r.history, session.Message{Role: "Room", Text: text}, false)
+	r.hub.saveRoomHistory(r)
 }

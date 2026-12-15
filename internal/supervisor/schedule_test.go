@@ -142,22 +142,33 @@ func TestContextAndRoles(t *testing.T) {
 	}
 }
 func TestRoomPersistence(t *testing.T) {
-	r, a, _ := studio(t)
-	h := r.hub
-	h.recent = filepath.Join(t.TempDir(), "recent.json")
+	dir := t.TempDir()
+	h := newHub(10, dir)
+	if err := h.newRoom(&client{}, session.Request{Text: "lab"}); err != nil {
+		t.Fatal(err)
+	}
+	r := h.rooms[0]
+	a := &process{hub: h, room: r, Session: session.Session{ID: "A", Title: "A", AgentName: "Mock", AgentID: "kilo-acp", CWD: t.TempDir(), Executable: "/mock", PID: 123, Status: "running", Model: "org/model"}, rpc: &conversation{thread: "A", seq: 2}, in: make(chan string, 64)}
+	r.members = append(r.members, a)
 	a.profile.Role = "review"
 	a.Permission = "secret"
 	r.note("private")
 	if err := h.saveRooms(); err != nil {
 		t.Fatal(err)
 	}
-	h = newHub(10, h.recent)
+	h.close()
+	h = newHub(10, dir)
+	defer h.close()
 	if len(h.rooms) != 1 {
 		t.Fatal(h.roomErr)
 	}
 	restored := h.rooms[0]
-	if restored.members[0].profile.Role != "review" || restored.members[0].PID != 0 || restored.members[0].Permission != "" || len(restored.history) != 0 {
-		t.Fatal("bad restore")
+	if len(restored.members) != 1 || restored.members[0].profile.Role != "review" || restored.members[0].PID != 0 || restored.members[0].Permission != "" {
+		t.Fatal("bad restore", restored.members)
+	}
+	h.ensureRoomHistory(restored)
+	if len(restored.history) != 1 || restored.history[0].Text != "private" {
+		t.Fatal("history not restored", restored.history)
 	}
 }
 func TestMeteredCycle(t *testing.T) {

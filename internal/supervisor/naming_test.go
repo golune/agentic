@@ -3,7 +3,6 @@ package supervisor
 import (
 	"io"
 	"net/http"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -20,7 +19,8 @@ func TestSessionTitle(t *testing.T) {
 	for _, scenario := range []string{"success", "failure", "manual", "renamed", "disabled", "sensitive"} {
 		t.Run(scenario, func(t *testing.T) {
 			t.Setenv("KILO_API_KEY", "fixture")
-			h := newHub(10, filepath.Join(t.TempDir(), "recent.json"))
+			dir := t.TempDir()
+			h := newHub(10, dir)
 			p := &process{Session: session.Session{ID: "a", Title: "Original", Untitled: scenario != "manual", AgentID: "kilo-acp", Status: "running"}, rpc: &conversation{thread: "test"}, in: make(chan string, 4)}
 			h.sessions = []*process{p}
 			cfg := utility.Defaults()
@@ -100,7 +100,7 @@ func TestSessionTitle(t *testing.T) {
 			if scenario == "manual" {
 				h.save()
 			}
-			again := newHub(10, h.recent)
+			again := newHub(10, dir)
 			if len(again.sessions) != 1 || again.sessions[0].Title != want || again.sessions[0].Untitled {
 				t.Fatal("persistence", again.sessions)
 			}

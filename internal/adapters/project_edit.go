@@ -111,6 +111,9 @@ func (p *RTKPlan) Apply() (err error) {
 	if err = os.MkdirAll(dir, 0700); err != nil {
 		return err
 	}
+	if err = os.Chmod(dir, 0700); err != nil {
+		return err
+	}
 	state, err := os.OpenRoot(dir)
 	if err != nil {
 		return err

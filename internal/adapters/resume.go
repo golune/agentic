@@ -1,0 +1,191 @@
+package adapters
+
+import (
+	"regexp"
+	"strings"
+)
+
+// ValidSessionID accepts only conservative identifiers from terminal output or
+// inference. Identifiers are passed as argv values, never through a shell.
+func ValidSessionID(id string) bool {
+	if len(id) < 4 || len(id) > 128 {
+		return false
+	}
+	if id[0] == '-' || id[0] == '.' {
+		return false
+	}
+	for _, r := range id {
+		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
+			continue
+		}
+		switch r {
+		case '.', '_', ':', '-':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+func plausibleSessionID(id string) bool {
+	if !ValidSessionID(id) {
+		return false
+	}
+	hasDigit, hasSeparator := false, false
+	for _, r := range id {
+		if r >= '0' && r <= '9' {
+			hasDigit = true
+		}
+		if r == '.' || r == '_' || r == ':' || r == '-' {
+			hasSeparator = true
+		}
+	}
+	return hasDigit || hasSeparator || len(id) >= 16
+}
+
+func resumeBase(id string) string {
+	base := For(id).Base
+	switch base {
+	case "claude":
+		return "claude-code"
+	case "free_pi_cli":
+		return "free-pi-cli"
+	}
+	return base
+}
+
+// ResumeSupported reports whether Agentic knows a safe resume invocation for
+// the registered agent executable.
+func ResumeSupported(id string) bool {
+	switch resumeBase(id) {
+	case "codex", "kilo", "opencode", "freebuff", "free-pi-cli", "claude-code", "gemini-cli", "crush":
+		return true
+	}
+	return false
+}
+
+// ResumeArgs builds argv for a native agent resume invocation. The executable
+// is always p.Executable; only these validated arguments are added.
+func ResumeArgs(id, sessionID, model string) ([]string, bool) {
+	if !ResumeSupported(id) || !ValidSessionID(sessionID) {
+		return nil, false
+	}
+	modelArgs := func() []string {
+		if model == "" || !For(id).Model {
+			return nil
+		}
+		return []string{"--model", model}
+	}
+	switch resumeBase(id) {
+	case "codex":
+		args := []string{"resume"}
+		args = append(args, modelArgs()...)
+		return append(args, sessionID), true
+	case "kilo", "opencode":
+		args := []string{"--session", sessionID}
+		return append(args, modelArgs()...), true
+	case "freebuff":
+		return []string{"--continue", sessionID}, true
+	case "free-pi-cli":
+		args := []string{"--session", sessionID}
+		return append(args, modelArgs()...), true
+	case "claude-code", "gemini-cli":
+		args := []string{"--resume", sessionID}
+		return append(args, modelArgs()...), true
+	case "crush":
+		return []string{"--session", sessionID}, true
+	}
+	return nil, false
+}
+
+var token = `([A-Za-z0-9][A-Za-z0-9._:-]{3,127})`
+
+func agentNames(id string) []string {
+	switch resumeBase(id) {
+	case "codex":
+		return []string{"codex"}
+	case "kilo":
+		return []string{"kilo"}
+	case "opencode":
+		return []string{"opencode"}
+	case "freebuff":
+		return []string{"freebuff"}
+	case "free-pi-cli":
+		return []string{"free-pi-cli", "free_pi_cli"}
+	case "claude-code":
+		return []string{"claude", "claude-code"}
+	case "gemini-cli":
+		return []string{"gemini", "gemini-cli"}
+	case "crush":
+		return []string{"crush"}
+	}
+	return nil
+}
+
+func commandPatterns(id string) []*regexp.Regexp {
+	var patterns []*regexp.Regexp
+	names := agentNames(id)
+	flags := ""
+	switch resumeBase(id) {
+	case "codex":
+		flags = `resume\s+`
+	case "freebuff":
+		flags = `--continue\s+`
+	case "claude-code", "gemini-cli":
+		flags = `(?:--resume|-r)\s+`
+	default:
+		flags = `(?:--session|-s)\s+`
+	}
+	for _, name := range names {
+		n := regexp.QuoteMeta(name)
+		patterns = append(patterns,
+			regexp.MustCompile(`(?i)(?:^|[\s/\\'"`+"`"+`(])`+n+`(?:\.exe)?\s+`+flags+token+`(?:\s|$|[`+"`"+`'".,;:)])`),
+		)
+	}
+	return patterns
+}
+
+var sessionLabel = regexp.MustCompile(`(?i)\b(?:session(?:\s+id)?|conversation(?:\s+id)?)\s*[:=]\s*` + token + `(?:\s|$|[` + "`" + `'".,;:)])`)
+
+// ParseSessionID extracts a reported session identifier deterministically.
+// It reads the most recent matching lines first and rejects unsafe tokens.
+func ParseSessionID(id, transcript string) string {
+	if !ResumeSupported(id) || transcript == "" {
+		return ""
+	}
+	lines := strings.Split(transcript, "\n")
+	commands := commandPatterns(id)
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := strings.TrimSpace(lines[i])
+		if line == "" {
+			continue
+		}
+		for _, re := range commands {
+			if m := re.FindStringSubmatch(line); len(m) == 2 {
+				candidate := strings.TrimRight(m[1], ".,;:")
+				if plausibleSessionID(candidate) {
+					return candidate
+				}
+			}
+		}
+		if m := sessionLabel.FindStringSubmatch(line); len(m) == 2 {
+			candidate := strings.TrimRight(m[1], ".,;:")
+			if plausibleSessionID(candidate) {
+				return candidate
+			}
+		}
+	}
+	return ""
+}
+
+// HasResumeHint reports whether output mentions resumable session information.
+// It limits inference fallback calls to terminals that might contain an ID.
+func HasResumeHint(transcript string) bool {
+	lower := strings.ToLower(transcript)
+	for _, hint := range []string{"resume", "continue", "session id", "session:", "conversation id", "conversation:"} {
+		if strings.Contains(lower, hint) {
+			return true
+		}
+	}
+	return false
+}

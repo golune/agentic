@@ -714,5 +714,12 @@ func (p *process) handleACPTool(event string, u acpToolUpdate) {
 		traceToolAction(seq, "supervisor", action, subsystem, entry.ID, owner, p.rpc.thread, id, entry.ToolStatus, len(p.rpc.history), len(entry.ToolInput), len(entry.ToolOutput))
 		traceToolAction(seq, "solo", action, "conversation.history", entry.ID, owner, p.rpc.thread, id, entry.ToolStatus, len(p.rpc.history), len(entry.ToolInput), len(entry.ToolOutput))
 	}
+	if p.room != nil {
+		if h := p.room.hub; h != nil {
+			h.saveRoomHistory(p.room)
+		}
+	} else if p.hub != nil {
+		p.hub.saveSessionHistory(p)
+	}
 	p.Phase = "executing"
 }

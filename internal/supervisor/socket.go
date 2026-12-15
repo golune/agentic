@@ -12,12 +12,13 @@ import (
 	"time"
 
 	"github.com/kilocode/agentic/internal/session"
+	"github.com/kilocode/agentic/internal/xdg"
 )
 
 // socketProtocol invalidates connections to an older background supervisor
 // after transcript storage or wire semantics change. Without this, a rebuilt
 // client can keep talking to a detached process that still runs old code.
-const socketProtocol = "2"
+const socketProtocol = "3"
 
 func socketPath(dir string) string {
 	return filepath.Join(dir, "agentic-v"+socketProtocol+".sock")
@@ -97,7 +98,9 @@ func Serve(limit int) error {
 		return errors.New("expected Unix listener")
 	}
 	listener.SetUnlinkOnClose(true)
-	return newHub(limit, "recent.json").serve(listener)
+	h := newHub(limit, xdg.StateDir())
+	defer h.close()
+	return h.serve(listener)
 }
 
 type client struct {

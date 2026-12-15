@@ -58,6 +58,14 @@ func (p *process) receiveACP(b []byte) {
 		return
 	}
 	if m.Error != nil {
+		if a.resuming && a.sessionCall > 0 && string(m.ID) == strconv.Itoa(a.sessionCall) {
+			a.resuming, a.loading, a.sessionCall = false, false, 0
+			a.thread, a.resume = "", ""
+			p.setAgentSession("")
+			p.call("session/new", object{"cwd": p.CWD, "mcpServers": []object{}})
+			a.sessionCall = a.seq
+			return
+		}
 		p.add("Error", m.Error.Message, false)
 		if p.Initializing {
 			p.Status = "error"
@@ -78,30 +86,51 @@ func (p *process) receiveACP(b []byte) {
 				p.add("Error", "Unsupported ACP version", false)
 				return
 			}
-			p.call("session/new", object{"cwd": p.CWD, "mcpServers": []string{}})
-		case "2":
-			a.thread = m.Result.SessionID
-			p.reportedModel = m.Result.Models.CurrentModelID
-			var models []string
-			for _, cfg := range m.Result.ConfigOptions {
-				if cfg.ID == "model" {
-					if p.Model == "" {
-						_ = json.Unmarshal(cfg.CurrentValue, &p.reportedModel)
+			if a.resuming && a.resume != "" {
+				a.loading = true
+				a.thread = a.resume
+				p.call("session/load", object{"sessionId": a.resume, "cwd": p.CWD, "mcpServers": []object{}})
+			} else {
+				p.call("session/new", object{"cwd": p.CWD, "mcpServers": []object{}})
+			}
+			a.sessionCall = a.seq
+		default:
+			if a.sessionCall > 0 && string(m.ID) == strconv.Itoa(a.sessionCall) {
+				a.loading = false
+				if a.resuming {
+					a.thread = a.resume
+					if m.Result.SessionID != "" {
+						a.thread = m.Result.SessionID
 					}
-					for _, o := range cfg.Options {
-						if o.Value != "" {
-							models = append(models, o.Value)
+					a.resuming, a.resume = false, ""
+				} else {
+					a.thread = m.Result.SessionID
+				}
+				if a.thread != "" {
+					p.setAgentSession(a.thread)
+				}
+				p.reportedModel = m.Result.Models.CurrentModelID
+				var models []string
+				for _, cfg := range m.Result.ConfigOptions {
+					if cfg.ID == "model" {
+						if p.Model == "" {
+							_ = json.Unmarshal(cfg.CurrentValue, &p.reportedModel)
+						}
+						for _, o := range cfg.Options {
+							if o.Value != "" {
+								models = append(models, o.Value)
+							}
 						}
 					}
 				}
+				p.Models = models
+				if p.Model != "" {
+					p.call("session/set_config_option", object{"sessionId": a.thread, "configId": "model", "value": p.Model})
+				} else {
+					p.Initializing = false
+				}
+				return
 			}
-			p.Models = models
-			if p.Model != "" {
-				p.call("session/set_config_option", object{"sessionId": a.thread, "configId": "model", "value": p.Model})
-			} else {
-				p.Initializing = false
-			}
-		default:
 			if m.Result.StopReason != "" {
 				switch m.Result.StopReason {
 				case "end_turn":
@@ -123,7 +152,7 @@ func (p *process) receiveACP(b []byte) {
 			p.nextApproval()
 		}
 	case "session/update":
-		if m.Params.SessionID != a.thread {
+		if m.Params.SessionID != a.thread || a.loading {
 			return
 		}
 		p.Activity = time.Now()

@@ -14,6 +14,7 @@ import (
 	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/supervisor"
 	"github.com/kilocode/agentic/internal/tui"
+	"github.com/kilocode/agentic/internal/xdg"
 )
 
 func main() {
@@ -30,11 +31,7 @@ func run() error {
 		}
 		return supervisor.Serve(limit)
 	}
-	dir, err := os.UserConfigDir()
-	if err != nil {
-		return err
-	}
-	cfg, err := config.NewService(filepath.Join(dir, "agentic", config.DefaultConfigFile))
+	cfg, err := config.NewService(filepath.Join(xdg.ConfigDir(), config.DefaultConfigFile))
 	if err != nil {
 		return err
 	}
