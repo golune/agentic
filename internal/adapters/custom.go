@@ -366,3 +366,35 @@ func init() {
 		discoveryKnownAliases[alias] = true
 	}
 }
+
+func customIDTaken(id string, existing []CustomAgent) bool {
+	if reservedID(id) {
+		return true
+	}
+	for _, c := range existing {
+		if c.ID == id {
+			return true
+		}
+		for _, mode := range CustomAgentModes(c) {
+			if mode == id {
+				return true
+			}
+		}
+	}
+	for _, suffix := range []string{"-acp", "-rpc"} {
+		if reservedID(id + suffix) {
+			return true
+		}
+		for _, c := range existing {
+			if c.ID == id+suffix {
+				return true
+			}
+			for _, mode := range CustomAgentModes(c) {
+				if mode == id+suffix {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
