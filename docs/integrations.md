@@ -21,3 +21,11 @@ The columns below are deliberately separate:
   during this change. **No upstream CLI was live-tested here.** Install and
   verify each CLI with its own authentication and version before relying on
   it. Protocol compatibility depends on that installed version.
+
+No integration is auto-installed. Built-ins that are not executable on `PATH`
+remain visible in `/agent` and show their install instructions and upstream
+docs in `/agent inspect <id>`. Install commands in the catalogue are guidance;
+always prefer the linked upstream documentation for the current release and
+platform. A missing dependency never starts a background process or makes a
+network request.
+
