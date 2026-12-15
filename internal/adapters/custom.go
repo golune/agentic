@@ -1,0 +1,24 @@
+package adapters
+
+// CustomProtocol is one protocol selected for a custom integration. Args, when
+// non-nil (including an explicit empty slice), overrides the integration's
+// shared launch arguments for this protocol.
+type CustomProtocol struct {
+	Protocol Protocol `json:"protocol"`
+	Args     []string `json:"args,omitempty"`
+	// ArgsSet records an explicit (possibly empty) protocol-specific override.
+	ArgsSet bool `json:"args_set,omitempty"`
+}
+
+// CustomAgent is a user-registered integration persisted in config.
+type CustomAgent struct {
+	ID         string           `json:"id"`
+	Name       string           `json:"name"`
+	Executable string           `json:"executable"`
+	Args       []string         `json:"args,omitempty"`
+	Protocols  []CustomProtocol `json:"protocols"`
+	// Model advertises explicit model selection for the PTY mode. The model
+	// flag defaults to --model.
+	Model     bool   `json:"model,omitempty"`
+	ModelFlag string `json:"model_flag,omitempty"`
+}
