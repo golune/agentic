@@ -94,4 +94,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g freebuff",
 		Docs:         "https://codebuff.com",
 	},
+	{
+		ID: "free-pi-cli", Name: "Free-Pi-CLI", Description: "Free-Pi command-line coding agent.",
+		Executables:  []string{"free-pi-cli", "free_pi_cli"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapProjects),
+		Modes:        []Mode{pty("free-pi-cli", true)},
+		Resume:       &Resume{Args: []string{"--session", "{session}", "--model", "{model}"}, Flags: [][]string{{"-s"}}},
+		Install:      "Install Free-Pi-CLI from its project release page.",
+		Docs:         "https://github.com/Free-Pi-CLI",
+	},
 }
