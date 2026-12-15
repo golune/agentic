@@ -2,10 +2,30 @@ package supervisor
 
 import (
 	"context"
+	"slices"
 
+	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/utility"
 )
+
+// uniqueUUID never repeats a UUID that a known session already holds.
+func (s *hub) uniqueUUID() string {
+	for {
+		id := session.NewUUID()
+		if !slices.ContainsFunc(s.sessions, func(p *process) bool { return p.UUID == id }) {
+			return id
+		}
+	}
+}
+
+// named composes the generated name and keeps the session UUID stable.
+func (s *hub) named(p *process, name string) string {
+	if p.UUID == "" {
+		p.UUID = s.uniqueUUID()
+	}
+	return session.Name(name, string(adapters.For(p.AgentID).Protocol), p.UUID)
+}
 
 // Called under the hub lock only after an explicit prompt was accepted.
 // A manual rename always wins, including after a detach or process restart.
@@ -22,7 +42,7 @@ func (s *hub) nameFirst(p *process, r session.Request) {
 		s.save()
 		return
 	}
-	p.Title = fallback
+	p.Title = s.named(p, fallback)
 	s.save()
 	// A large broadcast should never fan out unbounded catalog requests.
 	// Additional sessions already have a persistent local title.
@@ -46,7 +66,7 @@ func (s *hub) nameFirst(p *process, r session.Request) {
 		p.Naming = false
 		p.cancelName = nil
 		if err == nil && !credential.MatchString(title) {
-			p.Title = title
+			p.Title = s.named(p, title)
 			s.save()
 		}
 		s.notify()

@@ -83,7 +83,7 @@ func (s *hub) save() {
 	}
 	var recent []session.Session
 	for _, p := range s.sessions[:min(20, len(s.sessions))] {
-		recent = append(recent, session.Session{Untitled: p.Untitled, ID: p.ID, Title: p.Title, AgentID: p.AgentID, AgentName: p.AgentName, Executable: p.Executable, CWD: p.CWD, Model: p.Model, Status: "stopped"})
+		recent = append(recent, session.Session{Untitled: p.Untitled, ID: p.ID, UUID: p.UUID, Title: p.Title, AgentID: p.AgentID, AgentName: p.AgentName, Executable: p.Executable, CWD: p.CWD, Model: p.Model, Status: "stopped"})
 	}
 	b, _ := json.Marshal(recent)
 	if os.WriteFile(s.recent+".tmp", b, 0600) == nil {
@@ -196,7 +196,8 @@ func (s *hub) handle(c *client, r session.Request) error {
 		if _, err := adapters.Args(r.Agent.ID, r.Model); err != nil {
 			return err
 		}
-		p := &process{Session: session.Session{ID: rand.Text()[:10], Untitled: r.Title == "", Title: title, Model: r.Model, Draft: r.Draft, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
+		p := &process{Session: session.Session{ID: rand.Text()[:10], UUID: s.uniqueUUID(), Untitled: r.Title == "", Model: r.Model, Draft: r.Draft, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
+		p.Title = s.named(p, title)
 		s.sessions = append([]*process{p}, s.sessions...)
 		c.active = p.ID
 		s.save()
@@ -263,7 +264,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 				p.cancelName = nil
 			}
 			p.Untitled, p.Naming = false, false
-			p.Title = r.Text
+			p.Title = s.named(p, r.Text)
 			s.save()
 		case "clear":
 			if p.vt != nil {

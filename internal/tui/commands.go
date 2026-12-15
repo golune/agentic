@@ -360,6 +360,16 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		}
 		m.notice = "Agent unavailable · /refresh"
 	case "sessions", "switch", "resume", "status", "resources":
+		if name == "resume" && arg == "" {
+			if s := m.current(); s != nil && !s.Shared {
+				if s.PID == 0 {
+					m.request(session.Request{Op: "resume", ID: s.ID})
+				} else {
+					m.notice = "Session already running"
+				}
+				return nil
+			}
+		}
 		if arg != "" {
 			for _, s := range m.sideRows() {
 				if s.ID == arg || s.Title == arg {

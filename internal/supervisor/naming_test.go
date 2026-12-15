@@ -91,6 +91,9 @@ func TestSessionTitle(t *testing.T) {
 			}
 			h.mu.Lock()
 			defer h.mu.Unlock()
+			if scenario != "manual" && scenario != "disabled" && scenario != "sensitive" {
+				want = session.Name(want, "ACP", p.UUID)
+			}
 			if p.Naming || p.Title != want {
 				t.Fatal(p.Title, want)
 			}

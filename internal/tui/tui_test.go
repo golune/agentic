@@ -411,6 +411,21 @@ func TestAnimatedDashboardLayouts(t *testing.T) {
 	}
 }
 
+func TestResumeFocusedSession(t *testing.T) {
+	m, out := model(t)
+	m.Update(session.Snapshot{Active: "abc", Sessions: []session.Session{{ID: "abc", Title: "agentic-kilo-pty-8f4c2a91-7b36-4e08-a5d2-c19f63e740b", AgentID: "kilo", Status: "stopped"}}})
+	for len(out) > 0 {
+		<-out
+	}
+	m.command("resume", "")
+	if len(out) != 1 {
+		t.Fatal("missing resume request")
+	}
+	if r := <-out; r.Op != "resume" || r.ID != "abc" {
+		t.Fatal(r)
+	}
+}
+
 func TestSharedRoomSetupFromDashboard(t *testing.T) {
 	m, out := model(t)
 	m.cwd = t.TempDir()

@@ -23,7 +23,7 @@ type Session struct {
 	Phase                                                 string
 	Tokens, Used, Window                                  int64
 	Models                                                []string
-	ID, Title, AgentID, AgentName, Executable, CWD, Model string
+	ID, UUID, Title, AgentID, AgentName, Executable, CWD, Model string
 	Status, Detail, Draft, Permission, RequestID          string
 	PID                                                   int
 	Activity                                              time.Time
