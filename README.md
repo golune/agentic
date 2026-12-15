@@ -100,7 +100,9 @@ the wrong binary is never launched.
 Choose **RPC** or **ACP** for Agentic's own conversation, Markdown, syntax
 highlighting, expandable tool output, approval review and composer. The
 picker offers these modes by installed executable. Compatibility depends
-on the CLI version and authentication.
+on the CLI version and authentication. See the
+[integration catalogue](docs/integrations.md) for the current implemented,
+automatically tested and live-tested status of each agent.
 
 | ID | Transport |
 |---|---|
