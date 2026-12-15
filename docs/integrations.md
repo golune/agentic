@@ -123,3 +123,5 @@ binaries and protocol collisions are rejected before saving.
 Other commands:
 
 - `/agent` or `/agent list`: list Custom and Built-in entries with availability.
+- `/agent inspect <id>`: show category, executable, protocols, arguments and
+  install/docs guidance for unavailable built-ins.
