@@ -17,3 +17,7 @@ The columns below are deliberately separate:
   custom registration/validation/config persistence and the `/agent` workflow.
   These tests do not start upstream CLIs. They are not a claim that a vendor's
   current release implements a protocol exactly as documented.
+- **Live-tested**: an actual authenticated CLI was run against the integration
+  during this change. **No upstream CLI was live-tested here.** Install and
+  verify each CLI with its own authentication and version before relying on
+  it. Protocol compatibility depends on that installed version.
