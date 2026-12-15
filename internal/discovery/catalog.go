@@ -320,4 +320,13 @@ var builtinList = []Builtin{
 		Install:      "npm i -g reasonix",
 		Docs:         "https://reasonix.io/docs/",
 	},
+	{
+		ID: "jcode", Name: "jcode", Description: "jcode terminal coding agent.",
+		Executables:  []string{"jcode"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("jcode", true), acp("jcode-acp", "acp")},
+		Resume:       &Resume{Args: []string{"--resume", "{session}", "--model", "{model}"}},
+		Install:      "curl -fsSL https://jcode.sh/install | bash",
+		Docs:         "https://jcode.sh/docs",
+	},
 }
