@@ -293,4 +293,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g @github/copilot",
 		Docs:         "https://docs.github.com/en/copilot/how-tos/copilot-cli/set-up-copilot-cli/install-copilot-cli",
 	},
+	{
+		ID: "factory-droid", Name: "Factory Droid", Description: "Factory's Droid terminal coding agent.",
+		Executables:  []string{"droid"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("factory-droid", true), acp("factory-droid-acp", "exec", "--output-format", "acp")},
+		Resume:       &Resume{Args: []string{"--resume", "{session}", "--model", "{model}"}, Flags: [][]string{{"-r"}, {"--session-id"}}},
+		Install:      "npm install -g droid",
+		Docs:         "https://docs.factory.ai/cli/droid-exec/overview",
+	},
 }
