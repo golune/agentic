@@ -38,3 +38,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 
 | Agent | ID | Executables | Protocol modes | Deterministic PTY resume | Notes / upstream limitations |
 |---|---|---|---|---|---|
+| OpenAI Codex | `codex` | `codex` | PTY, `codex-rpc` (Codex app-server) | `resume [--model M] ID` | Existing integration; RPC streams reasoning, tools and usage. |
