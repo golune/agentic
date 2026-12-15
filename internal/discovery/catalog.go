@@ -258,4 +258,12 @@ var builtinList = []Builtin{
 		Install:      "curl -fsSL https://ampcode.com/install.sh | bash",
 		Docs:         "https://ampcode.com/docs/cli",
 	},
+	{
+		ID: "amp-acp", Base: "amp", Name: "Amp", Description: "Amp through the amp-acp ACP adapter.",
+		Executables:  []string{"amp-acp"},
+		Capabilities: caps(CapChat, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{acp("amp-acp")},
+		Install:      "npm install -g amp-acp",
+		Docs:         "https://github.com/tao12345666333/amp-acp",
+	},
 }
