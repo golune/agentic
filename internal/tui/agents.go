@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -114,4 +115,29 @@ func findBuiltin(query string) (discovery.Builtin, bool) {
 		}
 	}
 	return discovery.Builtin{}, false
+}
+
+func modeList(b discovery.Builtin) string {
+	var lines []string
+	for _, m := range b.Modes {
+		proto := string(m.Protocol)
+		args := strings.TrimSpace(adapters.FormatArgs(m.Args))
+		if args == "" {
+			args = "(none)"
+		}
+		model := "native model selector"
+		if m.Model {
+			if m.Protocol == adapters.Native {
+				flag := m.ModelFlag
+				if flag == "" {
+					flag = "--model"
+				}
+				model = "explicit model via " + flag
+			} else {
+				model = "protocol model selection"
+			}
+		}
+		lines = append(lines, fmt.Sprintf("  %-4s %-20s args: %s · %s", proto, m.ID, args, model))
+	}
+	return strings.Join(lines, "\n")
 }
