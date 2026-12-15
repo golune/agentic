@@ -104,7 +104,12 @@ on the CLI version and authentication. See the
 [integration catalogue](docs/integrations.md) for the current implemented,
 automatically tested and live-tested status of each agent.
 
-| ID | Transport |
+## Custom agents
+
+Register, inspect, edit or remove your own locally installed agents through
+one slash command family:
+
+| Command | Effect |
 |---|---|
 | codex-rpc | Codex app-server over stdio |
 | kilo-acp | Kilo Code acp over stdio |
