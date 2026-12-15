@@ -92,11 +92,12 @@ func Serve(limit int) error {
 }
 
 type client struct {
-	active string
-	w, h   int
-	views  map[string]*position
-	notice string
-	wake   chan struct{}
+	inspection string
+	active     string
+	w, h       int
+	views      map[string]*position
+	notice     string
+	wake       chan struct{}
 }
 
 func (s *hub) serve(ln *net.UnixListener) error {
@@ -125,6 +126,9 @@ func (s *hub) serve(ln *net.UnixListener) error {
 		s.mu.Lock()
 		s.listener = ln
 		v := &client{wake: make(chan struct{}, 1), w: 80, h: 20}
+		if s.roomErr != nil {
+			v.notice = s.roomErr.Error()
+		}
 		s.clients[v] = true
 		for _, p := range s.sessions {
 			if p.PID != 0 {

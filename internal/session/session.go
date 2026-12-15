@@ -11,6 +11,10 @@ import (
 
 // Session is a value snapshot, never a pointer to mutable process state.
 type Session struct {
+	Policy                                                Policy
+	Archived, Paused                                      bool
+	Pending, Running                                      []string
+	Spent, Cost                                           int64
 	Shared                                                bool
 	Members                                               []Member
 	Speaker                                               string
@@ -29,9 +33,17 @@ func (s Session) Structured() bool {
 }
 func (s Session) ACP() bool { return adapters.For(s.AgentID).Protocol == adapters.ACP }
 
-type Member struct{ Name, Agent, Model, State, CWD string }
+type Member struct {
+	Name, Agent, Model, State, CWD string
+	Profile                        Profile
+	Tokens, Used                   int64
+	PID                            int
+	Models                         []string
+}
 
 type Request struct {
+	Defaults                   *Policy
+	Mode                       string
 	Relay                      bool
 	Prefix, Target             string
 	Rounds                     int
@@ -43,8 +55,12 @@ type Request struct {
 	Mouse                      uv.Mouse
 }
 
-type Message struct{ Role, Text, Speaker string }
+type Message struct {
+	Role, Text, Speaker, Avatar, Color string
+	Cycle, Turn                        int
+}
 type Snapshot struct {
+	Inspection                                   string
 	Alternate, MouseReporting, AllMotion, Unread bool
 	Sessions, Rooms                              []Session
 	Active, Notice                               string
@@ -58,6 +74,10 @@ type Snapshot struct {
 // State only claims a turn phase if the integration reported one.
 func (s Session) State() string {
 	switch {
+	case s.Archived:
+		return "archived"
+	case s.Paused:
+		return "paused"
 	case s.Status == "error":
 		return "failed"
 	case s.PID == 0 && !s.Shared:

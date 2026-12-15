@@ -26,6 +26,7 @@ import (
 )
 
 type hub struct {
+	roomErr  error
 	mu       sync.Mutex
 	sessions []*process
 	rooms    []*room
@@ -35,6 +36,11 @@ type hub struct {
 	recent   string
 }
 type process struct {
+	profile                        session.Profile
+	lastContext, answer, workspace string
+	turn                           int
+	timer                          *time.Timer
+	usage                          int64
 	session.Session
 	terminal
 	file          *os.File
@@ -57,6 +63,7 @@ func newHub(limit int, path string) *hub {
 			s.sessions = append(s.sessions, &process{Session: m})
 		}
 	}
+	s.loadRooms()
 	return s
 }
 
@@ -113,6 +120,7 @@ func (s *hub) notify() {
 
 func (s *hub) snapshot(v *client) session.Snapshot {
 	f := session.Snapshot{Active: v.active, Notice: v.notice}
+	f.Inspection, v.inspection = v.inspection, ""
 	v.notice = ""
 	for _, room := range s.rooms {
 		f.Rooms = append(f.Rooms, room.snapshot())
@@ -142,11 +150,22 @@ func (s *hub) handle(c *client, r session.Request) error {
 		c.w, c.h = min(r.Width, 500), min(r.Height, 200)
 	}
 	if r.Op == "room" {
-		return s.newRoom(c, r)
+		err := s.newRoom(c, r)
+		if err == nil {
+			err = s.saveRooms()
+		}
+		return err
 	}
 	for i, room := range s.rooms {
 		if r.ID == room.ID {
-			return s.handleRoom(c, i, r)
+			err := s.handleRoom(c, i, r)
+			if err == nil {
+				switch r.Op {
+				case "room", "add", "remove", "lead", "profile", "policy", "archive", "rename", "duplicate", "disband", "restore", "relaunch":
+					err = s.saveRooms()
+				}
+			}
+			return err
 		}
 	}
 	if r.Op == "new" {
@@ -367,6 +386,7 @@ func (s *hub) launch(p *process) (err error) {
 		if err = cmd.Start(); err != nil {
 			return err
 		}
+		p.reportedModel = ""
 		p.rpc = &conversation{}
 		p.Initializing = true
 	} else {

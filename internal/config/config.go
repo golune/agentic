@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/theme"
 )
 
@@ -41,21 +42,24 @@ func AllThemes() []Theme {
 
 // Config is the Agentic configuration.
 type Config struct {
-	GlobalPrompt  string `json:"global_prompt,omitempty"`
-	Rounds        int    `json:"rounds"`
-	ComposerRows  int    `json:"composer_rows"`
-	WheelLines    int    `json:"wheel_lines"`
-	SkipIntro     bool   `json:"skip_intro"`
-	QuietEffects  bool   `json:"quiet_effects"`
-	HideParticles bool   `json:"hide_particles"`
-	HideArt       bool   `json:"hide_art"`
-	ExpandTools   bool   `json:"expand_tools"`
-	PlainText     bool   `json:"plain_text"`
-	NerdFont      bool   `json:"nerd_font"`
-	HideUsage     bool   `json:"hide_usage"`
-	Animations    string `json:"animations"`
-	FPS           int    `json:"fps"`
-	ReducedMotion bool   `json:"reduced_motion"`
+	Defaults      session.Policy `json:"room_defaults"`
+	Compact       bool           `json:"compact"`
+	Duration      int            `json:"motion_ms"`
+	GlobalPrompt  string         `json:"global_prompt,omitempty"`
+	Rounds        int            `json:"rounds"`
+	ComposerRows  int            `json:"composer_rows"`
+	WheelLines    int            `json:"wheel_lines"`
+	SkipIntro     bool           `json:"skip_intro"`
+	QuietEffects  bool           `json:"quiet_effects"`
+	HideParticles bool           `json:"hide_particles"`
+	HideArt       bool           `json:"hide_art"`
+	ExpandTools   bool           `json:"expand_tools"`
+	PlainText     bool           `json:"plain_text"`
+	NerdFont      bool           `json:"nerd_font"`
+	HideUsage     bool           `json:"hide_usage"`
+	Animations    string         `json:"animations"`
+	FPS           int            `json:"fps"`
+	ReducedMotion bool           `json:"reduced_motion"`
 
 	Collapsed bool `json:"collapsed"`
 	// Version is the config schema version.
@@ -74,7 +78,7 @@ type Config struct {
 func DefaultConfig() *Config {
 	home, _ := os.UserHomeDir()
 	return &Config{
-		Version: 1, Rounds: 1, ComposerRows: 4, WheelLines: 3,
+		Version: 1, Defaults: session.DefaultPolicy(), Duration: 850, Rounds: 1, ComposerRows: 4, WheelLines: 3,
 		Theme: ThemeMiku, Animations: "maximal", FPS: 24,
 		SocketDir:            filepath.Join(home, ".local", "state", "agentic", "run"),
 		OutputBufferMaxLines: 10000,
@@ -112,6 +116,12 @@ func (s *Service) load() error {
 	cfg := DefaultConfig()
 	if err := json.Unmarshal(data, cfg); err != nil {
 		return err
+	}
+	if err := cfg.Defaults.Validate(); err != nil {
+		return err
+	}
+	if cfg.Duration < 100 || cfg.Duration > 3000 {
+		return errors.New("motion_ms must be 100–3000")
 	}
 	cfg.Rounds = min(3, max(1, cfg.Rounds))
 	cfg.ComposerRows = min(10, max(1, cfg.ComposerRows))

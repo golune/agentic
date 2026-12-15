@@ -1,0 +1,187 @@
+package supervisor
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/kilocode/agentic/internal/session"
+)
+
+func studio(t *testing.T) (*room, *process, *process) {
+	t.Helper()
+	h := newHub(10, "")
+	if err := h.newRoom(&client{}, session.Request{Text: "lab"}); err != nil {
+		t.Fatal(err)
+	}
+	r := h.rooms[0]
+	for _, name := range []string{"A", "B"} {
+		r.members = append(r.members, &process{room: r, Session: session.Session{ID: name, Title: name, AgentName: "Mock", AgentID: "kilo-acp", CWD: t.TempDir(), Executable: "/mock", PID: 123, Status: "running", Model: "org/model"}, rpc: &conversation{thread: name, seq: 2}, in: make(chan string, 64)})
+	}
+	return r, r.members[0], r.members[1]
+}
+func complete(p *process, text string) {
+	p.add("Assistant", text, true)
+	p.Busy = false
+	p.Phase = "completed"
+	p.room.advance(p)
+}
+func TestModesAndLimits(t *testing.T) {
+	for _, mode := range session.Modes {
+		t.Run(mode, func(t *testing.T) {
+			r, a, b := studio(t)
+			r.Policy.Mode = mode
+			r.Policy.Supervisor = "A"
+			q := session.Request{Text: "solve"}
+			if mode == "manual" {
+				if r.start(q) == nil {
+					t.Fatal("manual launched")
+				}
+				q.Target = "A"
+			}
+			if err := r.start(q); err != nil {
+				t.Fatal(err)
+			}
+			if (mode == "parallel") != b.Busy {
+				t.Fatal("parallelism")
+			}
+			complete(a, "idea")
+			if mode != "manual" && !b.Busy {
+				t.Fatal("no handoff")
+			}
+			if strings.Contains(b.lastContext, "idea") != (mode != "sequential" && mode != "parallel" && mode != "manual") {
+				t.Fatal("wrong context", b.lastContext)
+			}
+			for i := 0; r.busy() && i < 9; i++ {
+				if b.Busy {
+					complete(b, "AGREE: yes")
+				} else if a.Busy {
+					complete(a, "AGREE: yes")
+				}
+			}
+			if r.busy() || mode == "consensus" && r.Phase != "consensus" || mode == "supervisor" && r.issued != 3 {
+				t.Fatal("did not finish", r.Phase, r.issued)
+			}
+			before := len(r.history)
+			if err := r.hub.editRoom(&client{}, r, session.Request{Op: "policy", Target: "mode", Text: "parallel"}); err != nil || len(r.history) < before {
+				t.Fatal("failed mode switch")
+			}
+		})
+	}
+}
+func TestParallelCancelConflictAndPause(t *testing.T) {
+	r, a, b := studio(t)
+	r.Policy.Mode = "parallel"
+	dir := b.CWD
+	b.CWD = filepath.Join(dir, "alias")
+	if err := os.Symlink(a.CWD, b.CWD); err != nil {
+		t.Fatal(err)
+	}
+	q := session.Request{Text: "work"}
+	if err := r.start(q); err != nil || b.Busy {
+		t.Fatal("overlap", err)
+	}
+	r.Paused = true
+	complete(a, "answer")
+	if b.Busy || !r.busy() {
+		t.Fatal("ignored pause")
+	}
+	r.Paused = false
+	r.dispatch()
+	complete(b, "done")
+	b.CWD = dir
+	if err := r.start(q); err != nil {
+		t.Fatal(err)
+	}
+	a.add("Assistant", "a", true)
+	b.add("Assistant", "b", true)
+	a.add("Assistant", "c", true)
+	if r.history[len(r.history)-2].Text != "ac" {
+		t.Fatal("interleaved chunks")
+	}
+	r.cancel("interrupted")
+	for _, p := range r.members {
+		found := false
+		for len(p.in) > 0 {
+			if strings.Contains(<-p.in, "session/cancel") {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("no cancellation")
+		}
+		complete(p, "")
+	}
+	if r.busy() || r.Phase != "interrupted" {
+		t.Fatal(r.Phase)
+	}
+}
+func TestContextAndRoles(t *testing.T) {
+	r, a, b := studio(t)
+	b.profile = session.Profile{Role: "reviewer", Prompt: "personal", Context: 180}
+	r.Policy.Prompt = "shared"
+	if err := r.start(session.Request{Text: "question", Prefix: "global"}); err != nil {
+		t.Fatal(err)
+	}
+	a.add("Assistant", "password=private", true)
+	a.add("Tool", "sensitive", false)
+	complete(a, strings.Repeat("猫", 500))
+	if len(b.lastContext) > 180 || !strings.Contains(b.lastContext, "org/model") || strings.Contains(b.lastContext, "private") || strings.Contains(b.lastContext, "sensitive") {
+		t.Fatal(b.lastContext)
+	}
+	if raw := <-b.in; !strings.Contains(raw, `global\n\nshared\n\nRole: reviewer\n\npersonal`) {
+		t.Fatal(raw)
+	}
+	b.profile.Permission = "deny"
+	b.receive([]byte(`{"id":"p","method":"session/request_permission","params":{"sessionId":"B","toolCall":{},"options":[{"kind":"allow_once","optionId":"allow"}]}}`))
+	if b.Permission != "" || !strings.Contains(<-b.in, "cancelled") {
+		t.Fatal("denial")
+	}
+}
+func TestRoomPersistence(t *testing.T) {
+	r, a, _ := studio(t)
+	h := r.hub
+	h.recent = filepath.Join(t.TempDir(), "recent.json")
+	a.profile.Role = "review"
+	a.Permission = "secret"
+	r.note("private")
+	if err := h.saveRooms(); err != nil {
+		t.Fatal(err)
+	}
+	h = newHub(10, h.recent)
+	if len(h.rooms) != 1 {
+		t.Fatal(h.roomErr)
+	}
+	restored := h.rooms[0]
+	if restored.members[0].profile.Role != "review" || restored.members[0].PID != 0 || restored.members[0].Permission != "" || len(restored.history) != 0 {
+		t.Fatal("bad restore")
+	}
+}
+func TestMeteredCycle(t *testing.T) {
+	r, a, b := studio(t)
+	for _, key := range []string{"turns", "iterations", "timeout", "concurrent", "context"} {
+		if r.Policy.Set(key, "-1") == nil {
+			t.Fatal(key)
+		}
+	}
+	r.Policy.Tokens = 50
+	if err := r.start(session.Request{Text: "test"}); err != nil {
+		t.Fatal(err)
+	}
+	a.usage = 51
+	complete(a, "done")
+	if b.Busy || r.busy() || r.Spent != 51 {
+		t.Fatal("token cap")
+	}
+	r.Policy.Tokens = 0
+	r.Policy.Turns = 1
+	if err := r.start(session.Request{Text: "test", Rounds: 100}); err != nil {
+		t.Fatal(err)
+	}
+	complete(a, "done")
+	if r.busy() {
+		t.Fatal("turn limit")
+	}
+
+}

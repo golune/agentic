@@ -117,6 +117,14 @@ func (p *process) add(role, text string, delta bool) {
 	msg := session.Message{Role: role, Text: text}
 	if p.room != nil {
 		msg.Speaker = p.identity()
+		msg.Avatar, msg.Color = p.profile.Avatar, p.profile.Color
+		msg.Turn, msg.Cycle = p.turn, p.room.cycle
+		if role == "Assistant" {
+			p.answer += text
+			if len(p.answer) > 65536 {
+				p.answer = strings.ToValidUTF8(p.answer[len(p.answer)-65536:], "")
+			}
+		}
 		p.room.history = appendMessage(p.room.history, msg, delta)
 		return
 	}
@@ -124,12 +132,25 @@ func (p *process) add(role, text string, delta bool) {
 }
 
 func appendMessage(h []session.Message, msg session.Message, delta bool) []session.Message {
-	if delta && len(h) > 0 && h[len(h)-1].Role == msg.Role && h[len(h)-1].Speaker == msg.Speaker {
-		h[len(h)-1].Text += msg.Text
-	} else {
-		h = append(h, msg)
+	idx := -1
+	if delta {
+		for i := len(h) - 1; i >= 0; i-- {
+			if h[i].Turn != msg.Turn || h[i].Cycle != msg.Cycle {
+				continue
+			}
+			if h[i].Role == msg.Role && h[i].Speaker == msg.Speaker {
+				idx = i
+			}
+			break
+		}
 	}
-	last := &h[len(h)-1]
+	if idx < 0 {
+		idx = len(h)
+		h = append(h, msg)
+	} else {
+		h[idx].Text += msg.Text
+	}
+	last := &h[idx]
 	if len(last.Text) > 65536 {
 		t := last.Text[len(last.Text)-65536:]
 		for !utf8.RuneStart(t[0]) {

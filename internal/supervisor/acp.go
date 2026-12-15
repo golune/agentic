@@ -110,6 +110,7 @@ func (p *process) receiveACP(b []byte) {
 			}
 			if m.Result.Usage.TotalTokens > 0 {
 				p.Tokens = m.Result.Usage.TotalTokens
+				p.usage = p.Tokens
 			}
 			p.Initializing = false
 			p.Busy = false
@@ -151,6 +152,11 @@ func (p *process) receiveACP(b []byte) {
 	case "session/request_permission":
 		// Only one-shot choices may be selected. Never turn a one-time decision
 		// into a persistent policy, even if the agent offers only persistent options.
+		if p.room != nil && (p.profile.Permission == "deny" || p.room.stopReason != "") {
+			p.acpReply(m.ID, "")
+			p.room.note(p.Title + " · permission denied")
+			return
+		}
 		q := approval{id: m.ID, token: rand.Text()}
 		for _, o := range m.Params.Options {
 			switch o.Kind {
