@@ -169,6 +169,10 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 		m.formKey(k)
 		return nil
 	}
+	if d.agent != nil {
+		m.agentKey(k)
+		return nil
+	}
 	key := k.String()
 	switch key {
 	case "esc", "ctrl+c":
