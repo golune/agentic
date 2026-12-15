@@ -8,10 +8,11 @@ share themes as plain JSON files without editing Agentic.
 ## Quick start
 
 1. Create `~/.config/agentic/themes/` if it does not exist.
-2. Copy [examples/ricer.json](examples/ricer.json) into that directory and
-   change its `"id"` to a unique lowercase name (for example `"my-ricer"`).
-3. Run `/theme reload`, then `/theme my-ricer`. The interface changes
-   immediately; no restart is needed.
+2. Copy [examples/example-theme.json](examples/example-theme.json) into that
+   directory. It is ready to use with the id `example-theme`; change its
+   `"id"` to a unique lowercase name if you want a separate variant.
+3. Run `/theme reload`, then `/theme example-theme` (or your new id). The
+   interface changes immediately; no restart is needed.
 4. Edit the file, run `/theme reload`, and switch again to see changes.
 5. Run `/theme validate path/to/theme.json` to check a file before sharing.
 
@@ -118,7 +119,8 @@ Style fields and palette values also accept semantic tokens: `bg`,
 | `info` | Informational emphasis |
 
 Missing roles are derived from the provided colors. For predictable results,
-set all twelve roles; the built-in Ricer theme is a complete example.
+set all twelve roles; [examples/example-theme.json](examples/example-theme.json)
+sets every role and component override.
 
 ### Per-component styles
 
@@ -190,7 +192,7 @@ when `frames` is present and `fetch` when `logo` is present.
 | `frames` | Required; 1–256 plain-text frames; each up to 60 lines |
 | `fps` | Animation rate, 1–60 (default 8) |
 | `colors` | Up to 12 gradient colors/tokens (default `primary`, `accent`) |
-| `color_cycle` | Booleans; cycle gradient over time (default `true`) |
+| `color_cycle` | Boolean; cycle gradient over time (default `true`) |
 
 Frames are stripped of terminal control characters and validated as UTF-8.
 They are centered and clipped to the available art region, so any terminal
@@ -215,6 +217,7 @@ and are lit and shaded with a z-buffer.
   ],
   "outer": "accent",
   "inner": "primary",
+  "colors": ["fg", "primary", "accent"],
   "shading_mode": "blocks",
   "light": "top-left",
   "spin": "xy",
@@ -230,8 +233,9 @@ and are lit and shaded with a z-buffer.
 
 | Field | Values / meaning |
 | --- | --- |
-| `outer` | Color/token for the outside relief (default `accent`) |
-| `inner` | Color/token for brighter/highlight relief (default `primary`) |
+| `outer` | Color/token for the outside relief when `colors` is omitted (default `accent`) |
+| `inner` | Color/token for brighter/highlight relief when `colors` is omitted (default `primary`) |
+| `colors` | Optional up to 12 color/token gradient stops painted across the logo, replacing `outer`/`inner` |
 | `shading_mode` | `ascii`, `blocks`, or `sextants` (default `ascii`) |
 | `shading` | Optional custom ASCII ramp of up to 32 runes; implies `ascii` mode |
 | `light` | `top-left`, `top-right`, `top`, `left`, `right`, `front`, `bottom-left`, `bottom-right` (default `top-left`) |
@@ -241,15 +245,21 @@ and are lit and shaded with a z-buffer.
 | `depth` | 0.1–10 (default 1) |
 	| `solid_edges` | Boolean; fill outer silhouettes more solidly |
 
-Rendering cost scales with the logo dimensions and the visible art region.
-Agentic clips artwork to the art pane and runs it through the existing
-single animation clock and frame-rate ceiling, so motion settings still
-control update frequency.
+Rendering cost scales with the logo dimensions and the visible art slot.
+Fetch artwork uses the same centered 8:3 art slot as the character themes:
+its size scales with the terminal, caps at 24 rows, and clips to the art
+pane. It runs through the existing single animation clock and frame-rate
+ceiling, so motion settings still control update frequency.
 
-## Built-in Ricer showcase
+## Default showcase and example theme
 
-`/theme ricer` is the default showcase for ricers and the reference
-implementation. It demonstrates:
+`/theme miku` is the default theme and the built-in showcase. It combines
+the cyan and sakura palette with the animated Hatsune Miku character, live
+effects and runtime theme switching.
+
+The standalone example theme is [examples/example-theme.json](examples/example-theme.json)
+with the id `example-theme`. It is not shipped as a built-in theme; copy it
+into your theme directory to use or customize it. It demonstrates:
 
 - A complete independent neon palette (`#050711` background, cyan primary,
   magenta accent, mint success, amber warning, pink error).
@@ -260,9 +270,7 @@ implementation. It demonstrates:
 - Eight procedural 32 × 12 frames: a scanline synthwave sun over a moving
   perspective grid with twinkling stars, played at 7 fps with color cycling.
 
-The copyable [examples/ricer.json](examples/ricer.json) is generated from
-the built-in definition. Change its `id` and install it in your theme
-directory to start customizing.
+`/theme example-theme` works after copying the file into your theme directory.
 
 ## System theme and distribution detection
 
@@ -281,15 +289,23 @@ NixOS, openSUSE (including Tumbleweed/Leap), Alpine, Void Linux, Manjaro,
 Linux Mint, Pop!_OS, elementary OS, Kali Linux, CentOS/RHEL, Rocky Linux,
 AlmaLinux, Solus, EndeavourOS and Chimera Linux.
 
-The palette is derived algorithmically from the brand's primary and
-secondary colors: tinted dark background/surface, readable primary/accent
-(contrast-adjusted), matching selection, border, muted text, and status
-colors. Branding remains visible while text contrast stays usable.
+The System theme polls the terminal's colorscheme with OSC 11/10/12 queries
+for background, foreground and cursor colors. It requests them when System is
+selected and re-polls every two seconds while it stays active. Background
+and foreground become the base surface and text colors; the cursor color is
+used as the accent when it remains readable. The distribution's primary and
+secondary brand colors are contrast-adjusted for the terminal background and
+provide remaining accents, selection, border and muted roles. When the
+terminal does not report colors, the palette falls back to the existing
+brand-derived dark/light scheme.
 
 The System artwork is an animated 3D fetch icon using the distribution's
-built-in plain-text logo, brand-derived inner/outer colors, block shading,
-top-left lighting, `xy` spin and 24 fps target rate. Its label shows the
-detected name, for example `System · Ubuntu`.
+built-in plain-text logo, rendered with quadrant blocks (`"shading_mode":
+"blocks"`). The logo is colorized with a gradient built from the polled
+terminal colorscheme (foreground, cursor/accent and distro primary), with
+distro accent/primary as fallback. It uses top-left lighting, `xy` spin and
+a 24 fps target rate, and scales in the same centered art slot as character
+artwork. Its label shows the detected name, for example `System · Ubuntu`.
 
 Fallbacks:
 
@@ -298,6 +314,8 @@ Fallbacks:
 - Unknown hex brand colors: derived primary/secondary fallback.
 - Missing os-release, missing logo, or invalid branding: generic Linux
   identity and built-in icon; startup is not blocked.
+- Terminal does not answer OSC color queries: the System palette and logo
+  fall back to distro branding instead of blocking or showing errors.
 - No runtime asset downloads are needed. Set `AGENTIC_DISTRO=ubuntu` (or
   another id) to preview a distribution's System theme.
 
@@ -307,7 +325,7 @@ Share the JSON file directly; it has no external references. For a theme
 collection, publish a directory of `*.json` files and tell users to place
 them in `~/.config/agentic/themes/` and run `/theme reload`. Keep the `id`
 unique across the collection. Built-in IDs (`miku`, `teto`, `kagamine`,
-`gumi`, `ricer`, `system`, `dark`, `light`, `charm`) are reserved.
+`gumi`, `system`, `dark`, `light`, `charm`) are reserved.
 
 If a theme includes artwork you did not create, include its attribution and
 license with the theme. The built-in System theme's fetch renderer is
@@ -328,4 +346,6 @@ adapted from [areofyl/fetch](https://github.com/areofyl/fetch), copyright
 - Artwork runs through the existing clock and motion presets. In reduced/off
   motion it stays static; this is expected.
 - `AGENTIC_THEME_DIR` affects discovery; `AGENTIC_DISTRO` and
-  `AGENTIC_OS_RELEASE` affect the System theme.
+  `AGENTIC_OS_RELEASE` affect distribution detection for the System theme.
+- The System theme refreshes automatically when the terminal colorscheme
+  changes. If colors do not change, the polled palette stays cached.

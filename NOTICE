@@ -60,8 +60,9 @@ License     ISC (text retained in LICENSE and third_party/fetch/LICENSE)
 
 internal/theme/fetch.go adapts the 3D heightmap, point-cloud extrusion,
 perspective projection, z-buffer, Blinn-Phong lighting and sub-cell shading
-from fetch.c. Agentic uses the adaptation for the System theme's animated
-distribution icon and for user-defined fetch artwork. See docs/themes.md.
+from fetch.c. Agentic uses the adaptation for the System theme's animated,
+gradient-colored, block-shaded distribution icon and for user-defined fetch
+artwork. See docs/themes.md.
 
 External coding agents run as separate user-installed programs. Agentic
 does not bundle those CLI distributions. Their own licenses and service

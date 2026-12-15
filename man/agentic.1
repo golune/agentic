@@ -149,10 +149,13 @@ rescans the user theme directory.
 .Ic /theme Cm validate Ar file
 checks one JSON theme file.
 .It Ic /theme Ar system
-Detect the Linux distribution from
+Poll the terminal colorscheme with OSC color queries, detect the Linux
+distribution from
 .Pa /etc/os-release
-and derive its palette and animated 3D fetch icon.
-Falls back to a neutral Linux identity when detection or assets are missing.
+and derive a palette with distribution-brand accents and a gradient,
+block-shaded animated 3D fetch icon.
+Falls back to distro branding when terminal colors are unavailable and to a
+neutral Linux identity when detection or assets are missing.
 .It Ic /prompt Op Ar text
 Edit the prefix for structured prompts and reviewed room PTY deliveries.
 Use
@@ -326,8 +329,8 @@ Other processes and writes outside the workspace remain uncoordinated.
 Review and remove worktrees manually.
 .El
 .Sh THEMES
-Built-in themes include miku, teto, kagamine, gumi, ricer, system,
-dark, light and charm.
+Built-in themes include miku (default showcase), teto, kagamine, gumi,
+system, dark, light and charm.
 User themes are plain JSON files in
 .Pa ~/.config/agentic/themes/ .
 Each file can define semantic palette colors, per-component styles, visual
@@ -346,12 +349,17 @@ to use another directory.
 Malformed files are skipped and reported without blocking startup.
 See
 .Pa docs/themes.md
-for the complete schema and the ricer reference example.
-The System theme reads
+for the complete schema and the copyable example theme at
+.Pa docs/examples/example-theme.json .
+The System theme polls terminal background, foreground and cursor colors,
+reads
 .Pa /etc/os-release ,
-looks for a known branding identity and applies a derived palette and an
-animated 3D fetch icon.
-An unknown or missing identification uses the generic Linux fallback.
+looks for a known branding identity and applies a palette derived from the
+terminal colorscheme with brand accents.
+Its logo is colorized with a gradient, rendered with blocks and scaled with
+the terminal like character artwork.
+Terminal colors that are unavailable fall back to distro branding; an
+unknown or missing identification uses the generic Linux fallback.
 .Sh MOTION
 Use
 .Ic /animations

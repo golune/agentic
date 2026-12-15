@@ -255,12 +255,11 @@ and carry over to startup after a clean exit.
 
 | Command | Palette and animation |
 |---|---|
-| `/theme miku` | Hatsune Miku in cyan and pink, with a wink and peace sign. Default |
+| `/theme miku` | Hatsune Miku in cyan and pink, with a wink and peace sign. Default showcase |
 | `/theme teto` | Crimson and brass, bouncing curls and thumbs-down gesture |
 | `/theme kagamine` | Yellow, gold, amber and white. Rin and Len take turns every 5.6 seconds through a spinning portal |
 | `/theme gumi` | Green, lime and orange. GUMI winks, sings into a microphone and opens her arms |
-| `/theme ricer` | Neon showcase with animated synthwave grid artwork, glow, scanlines, particles and component overrides |
-| `/theme system` | Adapts its palette and animated 3D fetch icon to the detected Linux distribution |
+| `/theme system` | Polls the terminal colorscheme, adapts its palette and renders a gradient, block-shaded 3D fetch icon of the detected Linux distribution |
 | `/theme dark`, `/theme light`, `/theme charm` | Animated waveform |
 
 | Rin | Portal | Len |
@@ -292,14 +291,19 @@ styles, visual effects, animated frame artwork and/or rotating 3D fetch
 artwork. Use `/theme reload` to scan new files and `/theme <id>` to switch
 live without restarting. Invalid files are skipped with a notice; missing
 themes fall back to `dark`. `/theme validate <file>` checks one file.
-The built-in `ricer` theme is the complete reference implementation.
-See the [theming guide](docs/themes.md) and the copyable
-[Ricer JSON example](docs/examples/ricer.json).
+Hatsune Miku is the default showcase. The copyable
+[example-theme JSON](docs/examples/example-theme.json) demonstrates frame
+animation, glow, scanlines, particles, trails and per-component styling
+without shipping as a built-in theme. See the
+[theming guide](docs/themes.md).
 
-The System theme derives colors from distribution branding detected in
-`/etc/os-release` and renders an animated 3D fetch icon based on
-[areofyl/fetch](https://github.com/areofyl/fetch). Unknown or unavailable
-identities use a neutral Linux logo and palette.
+The System theme polls the terminal colorscheme (background, foreground and
+cursor), derives its palette from those colors with distribution-brand
+accents detected in `/etc/os-release`, and renders a gradient-colored,
+block-shaded 3D fetch icon based on
+[areofyl/fetch](https://github.com/areofyl/fetch). Fetch icons scale with the
+terminal in the same centered art slot as character artwork. Unknown or
+unavailable identities use a neutral Linux logo and palette.
 
 ## Commands
 
@@ -652,13 +656,16 @@ artwork model. Users do not need to edit source code.
 - Use `/theme` to pick any built-in or discovered user theme.
 - Put shareable `*.json` themes in `~/.config/agentic/themes/` and run
   `/theme reload`. Use `AGENTIC_THEME_DIR` to point elsewhere.
-- The built-in `ricer` theme showcases frame animation, glow, scanlines,
-  particles, trails and per-component styling. Its shareable reference JSON
-  is [docs/examples/ricer.json](docs/examples/ricer.json).
-- The `system` theme detects the Linux distribution, derives a palette from
-  its branding and renders a rotating 3D fetch icon inspired by
-  [areofyl/fetch](https://github.com/areofyl/fetch). It falls back to a
-  neutral Linux identity when detection or assets are missing.
+- Hatsune Miku is the default showcase and reference implementation.
+- The standalone [example theme](docs/examples/example-theme.json)
+  (`example-theme`) showcases frame animation, glow, scanlines, particles,
+  trails and per-component styling for users to copy and customize.
+- The `system` theme polls the terminal colorscheme, derives its palette
+  from it with distribution-brand accents, and renders a rotating gradient,
+  block-shaded 3D fetch icon inspired by
+  [areofyl/fetch](https://github.com/areofyl/fetch). Icons scale with the
+  terminal like vocaloid artwork and fall back to a neutral Linux identity
+  when detection or assets are missing.
 - Read the complete schema, palette tokens, component names, effect options,
   artwork formats and authoring guide in [docs/themes.md](docs/themes.md).
 
@@ -692,7 +699,8 @@ input routing, Markdown rendering and dialog layout. We thank Charmbracelet,
 Inc., Kujtim Hoxha and the Crush contributors. The [pinned upstream
 license](third_party/crush/LICENSE.md) is preserved with this repository.
 
-The System theme's animated 3D distribution icon adapts the renderer from
+The System theme's animated, gradient-colored, block-shaded 3D distribution
+icon adapts the renderer from
 [areofyl/fetch](https://github.com/areofyl/fetch), copyright (c) 2026
 areofyl and licensed under ISC. The full ISC text is retained in
 [LICENSE](LICENSE) and [third_party/fetch/LICENSE](third_party/fetch/LICENSE),

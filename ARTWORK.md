@@ -68,9 +68,10 @@ artwork you are reusing. Disabling a theme leaves its artwork in the build.
 
 ## Procedural and fetch artwork
 
-Ricer theme frames are procedural and contain no third-party character
-art. User themes may supply their own plain-text frames; users are
-responsible for the rights to artwork they add or share.
+The example theme frames in `docs/examples/example-theme.json` are
+procedural and contain no third-party character art. User themes may supply
+their own plain-text frames; users are responsible for the rights to artwork
+they add or share.
 
 The System theme's animated 3D distribution icon is produced by
 `internal/theme/fetch.go`, a Go adaptation of the relief renderer in
