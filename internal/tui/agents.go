@@ -374,3 +374,27 @@ func (m *Model) agentFill(step int) {
 	}
 	d.field.CursorEnd()
 }
+
+func (m *Model) agentKey(k tea.KeyPressMsg) {
+	d := m.dialog
+	a := d.agent
+	if a == nil {
+		return
+	}
+	switch k.String() {
+	case "esc", "ctrl+c":
+		if a.step > 0 {
+			// Save the current field text only for navigation, then restore the
+			// previous step's stored value.
+			m.agentFill(a.step - 1)
+		} else {
+			m.dialog = nil
+		}
+		return
+	case "enter":
+		m.agentAdvance()
+		return
+	}
+	d.problem = ""
+	d.edit(k)
+}
