@@ -188,6 +188,9 @@ func (m *Model) highlight(scr uv.Screen, r image.Rectangle, first, last int) {
 }
 
 func (m *Model) beginSelection(pt image.Point) bool {
+	if m.git != nil {
+		return false
+	}
 	s := m.current()
 	if !m.cfg.Config().Selection.Enabled || s == nil || !s.Structured() || m.dialog != nil || m.menu != nil || !pt.In(m.chatArea()) {
 		m.clearSelection()

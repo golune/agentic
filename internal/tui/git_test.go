@@ -2,6 +2,7 @@ package tui
 
 import (
 	"fmt"
+	"image"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -398,6 +399,29 @@ func (d *gitDashboard) cancelInspectForTest() {
 	if d.inspectCancel != nil {
 		d.inspectCancel()
 		d.inspectCancel = nil
+	}
+}
+
+func TestGitDashboardMouseFocusIsolation(t *testing.T) {
+	m, _ := gitTestModel(t)
+	repo := newTUIRepo(t)
+	m.Update(tuiSnapshot("A", repo, "codex-rpc"))
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	loadGitDashboard(t, m)
+	m.sel = selectionState{valid: true, start: anchor{id: 42}, end: anchor{id: 42}}
+	m.scroll = 4
+	m.git.scroll = 0
+	pt := m.layout.chat.Min.Add(image.Pt(2, 2))
+	m.Update(tea.MouseClickMsg{Button: tea.MouseLeft, X: pt.X, Y: pt.Y})
+	if !m.sel.valid || m.sel.start.id != 42 {
+		t.Fatal("dashboard click changed underlying selection")
+	}
+	m.Update(tea.MouseWheelMsg{Button: tea.MouseWheelDown, X: pt.X, Y: pt.Y})
+	if m.scroll != 4 {
+		t.Fatal("dashboard wheel scrolled underlying chat")
+	}
+	if m.git.scroll == 0 {
+		t.Fatal("dashboard wheel did not scroll dashboard")
 	}
 }
 
