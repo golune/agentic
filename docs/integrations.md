@@ -103,3 +103,6 @@ Use `/agent add` to register a locally installed executable:
 1. **Name**: display name shown in pickers.
 2. **Executable**: a command on `PATH`, a path, or an absolute path. Agentic
    checks that it is a regular executable file without running it.
+3. **Launch arguments**: parsed as argv without a shell. Quotes and backslash
+   escapes are supported. These arguments apply to every selected protocol
+   unless overridden.
