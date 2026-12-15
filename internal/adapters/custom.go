@@ -321,6 +321,22 @@ func validCustomID(id string) bool {
 	return true
 }
 
+// CustomID derives a stable slug from a display name and avoids collisions
+// with built-in IDs, protocol mode IDs and existing custom integrations.
+func CustomID(name string, existing []CustomAgent) string {
+	base := slug(name)
+	if base == "" {
+		base = "agent"
+	}
+	candidate := base
+	for n := 2; ; n++ {
+		if !customIDTaken(candidate, existing) {
+			return candidate
+		}
+		candidate = fmt.Sprintf("%s-%d", base, n)
+	}
+}
+
 func slug(name string) string {
 	var b strings.Builder
 	lastDash := true
