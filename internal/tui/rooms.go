@@ -101,7 +101,11 @@ func (m *Model) roomCommand(name, arg string) {
 		if arg == "" {
 			var opts []choice
 			for _, a := range r.Members {
-				opts = append(opts, choice{a.Name, fmt.Sprintf("%s  ·  %s  ·  %s  ·  %s  ·  %s", a.Name, a.State, a.Agent+" "+string(adapters.For(a.AgentID).Protocol), a.Model, shortPath(a.CWD))})
+				kind := ""
+				if adapters.IsCustom(a.AgentID) {
+					kind = "  ·  Custom"
+				}
+				opts = append(opts, choice{a.Name, fmt.Sprintf("%s  ·  %s  ·  %s%s  ·  %s  ·  %s", a.Name, a.State, a.Agent+" "+string(adapters.For(a.AgentID).Protocol), kind, a.Model, shortPath(a.CWD))})
 			}
 			m.show(name, "Room / "+name, opts)
 			m.dialog.hint = "Enter address member   Esc back"
