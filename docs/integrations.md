@@ -114,3 +114,9 @@ Use `/agent add` to register a locally installed executable:
    ```
 
    An explicit empty override (`ACP=`) passes no arguments for that protocol.
+
+The integration ID is a slug derived from the name and made unique against
+built-in IDs, executable aliases, built-in mode IDs and existing custom IDs.
+Invalid definitions, unsafe argument characters, missing or non-executable
+binaries and protocol collisions are rejected before saving.
+
