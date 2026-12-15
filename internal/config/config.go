@@ -111,6 +111,7 @@ func NewService(path string) (*Service, error) {
 		adapters.SetCustomAgents(nil)
 		return nil, err
 	}
+	adapters.SetCustomAgents(s.config.CustomAgents)
 	return s, nil
 }
 
