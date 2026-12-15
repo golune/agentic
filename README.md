@@ -74,6 +74,8 @@ enter `new codex-rpc ~/projects/api` to run an Agentic command.
 
 ## Agents
 
+Agentic distinguishes **Built-in agents** (integrations that ship with
+Agentic) from **Custom agents** (integrations registered with `/agent add`).
 Discovery checks absolute PATH directories first, then common system and
 user installation directories. It finds executable names without running
 them. Only launch binaries you trust. The following IDs use native PTYs.
