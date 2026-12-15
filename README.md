@@ -76,6 +76,14 @@ enter `new codex-rpc ~/projects/api` to run an Agentic command.
 
 Agentic distinguishes **Built-in agents** (integrations that ship with
 Agentic) from **Custom agents** (integrations registered with `/agent add`).
+The [integration catalogue](docs/integrations.md) lists every built-in ID,
+executable, protocol mode, deterministic resume adapter, install guidance,
+verification status and documented upstream limitation. It covers Codex,
+Kilo, Freebuff, Free-Pi-CLI, Capy, Crush, Goose, Pi, Aider, Cline CLI, Qwen
+Code, Kimi CLI, Gemini CLI, Claude Code, OpenCode, OpenHands CLI, Continue CLI,
+Mistral Vibe, Codebuff, Amp, Auggie, Cursor CLI, GitHub Copilot CLI, Factory
+Droid, Codewhale, Reasonix, jcode, ForgeCode and Kiro CLI.
+
 Discovery checks absolute PATH directories first, then common system and
 user installation directories. It finds executable names without running
 them. Only launch binaries you trust. The following IDs use native PTYs.
