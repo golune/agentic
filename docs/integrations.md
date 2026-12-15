@@ -55,3 +55,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | OpenHands CLI | `openhands` | `openhands` | PTY, `openhands-acp` (`acp`) | `--resume ID` | No documented PTY `--model` flag found; use OpenHands provider/model configuration. Structured ACP can use advertised model options. |
 | Continue CLI | `continue` | `cn`, `continue` | PTY | none (learned/inferred PTY fallback) | No documented ACP mode found in current CLI docs. `--resume` restores the latest session only; no specific ID resume flag was documented. `--model` supported. |
 | Mistral Vibe | `mistral-vibe` | `vibe` | PTY | `--resume ID [--model M]` | ACP is exposed by the separate `mistral-vibe-acp` companion (`vibe-acp`), not the main `vibe` executable. |
+| Codebuff | `codebuff` | `codebuff` | PTY | none (learned/inferred PTY fallback) | No official ACP adapter was verified. ID-based continuation is not documented; Agentic does not guess a resume command. |
