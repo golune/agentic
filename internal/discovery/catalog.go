@@ -164,4 +164,12 @@ var builtinList = []Builtin{
 		Install:      "curl -fsSL https://github.com/block/goose/releases/download/stable/download_cli.sh | bash",
 		Docs:         "https://block.github.io/goose/docs/guides/goose-cli-commands",
 	},
+	{
+		ID: "pi", Name: "Pi", Description: "Pi AI coding assistant.",
+		Executables:  []string{"pi"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapProjects),
+		Modes:        []Mode{pty("pi", true)},
+		Install:      "curl -fsSL https://pi.dev/install.sh | sh",
+		Docs:         "https://pi.dev/docs/latest/cli",
+	},
 }
