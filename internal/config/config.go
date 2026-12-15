@@ -175,6 +175,19 @@ func (s *Service) load() error {
 		validResumes = nil
 	}
 	cfg.LearnedResumes = validResumes
+	var validCustom []adapters.CustomAgent
+	for _, c := range cfg.CustomAgents {
+		c = adapters.CloneCustomAgent(c)
+		if adapters.ValidateStoredCustomAgent(c, validCustom, "") != nil {
+			continue
+		}
+		validCustom = append(validCustom, c)
+	}
+	if len(validCustom) > 0 {
+		cfg.CustomAgents = validCustom
+	} else {
+		cfg.CustomAgents = nil
+	}
 	legacyState := filepath.Join(xdg.StateDir(), "run")
 	legacyHome := ""
 	if home, err := os.UserHomeDir(); err == nil {
