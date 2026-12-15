@@ -7,10 +7,12 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/discovery"
+	"github.com/kilocode/agentic/internal/utility"
 )
 
 // Session is a value snapshot, never a pointer to mutable process state.
 type Session struct {
+	Untitled, Naming                                      bool
 	Policy                                                Policy
 	Archived, Paused                                      bool
 	Pending, Running                                      []string
@@ -43,6 +45,7 @@ type Member struct {
 }
 
 type Request struct {
+	Utility                    *utility.Config `json:",omitempty"`
 	Defaults                   *Policy
 	Mode                       string
 	Relay                      bool
@@ -57,6 +60,7 @@ type Request struct {
 }
 
 type Message struct {
+	ID                                 uint64
 	Role, Text, Speaker, Avatar, Color string
 	Cycle, Turn                        int
 }

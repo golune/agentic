@@ -39,6 +39,17 @@ Toggle structured tool details.
 .It F8
 Preview and paste the global prefix without sending it in a live PTY.
 During a room turn, review delivery or share a reply instead.
+.It Ctrl-L
+Enhance the composer draft without submitting it.
+Cancel with Esc or another Ctrl-L.
+Editing cancels a pending rewrite.
+Press Ctrl-Z before further edits to restore the original.
+A focused PTY receives Ctrl-L directly.
+.It Alt-L , Ctrl-Shift-L
+Choose a utility provider and model.
+The shifted binding requires terminal support.
+.It Ctrl-Shift-C
+Copy the current conversation selection if the terminal forwards the key.
 .It Ctrl-B
 Show or hide the sidebar.
 .It Ctrl-T
@@ -57,8 +68,39 @@ Alt-wheel overrides application mouse reporting.
 .It Ctrl-Q
 Close the dashboard and leave live agents running.
 .El
+.Sh UTILITY INFERENCE
+Use /settings to adjust Agentic Utility Inference.
+Enhancement and automatic naming are enabled independently by default.
+The selected provider receives the draft or up to 512 characters of the
+first prompt for naming, task instructions and the project directory name.
+Keep secrets out of prompts.
+Agentic sends no project files and exposes no tools.
+New unnamed standalone sessions retain a local title if inference fails.
+A manual name takes precedence.
+Raw PTY keystrokes never trigger naming.
+.Pp
+Automatic mode checks Kilo Gateway and OpenRouter for explicitly free
+routes with zero advertised prices.
+OpenAI is available by manual selection.
+Paid and unknown prices require confirmation.
+Credentials come from KILO_API_KEY, OPENROUTER_API_KEY, OPENAI_API_KEY
+or matching credentials in Kilo and OpenCode authentication files.
+The utility_inference settings include provider, model, auto_free,
+allow_paid, enhance, auto_name, timeout_seconds (1 to 120, default 20),
+enhancement_instructions and naming_instructions.
+.Sh TEXT SELECTION
+Drag across structured messages to select and release to copy once.
+Drag beyond the pane to scroll.
+Double-click a word or triple-click a line.
+Press Esc to clear.
+Use /selection to change enabled, auto_copy, notify and auto_scroll
+(all enabled by default), foreground and background (RGB hex or blank),
+or backend (auto, wl-copy, xclip, xsel, pbcopy, clip.exe or osc52).
+OSC 52 requires terminal support and is preferred over SSH.
 .Sh COMMANDS
 .Bl -tag -width "/animations"
+.It Ic /utility , /enhance , /selection
+Choose the utility model, rewrite a draft via F2 or configure copying.
 .It Ic /new Op Ar agent Op Ar directory
 Launch a process.
 Omit arguments to configure agent, directory, nickname and model.

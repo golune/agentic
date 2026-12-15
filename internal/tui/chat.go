@@ -17,10 +17,12 @@ import (
 // As in Crush common/markdown.go and chat/assistant.go, keep the renderer
 // and stable prefix across deltas. Only structured messages are Markdown.
 type chatCache struct {
+	dirty    bool
 	width    int
 	renderer *glamour.TermRenderer
 	messages []session.Message
-	blocks   [][]string
+	blocks   []chatBlock
+	rows     []sourceRow
 	lines    []string
 }
 
@@ -37,28 +39,41 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 		if m.cfg.Config().Theme == config.ThemeLight {
 			theme = "light"
 		}
-		renderer, _ := glamour.NewTermRenderer(glamour.WithStandardStyle(theme), glamour.WithWordWrap(r.Dx()))
+		renderer, _ := glamour.NewTermRenderer(glamour.WithStandardStyle(theme), glamour.WithWordWrap(0), glamour.WithPreservedNewLines())
 		*c = chatCache{width: r.Dx(), renderer: renderer}
 	}
-	if !slices.Equal(m.Messages, c.messages) {
+	if c.dirty || !slices.Equal(m.Messages, c.messages) {
+		if c.dirty {
+			c.messages = nil
+			c.dirty = false
+		}
 		n := 0
 		for n < min(len(c.messages), len(m.Messages)) && m.Messages[n] == c.messages[n] {
 			n++
 		}
+		clear(c.blocks[n:])
 		c.blocks = c.blocks[:n]
 		for _, msg := range m.Messages[n:] {
-			text := ansi.Strip(msg.Text)
+			id := msg.ID
+			if id == 0 {
+				id = uint64(len(c.blocks) + 1)
+			}
+			block := chatBlock{id: id}
+			raw := strings.ReplaceAll(ansi.Strip(msg.Text), "\r\n", "\n")
+			text := raw
+			markdown := false
 			if m.folded[m.Active][msg.Cycle] && msg.Role != "You" {
-				c.blocks = append(c.blocks, nil)
+				c.blocks = append(c.blocks, block)
 				continue
 			}
 			if msg.Role == "Assistant" && !m.cfg.Config().PlainText && c.renderer != nil {
 				// A single plain paragraph needs wrapping only. Switch to the
 				// Markdown renderer as soon as a formatting construct arrives.
 				if !strings.ContainsAny(text, "\n\t#[]*~_`<>|\\-&!") && !strings.HasPrefix(text, "    ") {
-					text = ansi.Wordwrap(text, max(1, r.Dx()-4), "")
+					markdown = true
 					text = "  " + strings.ReplaceAll(text, "\n", "\n  ")
 				} else if s, err := c.renderer.Render(text); err == nil {
+					markdown = true
 					text = strings.Trim(s, "\n")
 				}
 			}
@@ -91,6 +106,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 					head += "  ▸ folded"
 				}
 			case "Tool", "Output", "Command":
+				block.toggle = true
 				marker := "▾ "
 				if !m.expanded[m.Active] {
 					marker = "▸ "
@@ -98,8 +114,11 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				}
 				head = bold(m.colors.Success, marker+msg.Role) + paint(m.colors.Muted, "  F6")
 			case "Reasoning":
-				head = paint(m.colors.Muted, "◌ Reasoning")
-				text = ""
+				block.toggle = true
+				head = paint(m.colors.Muted, "◌ Reasoning · F6")
+				if !m.expanded[m.Active] {
+					text = ""
+				}
 			case "Error":
 				head = bold(m.colors.Warning, "! Error")
 			case "Result":
@@ -108,26 +127,49 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 			if msg.Speaker != "" && msg.Role != "Assistant" {
 				head += "  " + paint(m.colors.Muted, clean(msg.Speaker))
 			}
-			block := ansi.Truncate(head, r.Dx(), "…") + "\n"
+			block.addLine(ansi.Truncate(head, r.Dx(), "…"), sourceRow{header: true})
 			if text != "" {
-				block += ansi.Hardwrap(text, r.Dx(), true) + "\n"
+				block.body(text, raw, r.Dx(), markdown)
+				// Closing Markdown delimiters can retroactively restyle a streamed
+				// prefix. Keep the selected logical bytes until the selection clears.
+				if markdown && (m.sel.drag || m.sel.valid) {
+					for _, a := range []anchor{m.sel.start, m.sel.end} {
+						if a.id == id && strings.HasPrefix(msg.Text, a.source) && !strings.HasPrefix(block.text, a.visible) {
+							pinned := a.visible + ansi.Strip(msg.Text[len(a.source):])
+							block.lines = block.lines[:1]
+							block.rows = block.rows[:1]
+							block.body(pinned, pinned, r.Dx(), false)
+							m.sel.pinned = true
+							break
+						}
+					}
+				}
+				block.findLinks()
 			}
-			if m.cfg.Config().Compact {
-				block = strings.TrimSuffix(block, "\n")
+			if !m.cfg.Config().Compact {
+				block.addLine("", sourceRow{header: true})
 			}
-			c.blocks = append(c.blocks, strings.Split(block, "\n"))
+			c.blocks = append(c.blocks, block)
 		}
 		oldHeight := len(c.lines)
-		c.lines = nil
-		for _, block := range c.blocks {
-			c.lines = append(c.lines, block...)
+		clear(c.lines)
+		c.lines = c.lines[:0]
+		c.rows = c.rows[:0]
+		for i, block := range c.blocks {
+			c.lines = append(c.lines, block.lines...)
+			for _, row := range block.rows {
+				row.block = i
+				c.rows = append(c.rows, row)
+			}
 		}
-		if m.scroll > 0 && oldHeight > 0 {
-			m.scroll += max(0, len(c.lines)-oldHeight)
+		if (m.scroll > 0 || m.sel.drag || m.sel.valid) && oldHeight > 0 {
+			m.scroll += max(0, len(c.lines)-max(oldHeight, r.Dy()))
 		}
 		c.messages = m.Messages
 	}
 	m.scroll = min(m.scroll, max(0, len(c.lines)-r.Dy()))
 	end := len(c.lines) - m.scroll
-	draw(scr, r, strings.Join(c.lines[max(0, end-r.Dy()):end], "\n"))
+	start := max(0, end-r.Dy())
+	draw(scr, r, strings.Join(c.lines[start:end], "\n"))
+	m.highlight(scr, r, start, end)
 }

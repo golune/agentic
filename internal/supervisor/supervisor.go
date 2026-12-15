@@ -4,6 +4,7 @@ package supervisor
 
 import (
 	"bufio"
+	"context"
 	"crypto/rand"
 	"encoding/json"
 	"errors"
@@ -24,19 +25,23 @@ import (
 	"github.com/creack/pty"
 	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
+	"github.com/kilocode/agentic/internal/utility"
 )
 
 type hub struct {
-	roomErr  error
-	mu       sync.Mutex
-	sessions []*process
-	rooms    []*room
-	clients  map[*client]bool
-	listener *net.UnixListener
-	limit    int
-	recent   string
+	inference utility.Service
+	naming    int
+	roomErr   error
+	mu        sync.Mutex
+	sessions  []*process
+	rooms     []*room
+	clients   map[*client]bool
+	listener  *net.UnixListener
+	limit     int
+	recent    string
 }
 type process struct {
+	cancelName                     context.CancelFunc
 	pending, ticket                string
 	quiet                          *time.Timer
 	profile                        session.Profile
@@ -78,7 +83,7 @@ func (s *hub) save() {
 	}
 	var recent []session.Session
 	for _, p := range s.sessions[:min(20, len(s.sessions))] {
-		recent = append(recent, session.Session{ID: p.ID, Title: p.Title, AgentID: p.AgentID, AgentName: p.AgentName, Executable: p.Executable, CWD: p.CWD, Model: p.Model, Status: "stopped"})
+		recent = append(recent, session.Session{Untitled: p.Untitled, ID: p.ID, Title: p.Title, AgentID: p.AgentID, AgentName: p.AgentName, Executable: p.Executable, CWD: p.CWD, Model: p.Model, Status: "stopped"})
 	}
 	b, _ := json.Marshal(recent)
 	if os.WriteFile(s.recent+".tmp", b, 0600) == nil {
@@ -191,7 +196,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 		if _, err := adapters.Args(r.Agent.ID, r.Model); err != nil {
 			return err
 		}
-		p := &process{Session: session.Session{ID: rand.Text()[:10], Title: title, Model: r.Model, Draft: r.Draft, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
+		p := &process{Session: session.Session{ID: rand.Text()[:10], Untitled: r.Title == "", Title: title, Model: r.Model, Draft: r.Draft, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
 		s.sessions = append([]*process{p}, s.sessions...)
 		c.active = p.ID
 		s.save()
@@ -201,6 +206,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 		n := 0
 		for _, p := range s.sessions {
 			if p.Status == "running" && p.Permission == "" && p.send(r.Text, r.Prefix) == nil {
+				s.nameFirst(p, r)
 				n++
 			}
 		}
@@ -252,6 +258,11 @@ func (s *hub) handle(c *client, r session.Request) error {
 		case "draft":
 			p.Draft = r.Text
 		case "rename":
+			if p.cancelName != nil {
+				p.cancelName()
+				p.cancelName = nil
+			}
+			p.Untitled, p.Naming = false, false
 			p.Title = r.Text
 			s.save()
 		case "clear":
@@ -303,7 +314,11 @@ func (s *hub) handle(c *client, r session.Request) error {
 			s.terminate(p)
 		case "send":
 			*c.position(p.ID) = position{}
-			return p.send(r.Text, r.Prefix)
+			if err := p.send(r.Text, r.Prefix); err != nil {
+				return err
+			}
+			s.nameFirst(p, r)
+			return nil
 		case "approve", "deny":
 			if p.rpc == nil || p.PID == 0 {
 				return errors.New("no request")

@@ -89,7 +89,7 @@ func (m *Model) animate() tea.Cmd {
 		if m.dialog != nil && m.dialog.review != "" {
 			return false
 		}
-		if m.motion.intro || m.working() {
+		if m.motion.intro || m.working() || m.aux.cancel != nil || m.current() != nil && m.current().Naming {
 			return true
 		}
 		return lvl >= 2 && (m.reacting() || m.motion.t < m.motion.awake)

@@ -132,15 +132,82 @@ override flags are added.
 | F3 / F4 | Switch session / return to latest output |
 | Ctrl+T / Ctrl+B | Focus sidebar or return to pane / toggle sidebar |
 | Ctrl+N / Ctrl+Q | Create session / close dashboard while agents continue |
+| Ctrl+L / Ctrl+Z | Enhance an Agentic draft / restore the original before further edits |
+| Alt+L or Ctrl+Shift+L | Choose a utility provider and model (Shift requires keyboard protocol support) |
+| Ctrl+Shift+C | Copy the highlighted conversation text where the terminal passes this key through |
 | Enter / Alt+Enter | Submit / insert newline in the composer |
 | / in the composer | Search commands, ↑/↓ to select, Tab to complete, Enter to run |
 | Tab / Esc | Switch dashboard tabs or toggle the structured sidebar / dismiss a menu |
 | F6 / Ctrl+P | Expand or collapse structured tool blocks / review approval |
 | Ctrl+C | Clear composer or interrupt when empty. In PTY focus the CLI receives it |
 
-F2, F3, F4, Ctrl+T, Ctrl+B, Ctrl+N and Ctrl+Q are reserved in native focus.
+F2, F3, F4, Ctrl+T, Ctrl+B, Ctrl+N, Ctrl+Q and the utility picker shortcuts
+are reserved in native focus. Ctrl+L goes directly to the native application.
 The sidebar collapses below 76 columns. Use F3 there. At least 80 × 24 with
 UTF-8 and true color is recommended.
+
+### Agentic Utility Inference
+
+Press **Ctrl+L** in the composer to rewrite a draft. Keep editing to discard
+a pending rewrite, or press Esc, Ctrl+C or Ctrl+L again to cancel. Review
+the result, edit it or use Ctrl+Z immediately to restore the original.
+Only Enter sends the draft. In a shared session the leading @mention stays
+with the draft.
+
+**Alt+L** opens a searchable provider picker followed by a model picker.
+Type to filter, use ↑/↓ and Enter to choose. ◆ marks the current selection.
+The utility model is independent of the coding model. Automatic selection
+requires a free route with explicit zero input and output prices and no
+other reported charges. Agentic checks pricing before each request. Paid
+and unknown-price models require explicit confirmation for both tasks.
+
+| Provider | Credentials | Automatic selection |
+|---|---|---|
+| [Kilo Gateway](https://kilo.ai/docs/gateway/api-reference) | KILO_API_KEY or existing Kilo login | Eligible free routes |
+| OpenRouter | OPENROUTER_API_KEY | Eligible free routes |
+| OpenAI | OPENAI_API_KEY for the standard endpoint | Manual only |
+
+Agentic also recognizes matching API keys in Kilo and OpenCode's XDG data
+auth files. Sign in again through the CLI if a token expires. The picker
+indicates detected credentials. The provider validates them on request.
+These are stateless text requests. Agentic never starts an agent turn,
+provides coding tools or adds utility replies to conversation history.
+
+**Privacy and automatic naming.** Both features default to enabled.
+Enhancement sends the draft, task instructions and working directory's
+final name to the utility provider. Naming sends up to 512 characters of
+the first meaningful prompt with its own instructions and the project
+name. Agentic does not attach files, global prompts or conversation history.
+Keep secrets out of drafts. Disable automatic naming before sending
+sensitive prompts. New unnamed standalone sessions immediately get a local
+title of up to seven words. If inference fails that title stays. Manual
+names always win. Explicit broadcasts can name sessions, but Agentic never
+reads raw PTY keystrokes to infer titles. Rooms retain their chosen names.
+
+In `/settings` → **Agentic Utility**, configure the existing `agentic.json`
+section `utility_inference`. The picker manages `provider`, `model`,
+`auto_free` (default true) and `allow_paid` (default false). Set `enhance`
+and `auto_name` independently, adjust `timeout_seconds` (1–120, default 20)
+or edit `enhancement_instructions` and `naming_instructions`. Clear either
+instruction in the editor to restore its default.
+
+### Selecting conversation text
+
+Drag across structured messages in either direction. Drag above or below
+the conversation to scroll. Double-click a word or triple-click a logical
+line. Agentic copies once on release and keeps the highlight until Esc or
+another click. Soft wraps and message labels stay out of the clipboard.
+Click a tool header or press F6 to reveal more output before selecting.
+Native PTYs keep their own mouse handling.
+
+Use `/selection` or **Selection / clipboard** in settings. In the
+`selection` section, `enabled`, `auto_copy`, `notify` and `auto_scroll`
+default to true. Leave `foreground` and `background` blank for theme
+colors or set six-digit RGB hex values. The `backend` default is `auto`.
+Local options include `wl-copy`, `xclip`, `xsel`, `pbcopy` and `clip.exe`.
+SSH and terminals without a local helper use `osc52`. Your terminal or
+multiplexer must permit OSC 52 writes. Agentic can confirm transmission
+only. If a helper fails, the selection remains available for another copy.
 
 ### Scrolling
 
@@ -218,6 +285,8 @@ repeat. Paths can contain spaces and may start with `~/`.
 | `/rtk [install, status, remove]` | Preview setup, inspect RTK detection or undo project setup |
 | `/refresh` | Rescan executable directories |
 | `/theme [miku, teto, kagamine, gumi, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
+| `/utility`, `/enhance` | Pick a utility model or enhance the current draft via F2 |
+| `/selection` | Configure conversation selection and clipboard |
 | `/animations [preset]` | Set motion intensity or choose a frame rate |
 | `/clear` | Clear the current display and buffered history |
 | `/help`, `/quit` | Browse commands or close the dashboard |

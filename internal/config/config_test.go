@@ -76,3 +76,37 @@ func TestOrchestrationConfigMigration(t *testing.T) {
 		}
 	}
 }
+
+func TestUtilityAndSelectionConfig(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	s, err := NewService(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := s.Config()
+	if !c.Utility.Auto || !c.Utility.Enhance || !c.Utility.Name || !c.Selection.AutoCopy || !c.Selection.Enabled {
+		t.Fatal("bad defaults")
+	}
+	c.Utility.Auto = false
+	c.Utility.Provider = "kilo"
+	c.Utility.Model = "mini:free"
+	c.Utility.Naming = "short"
+	c.Utility.Name = false
+	c.Selection.Backend = "xsel"
+	c.Selection.Background = "#123ABC"
+	if err = s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	again, err := NewService(path)
+	if err != nil || again.Config().Utility != c.Utility || again.Config().Selection != c.Selection {
+		t.Fatal("config round trip", err)
+	}
+	for _, body := range []string{`{"utility_inference":{"timeout_seconds":0}}`, `{"selection":{"backend":"custom-command"}}`, `{"selection":{"foreground":"invalid"}}`} {
+		if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := NewService(path); err == nil {
+			t.Fatal(body)
+		}
+	}
+}

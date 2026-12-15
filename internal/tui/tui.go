@@ -20,9 +20,13 @@ import (
 	"github.com/kilocode/agentic/internal/theme"
 	"github.com/kilocode/agentic/internal/tui/anim"
 	"github.com/kilocode/agentic/internal/tui/list"
+	"github.com/kilocode/agentic/internal/utility"
 )
 
 type Model struct {
+	inference     utility.Service
+	aux           utilityState
+	sel           selectionState
 	installed     int
 	reuseBackdrop bool
 	cfg           *config.Service
@@ -120,6 +124,11 @@ func (m *Model) read() tea.Msg {
 }
 func (m *Model) request(r session.Request) bool {
 	if r.Op == "send" || r.Op == "broadcast" {
+		cfg := m.cfg.Config().Utility
+		if cfg.Name {
+			cfg.Enhancement = ""
+			r.Utility = &cfg
+		}
 		r.Prefix = m.cfg.Config().GlobalPrompt
 		r.Rounds = m.cfg.Config().Rounds
 	}
@@ -193,6 +202,36 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	switch v := msg.(type) {
+	case copied:
+		if v.generation == m.sel.generation {
+			if v.err != nil {
+				m.notice = "Clipboard unavailable · " + v.backend + " · selection retained"
+			} else if m.cfg.Config().Selection.Notify {
+				m.notice = "Copied selection"
+				if v.backend == "osc52" {
+					m.notice = "Selection sent via OSC 52"
+				}
+			}
+		}
+	case edgeScroll:
+		if m.sel.drag && uint64(v) == m.sel.generation {
+			m.sel.edge = false
+			pt := m.sel.point
+			m.sel.point = image.Pt(-1, -1)
+			cmd = m.dragTo(pt)
+		}
+	case tea.MouseMotionMsg:
+		if m.sel.drag {
+			cmd = m.dragTo(image.Pt(v.X, v.Y))
+		}
+	case tea.MouseReleaseMsg:
+		if v.Button == tea.MouseLeft || v.Button == tea.MouseNone {
+			cmd = m.endSelection(image.Pt(v.X, v.Y))
+		}
+	case enhancement:
+		m.enhanced(v)
+	case catalog:
+		m.showCatalog(v)
 	case setupResult:
 		m.reviewRTK(v)
 	case worktreeResult:
@@ -226,6 +265,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		changed := v.Active != m.Active
 		if changed {
+			m.clearSelection()
 			m.positions[m.Active] = m.scroll
 		}
 		if m.TurnToken != "" && m.TurnToken != v.TurnToken && m.dialog != nil && m.dialog.name == "confirmTurn" {
@@ -301,8 +341,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.MouseClickMsg:
 		if v.Button == tea.MouseLeft {
-			m.react("open")
-			cmd = m.click(v.X, v.Y)
+			if !m.beginSelection(image.Pt(v.X, v.Y)) {
+				m.react("open")
+				cmd = m.click(v.X, v.Y)
+			}
 		}
 	case tea.MouseWheelMsg:
 		m.react("navigate")
@@ -322,6 +364,11 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		} else {
 			m.scrollBy(d)
+			if m.sel.drag {
+				pt := m.sel.point
+				m.sel.point = image.Pt(-1, -1)
+				cmd = m.dragTo(pt)
+			}
 		}
 	case animTickMsg:
 		if !m.motion.accept(v) {
@@ -350,6 +397,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmd = m.edit(msg)
 		}
 	}
+	if m.sel.drag && (m.dialog != nil || m.menu != nil) {
+		m.clearSelection()
+	}
+	m.checkDraft()
 	m.resize()
 	if motion := m.animate(); motion != nil {
 		cmd = tea.Batch(cmd, motion)
@@ -391,6 +442,32 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	key := k.String()
 	if m.dialog != nil {
 		return m.dialogKey(k)
+	}
+	if key == "esc" && (m.sel.valid || m.sel.drag) {
+		m.clearSelection()
+		return nil
+	}
+	if key == "ctrl+shift+c" && m.sel.valid {
+		return m.copySelection()
+	}
+	if key == "alt+l" || key == "ctrl+shift+l" {
+		return m.utilityPicker(utility.Provider{})
+	}
+	if !m.native() && !m.sidebar {
+		if (key == "esc" || key == "ctrl+c") && m.aux.cancel != nil {
+			m.cancelEnhancement()
+			m.notice = "Enhancement cancelled"
+			return nil
+		}
+		if key == "ctrl+l" {
+			return m.enhance()
+		}
+		if key == "ctrl+z" && m.aux.result != "" && m.editor.Value() == m.aux.result {
+			m.editor.SetValue(m.aux.original)
+			m.aux.result, m.aux.original = "", ""
+			m.notice = "Original restored"
+			return nil
+		}
 	}
 	switch key {
 	case "f7":

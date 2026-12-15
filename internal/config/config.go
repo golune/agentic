@@ -11,6 +11,7 @@ import (
 
 	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/theme"
+	"github.com/kilocode/agentic/internal/utility"
 )
 
 // DefaultConfigFile is the default path to the Agentic config file.
@@ -42,6 +43,8 @@ func AllThemes() []Theme {
 
 // Config is the Agentic configuration.
 type Config struct {
+	Utility       utility.Config `json:"utility_inference"`
+	Selection     Selection      `json:"selection"`
 	Defaults      session.Policy `json:"room_defaults"`
 	Compact       bool           `json:"compact"`
 	Duration      int            `json:"motion_ms"`
@@ -78,6 +81,7 @@ type Config struct {
 func DefaultConfig() *Config {
 	home, _ := os.UserHomeDir()
 	return &Config{
+		Utility: utility.Defaults(), Selection: Selection{Enabled: true, AutoCopy: true, Backend: "auto", Notify: true, AutoScroll: true},
 		Version: 1, Defaults: session.DefaultPolicy(), Duration: 850, Rounds: 1, ComposerRows: 4, WheelLines: 3,
 		Theme: ThemeMiku, Animations: "maximal", FPS: 24,
 		SocketDir:            filepath.Join(home, ".local", "state", "agentic", "run"),
@@ -115,6 +119,12 @@ func (s *Service) load() error {
 	}
 	cfg := DefaultConfig()
 	if err := json.Unmarshal(data, cfg); err != nil {
+		return err
+	}
+	if err := cfg.Utility.Validate(); err != nil {
+		return err
+	}
+	if err := cfg.Selection.Validate(); err != nil {
 		return err
 	}
 	if err := cfg.Defaults.Validate(); err != nil {

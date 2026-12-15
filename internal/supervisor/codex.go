@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -143,6 +144,8 @@ func (p *process) add(role, text string, delta bool) {
 	p.rpc.history = appendMessage(p.rpc.history, msg, delta)
 }
 
+var messageID atomic.Uint64
+
 func appendMessage(h []session.Message, msg session.Message, delta bool) []session.Message {
 	idx := -1
 	if delta {
@@ -157,6 +160,7 @@ func appendMessage(h []session.Message, msg session.Message, delta bool) []sessi
 		}
 	}
 	if idx < 0 {
+		msg.ID = messageID.Add(1)
 		idx = len(h)
 		h = append(h, msg)
 	} else {
@@ -168,6 +172,7 @@ func appendMessage(h []session.Message, msg session.Message, delta bool) []sessi
 		for !utf8.RuneStart(t[0]) {
 			t = t[1:]
 		}
+		last.ID = messageID.Add(1)
 		last.Text = "…" + strings.Clone(t)
 	}
 	start := len(h)

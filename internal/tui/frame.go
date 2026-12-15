@@ -9,6 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
 )
 
 // frameRenderer turns the UI's layered draws into View content. It keeps the
@@ -70,7 +71,9 @@ func (f *frameRenderer) canvas(bounds image.Rectangle, clear bool) uv.ScreenBuff
 	spare := f.spare
 	f.spare = uv.ScreenBuffer{}
 	if spare.RenderBuffer == nil || spare.Bounds() != bounds {
-		return uv.NewScreenBuffer(bounds.Dx(), bounds.Dy())
+		spare = uv.NewScreenBuffer(bounds.Dx(), bounds.Dy())
+		spare.Method = ansi.GraphemeWidth
+		return spare
 	}
 	if clear {
 		// Frames are rendered from their cells, so skip touch tracking.

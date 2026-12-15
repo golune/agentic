@@ -80,6 +80,7 @@ func run() error {
 	}()
 
 	_, err = tea.NewProgram(m, tea.WithEnvironment(os.Environ())).Run()
+	m.Close()
 	m.SaveDraft()
 	close(out)
 	if e := <-done; err == nil {

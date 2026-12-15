@@ -192,6 +192,7 @@ func (m *Model) View() tea.View {
 }
 func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	c, l := m.colors, m.layout
+	defer m.linkChat(scr)
 	defer tint(scr, b, c.BG, c.FG)
 	if l.chat.Empty() {
 		row(scr, 0, 0, m.width, paint(c.Primary, "Agentic · enlarge terminal"))
@@ -237,7 +238,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	footer := ""
 	if s := m.current(); s != nil {
 		m.drawSession(scr, s)
-		footer = "/ commands   F3 sessions   F6 tools   Ctrl+C interrupt   ^Q quit"
+		footer = "^L enhance   Alt+L utility   / commands   F6 tools   ^C stop   ^Q quit"
 		if m.native() {
 			footer = "F2 commands   F3 sessions   ^T focus   F4 latest   ^Q quit"
 			if m.width < 61 {
@@ -308,7 +309,14 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 			footer = "↑↓ select   Enter run   Esc back"
 		}
 	}
-	if m.notice != "" {
+	if m.aux.cancel != nil || m.current() != nil && m.current().Naming && m.notice == "" {
+		frames := []rune("⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
+		label := "Naming session…"
+		if m.aux.cancel != nil {
+			label = "Enhancing prompt   Esc cancel"
+		}
+		footer = bold(m.glow(0), string(frames[int(m.motion.t*9)%len(frames)])+" "+label)
+	} else if m.notice != "" {
 		footer = paint(c.Warning, clean(m.notice))
 	}
 	row(scr, 2, m.height-1, m.width-3, footer)

@@ -16,12 +16,16 @@ import (
 	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/theme"
 	"github.com/kilocode/agentic/internal/tui/list"
+	"github.com/kilocode/agentic/internal/utility"
 )
 
 type choice struct{ value, label string }
 
 var commands = append([]choice{
 	{"new", "Launch an agent"},
+	{"enhance", "Ctrl+L · enhance draft · Ctrl+Z undo"},
+	{"utility", "Alt+L / Ctrl+Shift+L · utility model"},
+	{"selection", "Text selection · Ctrl+Shift+C copy"},
 	{"agents", "Room members or installed agents"},
 	{"sessions", "Browse sessions"},
 	{"switch", "Select a session"},
@@ -60,6 +64,7 @@ var commands = append([]choice{
 }, collaboration...)
 
 type dialog struct {
+	run                func(string) tea.Cmd
 	accept             func(string)
 	form               *creation
 	hint, problem      string
@@ -205,6 +210,10 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 		}
 		value = item.Value().(string)
 	}
+	if d.run != nil {
+		m.dialog = nil
+		return d.run(value)
+	}
 	if d.accept != nil {
 		m.dialog = nil
 		d.accept(value)
@@ -253,6 +262,13 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 func (m *Model) command(name, arg string) tea.Cmd {
 	m.sidebar = false
 	switch name {
+	case "utility":
+		return m.utilityPicker(utility.Provider{})
+	case "enhance":
+		return m.enhance()
+	case "selection":
+		m.selectionSettings()
+		return nil
 	case "insert":
 		m.insertPrompt(arg)
 		return nil

@@ -26,6 +26,8 @@ func (m *Model) settings() {
 		opts = append(opts, choice{id, fmt.Sprintf("%-9s %-23s %v", group, label, value)})
 	}
 	add("prompt", "Prompts", "Global prefix", on(c.GlobalPrompt != ""))
+	add("utility", "Inference", "Agentic Utility", "Configure")
+	add("selection", "Terminal", "Selection / clipboard", on(c.Selection.Enabled))
 	add("instructions", "Prompts", "Project instructions", "Preview")
 	add("rtk", "Terminal", "RTK integration", "Setup")
 	add("defaults", "Rooms", "New room defaults", c.Defaults.Mode)
@@ -61,6 +63,9 @@ func (m *Model) changeSetting(id string) {
 	c := m.cfg.Config()
 	var toggle *bool
 	switch id {
+	case "utility":
+		m.utilitySettings()
+		return
 	case "sidebar":
 		m.collapse()
 	case "compact":
