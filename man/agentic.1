@@ -36,6 +36,9 @@ Switch sessions or rooms.
 Return to live output.
 .It F6
 Toggle structured tool details.
+.It F8
+Preview and paste the global prefix without sending it in a live PTY.
+During a room turn, review delivery or share a reply instead.
 .It Ctrl-B
 Show or hide the sidebar.
 .It Ctrl-T
@@ -72,7 +75,8 @@ Inspect session status or sample process CPU and memory.
 .It Ic /broadcast Ar text
 Outside a room, send to ready standalone sessions, including live
 native terminals.
-Check their current prompts first.
+Check their current prompts before confirming.
+The global prefix applies to PTY broadcasts except leading slash commands.
 .It Ic /dashboard , /detach
 Return to the dashboard.
 .It Ic /clear
@@ -87,6 +91,21 @@ to clear it.
 The prefix is stored in plain text, sent to agents, and omitted from
 the displayed user message.
 Never put credentials in it.
+.It Ic /insert Op Ar text
+Preview the global prefix and optional text for a native terminal.
+Enter pastes one line without submitting it.
+Raw typing and native slash commands remain under CLI control.
+.It Ic /instructions
+Preview a project instruction file containing the current global prompt.
+This copy may be tracked by Git and persists after clearing the global prompt.
+.It Ic /rtk
+Preview a project RTK hook for Codex, rules for Kilo, an extension for Pi,
+or a tracking instruction for other supported agents.
+Requires rtk on PATH.
+Both project setup commands create a file only after confirmation.
+Existing files remain untouched.
+Restart the CLI and review its trust prompts.
+Model instructions cannot enforce command usage.
 .It Ic /help , /quit
 Browse commands or close the dashboard.
 .El

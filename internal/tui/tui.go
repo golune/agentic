@@ -193,6 +193,15 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	switch v := msg.(type) {
+	case setupResult:
+		if m.dialog == v.dialog && m.Active == v.id {
+			m.dialog = nil
+			if v.err != nil {
+				m.notice = v.err.Error()
+			} else {
+				m.previewProject(v.dir, v.file)
+			}
+		}
 	case worktreeResult:
 		if v.err != nil {
 			m.notice = v.err.Error()
@@ -397,8 +406,12 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 			return nil
 		}
 	case "f8":
-		if m.Terminal != nil {
+		if m.Terminal != nil && m.TurnToken != "" {
 			m.terminalTurn("", "")
+			return nil
+		}
+		if m.direct() && m.cfg.Config().GlobalPrompt != "" {
+			m.insertPrompt("")
 			return nil
 		}
 	case "f2":

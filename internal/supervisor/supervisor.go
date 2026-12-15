@@ -17,6 +17,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	"unicode"
 
 	"charm.land/cvt"
 	uv "github.com/charmbracelet/ultraviolet"
@@ -223,7 +224,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 				continue
 			}
 			switch r.Op {
-			case "select", "resize", "key", "paste", "scroll", "latest", "wheel", "motion", "click", "release":
+			case "select", "resize", "key", "paste", "insert", "scroll", "latest", "wheel", "motion", "click", "release":
 				rows = []*process{p}
 			default:
 				return room.nativeRequest(c, p, r)
@@ -336,6 +337,17 @@ func (s *hub) handle(c *client, r session.Request) error {
 			case "motion":
 				p.vt.SendMouse(uv.MouseMotionEvent(r.Mouse))
 			}
+		case "insert":
+			if c.active != p.ID || p.Structured() || p.vt == nil || p.Status != "running" || p.Busy || c.position(p.ID).offset != 0 || r.Target != fmt.Sprint(p.PID) {
+				return errors.New("return to a live, idle terminal and review again")
+			}
+			if len(r.Text) > 128*1024 || strings.IndexFunc(r.Text, unicode.IsControl) >= 0 || strings.TrimSpace(r.Text) == "" {
+				return errors.New("invalid terminal prefix")
+			}
+			if len(p.in) >= cap(p.in)-8 {
+				return errors.New("agent input queue full")
+			}
+			p.vt.Paste(r.Text)
 		case "key", "paste", "interrupt":
 			if p.PID != 0 && len(p.in) >= cap(p.in)-8 {
 				return errors.New("agent input queue full")
@@ -374,6 +386,14 @@ func (p *process) send(text, prefix string) error {
 	if len(p.in) >= cap(p.in)-8 {
 		return errors.New("agent input queue full")
 	}
+	if prefix != "" && !strings.HasPrefix(strings.TrimSpace(text), "/") {
+		text = prefixed(prefix, text)
+	}
+	var err error
+	if text, err = nativeText(text); err != nil {
+		return err
+	}
+	text = p.forPaste(text)
 	if strings.Contains(text, "\n") {
 		p.vt.Paste(text)
 		p.vt.SendText("\r")

@@ -26,6 +26,8 @@ func (m *Model) settings() {
 		opts = append(opts, choice{id, fmt.Sprintf("%-9s %-23s %v", group, label, value)})
 	}
 	add("prompt", "Prompts", "Global prefix", on(c.GlobalPrompt != ""))
+	add("instructions", "Prompts", "Project instructions", "Preview")
+	add("rtk", "Terminal", "RTK integration", "Setup")
 	add("defaults", "Rooms", "New room defaults", c.Defaults.Mode)
 	if r := m.selectedRoom(); r != nil {
 		add("mode", "Rooms", "Strategy", r.Policy.Mode)
@@ -138,7 +140,7 @@ func (m *Model) numberSetting(name, arg string) {
 
 func (m *Model) promptSetting(arg string) {
 	if arg == "" {
-		m.show("prefix", "Global prompt · all structured agents", nil)
+		m.show("prefix", "Global prompt · structured, rooms and PTY F8", nil)
 		m.dialog.field.SetValue(m.cfg.Config().GlobalPrompt)
 		m.dialog.field.CursorEnd()
 		m.dialog.hint = "Enter save   Empty clears   Stored locally in plain text"
@@ -152,7 +154,7 @@ func (m *Model) promptSetting(arg string) {
 
 func (m *Model) setPrefix(text string) {
 	m.cfg.Config().GlobalPrompt = strings.TrimSpace(text)
-	m.notice = "Global prompt updated · structured sessions only"
+	m.notice = "Global prompt updated · F8 to insert in a PTY"
 	if m.cfg.Config().GlobalPrompt == "" {
 		m.notice = "Global prompt cleared"
 	}

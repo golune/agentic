@@ -51,6 +51,9 @@ var commands = append([]choice{
 	{"cancel", "Cancel shared turn queue"},
 	{"disband", "Close room and stop members"},
 	{"prompt", "Edit global prompt prefix"},
+	{"insert", "Paste global prompt into PTY · F8"},
+	{"instructions", "Save prompt as project instructions"},
+	{"rtk", "Preview project RTK integration"},
 	{"clear", "Clear visible history"},
 	{"help", "Keyboard and commands"},
 	{"quit", "Close dashboard"},
@@ -225,6 +228,9 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 			}
 		}
 	case "settings":
+		if value == "rtk" || value == "instructions" {
+			return m.projectSetup(value)
+		}
 		m.changeSetting(value)
 	case "relaytext":
 		m.roomCommand("relay", d.token+" "+value)
@@ -247,6 +253,11 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 func (m *Model) command(name, arg string) tea.Cmd {
 	m.sidebar = false
 	switch name {
+	case "insert":
+		m.insertPrompt(arg)
+		return nil
+	case "rtk", "instructions":
+		return m.projectSetup(name)
 	case "terminal":
 		m.openTerminal(arg)
 		return nil
@@ -482,6 +493,18 @@ func (m *Model) command(name, arg string) tea.Cmd {
 			}
 		}
 		if name == "broadcast" {
+			for _, target := range m.Sessions {
+				if !target.Structured() && target.Status == "running" {
+					m.show("confirmTurn", "Broadcast · verify all native prompts are ready", nil)
+					m.dialog.review = clean(arg)
+					if prefix := m.cfg.Config().GlobalPrompt; prefix != "" && !strings.HasPrefix(strings.TrimSpace(arg), "/") {
+						m.dialog.review = clean(prefix) + "\n\n" + m.dialog.review
+					}
+					m.dialog.hint = "Enter send to standalone sessions   Esc cancel"
+					m.dialog.accept = func(string) { m.request(session.Request{Op: name, Text: arg}) }
+					return nil
+				}
+			}
 			m.request(session.Request{Op: name, Text: arg})
 		} else {
 			m.op(name, arg)

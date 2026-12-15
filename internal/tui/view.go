@@ -274,6 +274,9 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 				}
 			}
 		}
+		if m.native() && m.TurnToken == "" && s.PID > 0 && m.cfg.Config().GlobalPrompt != "" {
+			footer = "F8 prefix  " + footer
+		}
 		if m.sidebar {
 			footer = "Agentic   ↑↓ navigate   Enter select   Esc return"
 		}

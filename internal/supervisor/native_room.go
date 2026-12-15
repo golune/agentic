@@ -21,10 +21,20 @@ func (p *process) clearTurn() {
 
 func unsafeControl(r rune) bool { return r != '\n' && unicode.IsControl(r) }
 
-func (p *process) stage(prompt string) error {
+func nativeText(prompt string) (string, error) {
 	prompt = strings.ReplaceAll(strings.ReplaceAll(prompt, "\r\n", "\n"), "\t", "    ")
-	if p.vt == nil || len(prompt) > 128*1024 || strings.IndexFunc(prompt, unsafeControl) >= 0 {
-		return errors.New("PTY prompt unavailable, over 128 KiB or contains control characters")
+	if len(prompt) > 128*1024 || strings.IndexFunc(prompt, unsafeControl) >= 0 {
+		return "", errors.New("PTY prompt exceeds 128 KiB or contains control characters")
+	}
+	return prompt, nil
+}
+func (p *process) stage(prompt string) error {
+	if p.vt == nil {
+		return errors.New("PTY unavailable")
+	}
+	prompt, err := nativeText(prompt)
+	if err != nil {
+		return err
 	}
 	p.pending, p.ticket = prompt, rand.Text()
 	p.Busy, p.Phase = true, "deliver"
@@ -33,11 +43,12 @@ func (p *process) stage(prompt string) error {
 
 // Without bracketed paste, embedded newlines can submit separate commands.
 // Review and delivery use exactly the same representation.
-func (p *process) preview() string {
+func (p *process) preview() string { return p.forPaste(p.pending) }
+func (p *process) forPaste(text string) string {
 	if !p.modes[ansi.ModeBracketedPaste] {
-		return strings.ReplaceAll(p.pending, "\n", " ")
+		return strings.ReplaceAll(text, "\n", " ")
 	}
-	return p.pending
+	return text
 }
 
 func (r *room) nativeRequest(c *client, p *process, q session.Request) error {

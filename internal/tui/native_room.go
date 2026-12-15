@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
@@ -91,4 +92,29 @@ func (m *Model) terminalTurn(op, arg string) {
 	// Freeze the visible rows so continuing output cannot change the selection.
 
 	m.choose("Answer from "+name+" · choose a line to edit", opts, edit)
+}
+
+// Insert into the native editor only on request. Raw input may be a password,
+// a permission decision or an application shortcut, so never buffer keystrokes.
+func (m *Model) insertPrompt(body string) {
+	s := m.current()
+	if !m.native() || s.PID == 0 || s.Busy || m.Offset != 0 {
+		m.notice = "Select a live, idle terminal · F4 to return to live output"
+		return
+	}
+	prefix := strings.TrimSpace(m.cfg.Config().GlobalPrompt)
+	if prefix == "" {
+		m.notice = "Set a global prompt with /prompt first"
+		return
+	}
+	if strings.HasPrefix(strings.TrimSpace(body), "/") {
+		m.notice = "Type native slash commands directly"
+		return
+	}
+	text := clean(strings.ReplaceAll(prefix, "\r\n", "\n")) + " " + clean(body)
+	q := session.Request{ID: s.ID, Op: "insert", Target: strconv.Itoa(s.PID), Text: text}
+	m.show("confirmTurn", "Insert into "+s.Title+" · verify an empty CLI prompt", nil)
+	m.dialog.review = text
+	m.dialog.hint = "Enter paste only   ↑↓ inspect   Esc cancel"
+	m.dialog.accept = func(string) { m.request(q) }
 }

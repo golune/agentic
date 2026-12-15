@@ -213,6 +213,9 @@ repeat. Paths can contain spaces and may start with `~/`.
 | `/resume [session]` | Attach to a live process or relaunch a stopped one |
 | `/status`, `/resources` | Inspect status or sample Linux process CPU and RSS |
 | `/broadcast [text]` | Send to running PTYs and ready standalone structured agents |
+| `/insert [text]` | Preview and paste the global prefix with optional text into a live terminal (F8) |
+| `/instructions` | Preview a project-local copy of your global prompt |
+| `/rtk` | Prepare RTK integration for the selected agent and working directory |
 | `/refresh` | Rescan executable directories |
 | `/theme [miku, teto, kagamine, gumi, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
 | `/animations [preset]` | Set motion intensity or choose a frame rate |
@@ -224,6 +227,42 @@ for login and permission screens first. Agentic cannot classify a native
 prompt reliably. Native model flags are enabled for Codex, Kilo, Free-Pi,
 OpenCode, Claude, Gemini, Pi and Aider. Other CLIs use their own selectors.
 Model names and provider login requirements depend on the agent.
+
+### Native prompts and RTK
+
+At an empty CLI prompt press **F8**, review the global prefix and press
+Enter to paste it. Type your message and submit it in the agent as usual.
+**F2 → /insert** also accepts message text. Insertion flattens line breaks
+and never submits. During a scheduled PTY turn F8 retains its delivery and
+reply controls.
+
+To apply instructions to direct typing across launches, select an idle
+agent, choose **F2 → /instructions**, inspect the path and contents, and
+press Enter to create the file. Restart the CLI. Agentic uses `AGENTS.md`
+for Freebuff, Codex, Kilo, OpenCode, Pi and Crush, `CLAUDE.md` for Claude
+Code and `GEMINI.md` for Gemini CLI. This is a plain-text snapshot in the
+working directory. Other tools and Git may see it. Edits to `/prompt`
+or clearing the prefix leave project files unchanged. For existing
+instruction files use F8 or merge your instructions manually.
+
+With `rtk` on PATH, **F2 → /rtk** previews a project integration. Agentic
+generates the following files in temporary storage with the installed
+RTK and copies only the selected file on confirmation.
+
+| Agent | Project file |
+|---|---|
+| Codex | `.codex/hooks.json` (command hook) |
+| Kilo | `.kilocode/rules/rtk-rules.md` (model instructions) |
+| Pi | `.pi/extensions/rtk.ts` (executable extension) |
+
+Other supported instruction files receive a short RTK tracking rule.
+Choose `/instructions` instead for your exact global wording. RTK 1.3's
+`rtk proxy` is an alias for `rtk bypass`. It tracks usage without filtering
+output. RTK-generated rules and hooks can use filtered commands.
+Review executable hooks before trusting them. Both setup actions require
+confirmation, preserve existing files and leave home configuration alone.
+Restart the agent and follow its own trust prompts. CLI support and model
+compliance vary. Remove the created file to undo setup.
 
 ### Shared sessions
 
@@ -339,7 +378,7 @@ exceeds the limit it is shortened on a UTF-8 boundary. The inspector shows
 the actual peer block. Tools, approval details and reasoning events never
 enter this block. Pattern matching skips replies containing recognizable
 credentials. **Free-form answers can still disclose sensitive data.** Do not
-use untrusted participants or enter secrets. Standalone PTYs receive no prefix.
+use untrusted participants or enter secrets. Native terminals can display delivered instructions.
 
 `/permissions Nova ask` requires review of ACP and RPC permission requests with
 Ctrl+P. `/permissions Nova deny` refuses those requests automatically.
@@ -373,12 +412,14 @@ Enter to toggle or edit. Preferences save on clean exit.
 
 ![Searchable Agentic settings](docs/frames/settings.png)
 
-* `/prompt` edits the prefix for structured prompts, structured broadcasts
+* `/prompt` edits the prefix for structured prompts, standalone broadcasts
   and all room turns including reviewed PTY deliveries. Try `/prompt Always include a test plan`.
   Clear it with `/prompt off`. Only the original user message appears in
   the transcript. The prefix is plain text in `global_prompt` in the local
   settings file. Agents receive it and may repeat or log it. Keep secrets out.
-  Native keyboard input and PTY broadcasts are unchanged.
+  Confirm standalone broadcasts when native sessions are running. A leading
+  slash bypasses the prefix in native terminals. Direct typing stays under
+  the CLI's control, including passwords, approval decisions and slash commands.
 * Display options include sidebar visibility, optional Nerd Font gear,
   character artwork, Markdown, expanded tools, and usage counters.
 * Motion options control the startup sequence, particles and event effects.
