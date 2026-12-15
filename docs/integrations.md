@@ -92,3 +92,7 @@ binary. ACP/RPC modes select models over the protocol where advertised.
   reviewed terminal delivery.
 - **Cleanup** uses the shared process-group termination path for PTY processes
   and protocol shutdown/close for structured sessions.
+- **Efficiency**: adding entries to the catalogue creates no background
+  process, timer or network request. Executables are checked only during
+  explicit discovery, and protocol adapters are shared.
+
