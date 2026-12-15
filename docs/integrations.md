@@ -40,3 +40,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 |---|---|---|---|---|---|
 | OpenAI Codex | `codex` | `codex` | PTY, `codex-rpc` (Codex app-server) | `resume [--model M] ID` | Existing integration; RPC streams reasoning, tools and usage. |
 | Kilo Code | `kilo` | `kilo` | PTY, `kilo-acp` (`acp`) | `--session ID [--model M]` | Existing integration. |
+| Freebuff | `freebuff` | `freebuff` | PTY | `--continue ID` | Existing integration; model selection is native. |
