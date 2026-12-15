@@ -234,3 +234,16 @@ func ParseProtocols(input string) ([]CustomProtocol, error) {
 	}
 	return out, nil
 }
+
+// FormatProtocols renders a protocol selection for the edit workflow.
+func FormatProtocols(protocols []CustomProtocol) string {
+	parts := make([]string, 0, len(protocols))
+	for _, p := range protocols {
+		s := string(p.Protocol)
+		if p.ArgsSet || p.Args != nil {
+			s += "=" + FormatArgs(p.Args)
+		}
+		parts = append(parts, s)
+	}
+	return strings.Join(parts, ", ")
+}
