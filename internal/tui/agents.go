@@ -285,3 +285,30 @@ func (m *Model) showBuiltinDetail(b discovery.Builtin) {
 func lookExecutable(name string) (string, error) {
 	return adapters.ResolveExecutable(name)
 }
+
+func (m *Model) removeCustomAgent(id string) {
+	cfg := m.cfg.Config()
+	old := adapters.CloneCustomAgents(cfg.CustomAgents)
+	var next []adapters.CustomAgent
+	removed := false
+	for _, c := range old {
+		if c.ID == id {
+			removed = true
+			continue
+		}
+		next = append(next, c)
+	}
+	if !removed {
+		m.notice = "Custom agent not found · /agent list"
+		return
+	}
+	cfg.CustomAgents = next
+	if err := m.cfg.Save(); err != nil {
+		cfg.CustomAgents = old
+		adapters.SetCustomAgents(old)
+		m.notice = "Cannot save config · " + err.Error()
+		return
+	}
+	m.applyCustomAgents()
+	m.notice = "Removed custom agent · " + id
+}
