@@ -234,7 +234,11 @@ func (s *Service) Save() error {
 	if err := os.Rename(f.Name(), s.path); err != nil {
 		return err
 	}
-	return xdg.SecureFile(s.path)
+	if err := xdg.SecureFile(s.path); err != nil {
+		return err
+	}
+	adapters.SetCustomAgents(s.config.CustomAgents)
+	return nil
 }
 
 // Config returns the current configuration.
