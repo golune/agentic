@@ -78,6 +78,12 @@ func For(id string) Profile {
 	return Profile{Base: id, Protocol: Native}
 }
 
+// IsBuiltin reports whether an integration or protocol mode is built in.
+func IsBuiltin(id string) bool {
+	p, ok := lookupProfile(id)
+	return ok && p.Builtin
+}
+
 // Modes expands discovered installed agents into their selectable protocol
 // modes. Extra modes for built-in and custom integrations are included only
 // when their executable was discovered; companion binaries are discovered as
