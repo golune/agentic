@@ -87,3 +87,6 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 - **Utility inference** is independent of the coding agent. Custom and
   built-in sessions receive the same configured utility model for draft
   enhancement and automatic naming.
+- **Rooms** accept every registered built-in or custom protocol mode that is
+  available. Structured ACP/RPC members use protocol messages; PTY members use
+  reviewed terminal delivery.
