@@ -90,3 +90,5 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 - **Rooms** accept every registered built-in or custom protocol mode that is
   available. Structured ACP/RPC members use protocol messages; PTY members use
   reviewed terminal delivery.
+- **Cleanup** uses the shared process-group termination path for PTY processes
+  and protocol shutdown/close for structured sessions.
