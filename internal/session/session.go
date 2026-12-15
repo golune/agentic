@@ -34,6 +34,7 @@ func (s Session) Structured() bool {
 func (s Session) ACP() bool { return adapters.For(s.AgentID).Protocol == adapters.ACP }
 
 type Member struct {
+	ID, AgentID                    string
 	Name, Agent, Model, State, CWD string
 	Profile                        Profile
 	Tokens, Used                   int64
@@ -60,6 +61,8 @@ type Message struct {
 	Cycle, Turn                        int
 }
 type Snapshot struct {
+	Terminal                                     *Session
+	RoomID, TurnToken, PendingPrompt             string
 	Inspection                                   string
 	Alternate, MouseReporting, AllMotion, Unread bool
 	Sessions, Rooms                              []Session
@@ -88,7 +91,7 @@ func (s Session) State() string {
 		return "connecting"
 	case s.Permission != "":
 		return "approval"
-	case !s.Structured():
+	case !s.Structured() && !s.Busy:
 		return "PTY"
 	case s.Phase != "":
 		return s.Phase

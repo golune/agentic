@@ -228,10 +228,37 @@ Model names and provider login requirements depend on the agent.
 ### Shared sessions
 
 Choose **Shared sessions → New shared session** or enter `/room Review`.
-Use `/add` twice to start two fresh ACP threads. Pick Kilo Code or OpenCode,
-a directory, a one-word nickname and an optional model ID for each. Existing
+Use `/add` to launch each member with its own directory, one-word nickname
+and optional model ID. Choose Kilo or OpenCode over ACP, Codex over RPC
+(`/add codex-rpc`), or an installed native terminal (`/add codex-pty`,
+`/add freebuff`). Base names prefer structured integrations when available. Existing
 private sessions remain separate. A room can host six members. The supervisor
 keeps up to 16 rooms.
+
+### Native members in a mixed room
+
+ACP and RPC advance automatically on protocol completion. A PTY turn holds
+its queue slot and workspace until you publish a reply, cancel or time out.
+
+1. Press **F7** or use `/terminal Nova` to open a member. Sign in if needed.
+   Verify that the live terminal is at an empty agent prompt. **F4** returns
+   to live output. **F7** returns to chat without ending the turn.
+2. At **deliver**, press **F8** to inspect the full prompt including persistent
+   instructions and peer context. Enter sends it to the terminal. Line breaks
+   become spaces when bracketed paste is unavailable. Handle all approvals
+   in the native CLI. Use **F2** for Agentic commands inside a terminal.
+3. Wait for the agent to finish. Press **F8** again, choose a visible line
+   or write a reply, edit it, then review and confirm publication. Only the
+   confirmed text enters the room. Exclude credentials, tool logs, private
+   reasoning and approvals. The palette equivalents are `/deliver` and `/reply`.
+
+`/participation Nova assisted` (default) suggests review after 1.5 seconds
+of quiet following output. Silence can also indicate an approval or a pause.
+`/participation Nova manual` disables the hint. Neither mode auto-shares.
+Native members cannot participate in token or cost limited cycles.
+The room timeout includes review time. Cancelling a delivered native turn
+interrupts and then stops its process. Use `/restore` to relaunch offline
+members. Direct terminal input remains outside scheduler controls.
 
 ![A shared conversation with two fixture ACP agents](docs/frames/shared.png)
 
@@ -299,7 +326,7 @@ turn and iteration ceilings always apply. Single recipients answer once.
 
 **Every request can incur charges and run tools.** Set a whole-number blended
 USD price per million tokens for each participant with `/rate Nova 5`.
-A cost budget requires rates. Agentic serializes metered turns, checks ACP
+A cost budget requires rates. Agentic serializes metered turns, checks ACP or RPC
 usage after each reply and stops if usage is missing or a ceiling is reached.
 These are admission limits. A single call can exceed them. The estimate
 does not account for separate input, output, caching or tool rates.
@@ -312,14 +339,14 @@ exceeds the limit it is shortened on a UTF-8 boundary. The inspector shows
 the actual peer block. Tools, approval details and reasoning events never
 enter this block. Pattern matching skips replies containing recognizable
 credentials. **Free-form answers can still disclose sensitive data.** Do not
-use untrusted participants or enter secrets. Native PTYs receive no prefix.
+use untrusted participants or enter secrets. Standalone PTYs receive no prefix.
 
-`/permissions Nova ask` requires review of ACP permission requests with
+`/permissions Nova ask` requires review of ACP and RPC permission requests with
 Ctrl+P. `/permissions Nova deny` refuses those requests automatically.
 Approval tokens are member-specific and single-use. These settings cannot
 restrict tools the CLI runs without asking. Coordinator proposals are data.
 They cannot authorize tools, change limits or run slash commands. Cancellation
-sends ACP cancel, then terminates an unresponsive member's process group
+sends ACP cancel, Codex interrupt or native Ctrl+C, then terminates an unresponsive member's process group
 after two seconds, with a further two seconds before forced termination.
 Cancellation cannot undo writes or remote operations.
 
@@ -346,8 +373,8 @@ Enter to toggle or edit. Preferences save on clean exit.
 
 ![Searchable Agentic settings](docs/frames/settings.png)
 
-* `/prompt` edits the prefix for ACP and Codex app-server prompts, including
-  each room handoff and structured broadcasts. Try `/prompt Always include a test plan`.
+* `/prompt` edits the prefix for structured prompts, structured broadcasts
+  and all room turns including reviewed PTY deliveries. Try `/prompt Always include a test plan`.
   Clear it with `/prompt off`. Only the original user message appears in
   the transcript. The prefix is plain text in `global_prompt` in the local
   settings file. Agents receive it and may repeat or log it. Keep secrets out.

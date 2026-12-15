@@ -68,3 +68,14 @@ func Args(id, model string) ([]string, error) {
 	}
 	return nil, fmt.Errorf("use %s's native model selector", id)
 }
+
+// RoomCapable limits persistent room recipes to registered agents.
+func RoomCapable(id string) bool {
+	base := For(id).Base
+	for _, a := range discovery.KnownAgents {
+		if a.ID == base && base != "" {
+			return true
+		}
+	}
+	return false
+}

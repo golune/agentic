@@ -84,7 +84,7 @@ func (m *Model) resize() {
 				m.editor.Placeholder = "@name message   ·   /mention"
 			}
 			if len(s.Members) == 0 {
-				m.editor.Placeholder = "/add an ACP agent…"
+				m.editor.Placeholder = "/add an agent…"
 			}
 		}
 	}
@@ -259,6 +259,21 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 				footer = "/add  @name  /mode  /queue  ^C stop"
 			}
 		}
+		if m.Terminal != nil {
+			footer = "F7 room  F2 menu  F4 live"
+			if m.PendingPrompt != "" {
+				footer = "F8 deliver   F7 room   F4 live"
+			} else if m.TurnToken != "" {
+				footer = "F8 share reply   F7 room   " + s.Phase
+			}
+		} else if s.Shared {
+			for _, a := range s.Members {
+				if nativeMember(a) {
+					footer = "F7 terminal  " + footer
+					break
+				}
+			}
+		}
 		if m.sidebar {
 			footer = "Agentic   ↑↓ navigate   Enter select   Esc return"
 		}
@@ -394,7 +409,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 			if y+1 < l.side.Max.Y {
 				detail := clean(filepath.Base(v.CWD))
 				if v.Shared {
-					detail = fmt.Sprintf("%d ACP", len(v.Members))
+					detail = fmt.Sprintf("%d members", len(v.Members))
 				}
 				row(scr, 3, y+1, w-4, paint(c.Muted, v.State()+" · "+detail))
 			}
@@ -457,7 +472,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 		if s.Shared && (s.Archived || s.State() == "offline" || s.State() == "failed") && len(m.Messages) == 0 {
 			row(scr, r.Min.X, r.Min.Y, r.Dx(), paint(c.Warning, "Members offline · /restore"))
 		} else if s.Shared && len(s.Members) == 0 && len(m.Messages) == 0 {
-			row(scr, r.Min.X, r.Min.Y+1, r.Dx(), paint(c.Accent, "/add to launch an ACP member · replies shared in order"))
+			row(scr, r.Min.X, r.Min.Y+1, r.Dx(), paint(c.Accent, "/add to launch a member · ACP, RPC or PTY"))
 		}
 		if len(m.Messages) == 0 && !s.Initializing && s.PID > 0 {
 			row(scr, r.Min.X, r.Min.Y+1, r.Dx(), paint(c.Muted, "Ready · send a prompt to start a turn"))
@@ -490,6 +505,9 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		d.offset = min(d.offset, max(0, len(lines)-(r.Dy()-4)))
 		draw(scr, image.Rect(x, y+1, x+w, r.Max.Y-2), strings.Join(lines[d.offset:], "\n"))
 		hint := "y approve   n decline   Esc back"
+		if d.name == "confirmTurn" {
+			hint = d.hint
+		}
 		if d.name == "inspect" {
 			hint = "↑↓ scroll   Esc close"
 		}

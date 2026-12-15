@@ -139,7 +139,7 @@ func (m *Model) drawDashboard(scr uv.Screen) {
 	if r.Dx() < 34 {
 		names = [3]string{"Start", "Resume", "Shared"}
 		if r.Dx() < 19 {
-			names = [3]string{"New", "Back", "ACP"}
+			names = [3]string{"New", "Back", "Rooms"}
 		}
 	}
 	for i, tab := range l.tabs {
@@ -209,7 +209,7 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 			a := m.agents[i]
 			title, status = a.Name, string(adapters.For(a.ID).Protocol)
 		} else if tab == sharedTab {
-			title, status = "+ New shared session", "ACP"
+			title, status = "+ New shared session", "Mix"
 			detail, path = "F5 Manage", "select room"
 			if i > 0 {
 				s := m.Rooms[i-1]

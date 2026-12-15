@@ -1,0 +1,94 @@
+package tui
+
+import (
+	"strings"
+
+	"github.com/charmbracelet/x/ansi"
+	"github.com/kilocode/agentic/internal/adapters"
+	"github.com/kilocode/agentic/internal/session"
+)
+
+func nativeMember(a session.Member) bool {
+	return a.ID != "" && adapters.For(a.AgentID).Protocol == adapters.Native
+}
+
+func (m *Model) openTerminal(name string) {
+	if m.Terminal != nil {
+		m.selectSession(m.RoomID)
+		return
+	}
+	r := m.current()
+	var opts []choice
+	if r != nil && r.Shared {
+		for _, a := range r.Members {
+			if nativeMember(a) && (name == "" || strings.EqualFold(name, a.Name)) {
+				opts = append(opts, choice{a.ID, a.Name + "   ·   " + a.State + "   ·   " + a.Agent})
+			}
+		}
+	}
+	switch len(opts) {
+	case 0:
+		m.notice = "No matching PTY member · /add"
+	case 1:
+		m.selectSession(opts[0].value)
+	default:
+		m.choose("Member terminals", opts, m.selectSession)
+	}
+}
+
+// Bind both dialogs to the turn being reviewed, even across snapshot updates.
+func (m *Model) terminalTurn(op, arg string) {
+	if m.Terminal == nil || m.TurnToken == "" {
+		m.notice = "Open an active PTY turn with F7"
+		return
+	}
+	q := session.Request{ID: m.Active, Token: m.TurnToken}
+	name := m.Terminal.Title
+	confirm := func(title, text, hint string) {
+		m.show("confirmTurn", title, nil)
+		m.dialog.review = text
+		m.dialog.hint = hint
+		m.dialog.accept = func(value string) { q.Text = value; m.request(q) }
+	}
+	if m.PendingPrompt != "" {
+		if op == "reply" {
+			m.notice = "F8 to deliver the prompt first"
+			return
+		}
+		if m.Offset > 0 {
+			m.notice = "F4 to return to live output first"
+			return
+		}
+		q.Op = "deliver"
+		confirm("Send to "+name+" · verify the CLI is ready", m.PendingPrompt, "Enter send   ↑↓ inspect   Esc back")
+		return
+	}
+	if op == "deliver" {
+		m.notice = "Prompt already delivered"
+		return
+	}
+	q.Op = "reply"
+	edit := func(initial string) {
+		m.inputValue("Edit "+name+"'s answer · exclude secrets, tools and approvals", initial, func(value string) {
+			if strings.TrimSpace(value) != "" {
+				confirm("Publish as "+name+" and advance the room?", value, "Enter share   ↑↓ inspect   Esc cancel")
+			}
+		})
+		m.dialog.hint = "Enter preview   Esc cancel"
+	}
+	if arg != "" {
+		edit(arg)
+		return
+	}
+	opts := []choice{{"", "Write or paste an answer…"}}
+
+	for _, line := range m.Lines {
+		text := strings.TrimSpace(clean(ansi.Strip(line)))
+		if text != "" {
+			opts = append(opts, choice{text, text})
+		}
+	}
+	// Freeze the visible rows so continuing output cannot change the selection.
+
+	m.choose("Answer from "+name+" · choose a line to edit", opts, edit)
+}

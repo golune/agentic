@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
 )
 
@@ -42,8 +43,8 @@ func (s *hub) offline(v recipe) (*room, error) {
 	r := &room{hub: s, Session: session.Session{ID: v.ID, Title: v.Title, Policy: v.Policy, Shared: true, Status: "running", Archived: v.Archived}}
 	for _, m := range v.Members {
 		p := &process{room: r, profile: m.Profile, Session: session.Session{ID: rand.Text()[:10], Title: m.Title, AgentID: m.AgentID, AgentName: m.AgentName, Executable: m.Executable, CWD: m.CWD, Model: m.Model, Status: "stopped"}}
-		if !p.ACP() || !session.ValidName(p.Title) || r.member(p.Title) != nil || !filepath.IsAbs(p.Executable) || !filepath.IsAbs(p.CWD) {
-			return nil, errors.New("invalid ACP launch recipe")
+		if !adapters.RoomCapable(p.AgentID) || !session.ValidName(p.Title) || r.member(p.Title) != nil || !filepath.IsAbs(p.Executable) || !filepath.IsAbs(p.CWD) {
+			return nil, errors.New("invalid agent launch recipe")
 		}
 		if err := p.profile.Validate(); err != nil {
 			return nil, err
@@ -182,7 +183,15 @@ func (s *hub) editRoom(c *client, r *room, q session.Request) error {
 			next.Avatar = val
 		case "color":
 			next.Color = strings.TrimPrefix(val, "#")
+		case "participation":
+			if p.Structured() {
+				return errors.New("participation is for PTY members")
+			}
+			next.Participation = val
 		case "permissions":
+			if !p.Structured() {
+				return errors.New("manage permissions in the native terminal")
+			}
 			next.Permission = val
 		case "rate", "limit":
 			n, err := strconv.Atoi(val)
@@ -203,6 +212,9 @@ func (s *hub) editRoom(c *client, r *room, q session.Request) error {
 			}
 			p.Title = val
 		case "model":
+			if _, err := adapters.Args(p.AgentID, val); err != nil {
+				return err
+			}
 			if p.Status == "stopping" {
 				return errors.New("wait for restart")
 			}

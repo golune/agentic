@@ -32,6 +32,7 @@ func DefaultPolicy() Policy {
 }
 
 type Profile struct {
+	Participation                                     string
 	Role, Prompt, Provider, Avatar, Color, Permission string
 	Muted                                             bool
 	Context                                           int
@@ -89,6 +90,9 @@ func (p *Policy) Set(key, value string) error {
 	return nil
 }
 func (p Profile) Validate() error {
+	if p.Participation != "" && p.Participation != "assisted" && p.Participation != "manual" {
+		return fmt.Errorf("choose assisted or manual participation")
+	}
 	if p.Permission != "" && p.Permission != "ask" && p.Permission != "deny" {
 		return errors.New("permissions: ask or deny")
 	}

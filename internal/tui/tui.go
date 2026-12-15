@@ -140,6 +140,9 @@ func (m *Model) SaveDraft() {
 	}
 }
 func (m *Model) current() *session.Session {
+	if m.Terminal != nil && m.Terminal.ID == m.Active {
+		return m.Terminal
+	}
 	for i := range m.Rooms {
 		if m.Rooms[i].ID == m.Active {
 			return &m.Rooms[i]
@@ -158,7 +161,7 @@ func (m *Model) direct() bool {
 }
 func (m *Model) working() bool {
 	s := m.current()
-	return s != nil && (s.PID != 0 || len(s.Running) > 0) && s.Permission == "" && s.Busy
+	return s != nil && s.Phase != "deliver" && s.Phase != "review" && s.Phase != "waiting" && (s.PID != 0 || len(s.Running) > 0) && s.Permission == "" && s.Busy
 }
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
@@ -223,6 +226,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if changed {
 			m.positions[m.Active] = m.scroll
 		}
+		if m.TurnToken != "" && m.TurnToken != v.TurnToken && m.dialog != nil && m.dialog.name == "confirmTurn" {
+			m.dialog = nil
+		}
 		m.Snapshot = v
 		if s := m.current(); s != nil && s.Busy && s.State() != m.spinner.Label() {
 			m.spinner.SetLabel(s.State())
@@ -242,7 +248,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.expanded[s.ID] = m.cfg.Config().ExpandTools
 				}
 				for i, r := range m.sideRows() {
-					if r.ID == s.ID {
+					if r.ID == s.ID || r.ID == m.RoomID {
 						m.index = i
 					}
 				}
@@ -385,6 +391,16 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		return m.dialogKey(k)
 	}
 	switch key {
+	case "f7":
+		if m.Terminal != nil || m.current() != nil && m.current().Shared {
+			m.openTerminal("")
+			return nil
+		}
+	case "f8":
+		if m.Terminal != nil {
+			m.terminalTurn("", "")
+			return nil
+		}
 	case "f2":
 		m.show("help", "Agentic  /  Commands", commands)
 		return nil
@@ -598,7 +614,7 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 			}
 		}
 		if s := m.current(); s.Shared && len(s.Members) == 0 {
-			m.notice = "Use /add to invite an ACP agent"
+			m.notice = "Use /add to invite a member"
 			return nil
 		}
 		if m.op("send", strings.TrimPrefix(value, "/")) {
@@ -616,6 +632,9 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 func (m *Model) selectSession(id string) {
 	m.SaveDraft()
 	r := session.Request{Op: "select", ID: id}
+	if s := m.current(); s != nil && s.Shared && id != "" {
+		r.Width, r.Height = m.nativeSize()
+	}
 	for _, s := range m.Sessions {
 		if s.ID == id && !s.Structured() {
 			r.Width, r.Height = m.nativeSize()

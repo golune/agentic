@@ -22,6 +22,14 @@ func (r *room) member(name string) *process {
 	return nil
 }
 func (p *process) detach() {
+	p.clearTurn()
+	if p.room != nil && p.room.hub != nil {
+		for c := range p.room.hub.clients {
+			if c.active == p.ID {
+				c.active = p.room.ID
+			}
+		}
+	}
 	if p.timer != nil {
 		p.timer.Stop()
 		p.timer = nil
@@ -53,6 +61,9 @@ func (r *room) start(q session.Request) error {
 		}
 		if p.PID == 0 || p.Status != "running" || p.Initializing || p.Busy || p.Permission != "" {
 			return fmt.Errorf("%s unavailable · /members", p.Title)
+		}
+		if !p.Structured() && (r.Policy.Tokens > 0 || r.Policy.Cents > 0) {
+			return fmt.Errorf("%s cannot report PTY usage · mute or use a structured member", p.Title)
 		}
 		if r.Policy.Cents > 0 && p.profile.Rate == 0 {
 			return fmt.Errorf("set /rate for %s before using cost limits", p.Title)
@@ -196,7 +207,11 @@ func (r *room) dispatch() error {
 			r.history = appendMessage(r.history, session.Message{Role: "Transfer", Cycle: r.cycle, Text: fmt.Sprintf("→ %s  ·  %d B peer context", p.Title, len(p.lastContext))}, false)
 		}
 
-		if err := p.submit("", r.prompt(p)); err != nil {
+		if !p.Structured() {
+			if err := p.stage(r.prompt(p)); err != nil {
+				return r.fail(err.Error())
+			}
+		} else if err := p.submit("", r.prompt(p)); err != nil {
 			return r.fail(err.Error())
 		}
 		r.active[p] = true
@@ -212,13 +227,13 @@ func (r *room) arm(p *process, d time.Duration, kill bool) {
 	if r.hub == nil || p.cmd == nil {
 		return
 	}
-	seq := p.rpc.seq
+	turn := p.turn
 	var timer *time.Timer
 	timer = time.AfterFunc(d, func() {
 		h := r.hub
 		h.mu.Lock()
 		defer h.mu.Unlock()
-		if p.timer != timer || p.room != r || !r.active[p] || p.rpc.seq != seq {
+		if p.timer != timer || p.room != r || !r.active[p] || p.turn != turn {
 			return
 		}
 		if kill {
@@ -241,7 +256,22 @@ func (r *room) cancel(reason string) error {
 	}
 	r.stopReason = reason
 	for p := range r.active {
-		if err := p.interrupt(); err != nil {
+		if !p.Structured() {
+			staged := p.pending != ""
+			p.clearTurn()
+			p.Phase = "stopping"
+			if staged {
+				if p.timer != nil {
+					p.timer.Stop()
+					p.timer = nil
+				}
+				p.Phase = "interrupted"
+				p.Busy = false
+				delete(r.active, p)
+				continue
+			}
+			p.vt.SendText("\x03")
+		} else if err := p.interrupt(); err != nil {
 			r.note(err.Error())
 		}
 		r.arm(p, 2*time.Second, true)

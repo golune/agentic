@@ -65,22 +65,29 @@ func (m *Model) roomCommand(name, arg string) {
 	switch name {
 	case "add":
 		opts := []choice{}
-		for _, a := range m.agents {
-			if adapters.For(a.ID).Protocol != adapters.ACP {
-				continue
+		for _, native := range []bool{false, true} {
+			for _, a := range m.agents {
+				mode := adapters.For(a.ID)
+				if (mode.Protocol == adapters.Native) != native || !adapters.RoomCapable(a.ID) {
+					continue
+				}
+				id := a.ID
+				if native {
+					id += "-pty"
+				}
+				if id == arg || mode.Base == arg {
+					m.createStep(&creation{agent: a, room: r.ID, path: m.workdir}, "directory")
+					m.workdir = ""
+					return
+				}
+				opts = append(opts, choice{id, a.Name + "   ·   " + string(mode.Protocol) + "   ·   " + id})
 			}
-			if a.ID == arg || adapters.For(a.ID).Base == arg {
-				m.createStep(&creation{agent: a, room: r.ID, path: m.workdir}, "directory")
-				m.workdir = ""
-				return
-			}
-			opts = append(opts, choice{a.ID, a.Name + "   ·   " + a.ID})
 		}
 		if len(opts) == 0 || arg != "" {
-			m.notice = "ACP agent unavailable · install Kilo or OpenCode and /refresh"
+			m.notice = "Agent unavailable · /refresh then /add"
 			return
 		}
-		m.show("add", "Add a fresh ACP agent · "+r.Title, opts)
+		m.show("add", "Add a member · "+r.Title, opts)
 		m.dialog.hint = "Room answers are shared with peers. Agents can use tools."
 	case "remove", "lead", "relay", "ask", "members":
 		if len(r.Members) == 0 {
@@ -90,7 +97,7 @@ func (m *Model) roomCommand(name, arg string) {
 		if arg == "" {
 			var opts []choice
 			for _, a := range r.Members {
-				opts = append(opts, choice{a.Name, fmt.Sprintf("%s  ·  %s  ·  %s  ·  %s  ·  %s", a.Name, a.State, a.Agent, a.Model, shortPath(a.CWD))})
+				opts = append(opts, choice{a.Name, fmt.Sprintf("%s  ·  %s  ·  %s  ·  %s  ·  %s", a.Name, a.State, a.Agent+" "+string(adapters.For(a.AgentID).Protocol), a.Model, shortPath(a.CWD))})
 			}
 			m.show(name, "Room / "+name, opts)
 			m.dialog.hint = "Enter address member   Esc back"
@@ -181,7 +188,7 @@ func (m *Model) drawMembers(scr uv.Screen, s *session.Session) {
 }
 
 func memberStats(a session.Member, hidden bool) string {
-	label := a.Model
+	label := string(adapters.For(a.AgentID).Protocol) + " · " + a.Model
 	if !hidden && a.Used > 0 {
 		label = fmt.Sprintf("%d ctx · %s", a.Used, label)
 	} else if !hidden && a.Tokens > 0 {

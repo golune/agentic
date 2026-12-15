@@ -15,10 +15,12 @@ import (
 
 type object = map[string]any
 type conversation struct {
-	thread, turn string
-	seq          int
-	history      []session.Message
-	approvals    []approval
+	thread, turn, lastTurn string
+	startID                int
+	streamed               map[string]bool
+	seq                    int
+	history                []session.Message
+	approvals              []approval
 }
 type approval struct {
 	id          json.RawMessage
@@ -78,6 +80,8 @@ func (p *process) submit(visible, text string) error {
 	if err := p.call(method, params); err != nil {
 		return err
 	}
+	a.startID = a.seq
+	a.streamed = nil
 	p.Busy = true
 	p.Phase = "working"
 	if p.room == nil {
@@ -96,7 +100,15 @@ func (p *process) interrupt() error {
 		p.nextApproval()
 		return p.writeRPC(object{"method": "session/cancel", "params": object{"sessionId": p.rpc.thread}})
 	}
+	for len(p.rpc.approvals) > 0 {
+		if err := p.decide(p.RequestID, false); err != nil {
+			return err
+		}
+	}
 	if p.rpc.turn == "" {
+		if p.room != nil && p.Busy {
+			return nil
+		}
 		return errors.New("no active turn")
 	}
 	return p.call("turn/interrupt", object{"threadId": p.rpc.thread, "turnId": p.rpc.turn})
@@ -211,12 +223,13 @@ func (p *process) receive(b []byte) {
 		Method string
 		Error  *struct{ Message string }
 		Result struct {
-			Thread, Turn struct{ ID string }
-			Data         []struct{ ID, Model string }
+			Model, ModelProvider string
+			Thread, Turn         struct{ ID string }
+			Data                 []struct{ ID, Model string }
 		}
 		Params struct {
-			Delta, Message string
-			TokenUsage     struct {
+			Delta, Message, ThreadID, TurnID, ItemID string
+			TokenUsage                               struct {
 				Last, Total        struct{ TotalTokens int64 }
 				ModelContextWindow int64
 			}
@@ -226,8 +239,8 @@ func (p *process) receive(b []byte) {
 				Error      *struct{ Message string }
 			}
 			Item struct {
-				Type, Command, AggregatedOutput, Text string
-				ExitCode                              *int
+				ID, Type, Command, AggregatedOutput, Text string
+				ExitCode                                  *int
 			}
 		}
 	}
@@ -247,7 +260,13 @@ func (p *process) receive(b []byte) {
 		p.Models = models
 		return
 	}
+	if p.room != nil && m.Method == "" && !p.Initializing && (!p.Busy || string(m.ID) != fmt.Sprint(a.startID)) {
+		return
+	}
 	if m.Error != nil {
+		a.turn = ""
+		a.approvals = nil
+		p.nextApproval()
 		if p.Initializing {
 			p.Initializing = false
 			p.Status = "error"
@@ -267,25 +286,56 @@ func (p *process) receive(b []byte) {
 			p.call("thread/start", params)
 		case "2":
 			a.thread = m.Result.Thread.ID
+			p.reportedModel = m.Result.Model
+			if p.room != nil && p.profile.Provider == "" {
+				p.profile.Provider = m.Result.ModelProvider
+			}
 			p.Initializing = a.thread == ""
 			p.writeRPC(object{"id": "catalog", "method": "model/list", "params": object{}})
 		}
-		if m.Result.Turn.ID != "" {
+		if m.Result.Turn.ID != "" && a.turn == "" {
 			a.turn = m.Result.Turn.ID
+			if p.room != nil && p.room.stopReason != "" {
+				p.interrupt()
+			}
 		}
 		return
 	}
 	v := m.Params
+	if p.room != nil {
+		turn := v.TurnID
+		if turn == "" {
+			turn = v.Turn.ID
+		}
+		if !p.Busy || turn != "" && turn == a.lastTurn || v.ThreadID != "" && v.ThreadID != a.thread || a.turn != "" && turn != "" && turn != a.turn {
+			if m.ID != nil {
+				p.writeRPC(object{"id": m.ID, "error": object{"code": -32600, "message": "inactive turn"}})
+			}
+			return
+		}
+	}
 	p.Activity = time.Now()
 	switch m.Method {
 	case "thread/tokenUsage/updated":
+		if p.Busy && v.TokenUsage.Total.TotalTokens > p.Tokens {
+			p.usage += v.TokenUsage.Total.TotalTokens - p.Tokens
+		}
 		p.Tokens = v.TokenUsage.Total.TotalTokens
 		p.Used = v.TokenUsage.Last.TotalTokens
 		p.Window = v.TokenUsage.ModelContextWindow
 	case "turn/started":
 		p.Busy = true
-		a.turn = v.Turn.ID
+		if a.turn == "" {
+			a.turn = v.Turn.ID
+			if p.room != nil && p.room.stopReason != "" {
+				p.interrupt()
+			}
+		}
 	case "turn/completed":
+		a.lastTurn = v.Turn.ID
+		if a.lastTurn == "" {
+			a.lastTurn = a.turn
+		}
 		p.Phase = "completed"
 		if v.Turn.Status == "interrupted" {
 			p.Phase = "interrupted"
@@ -301,8 +351,22 @@ func (p *process) receive(b []byte) {
 			p.add("Error", v.Turn.Error.Message, false)
 		}
 	case "item/agentMessage/delta":
+		if v.Delta == "" {
+			return
+		}
+		if a.streamed == nil {
+			a.streamed = map[string]bool{}
+		}
+		a.streamed["agentMessage/"+v.ItemID] = true
 		p.add("Assistant", v.Delta, true)
 	case "item/commandExecution/outputDelta":
+		if v.Delta == "" {
+			return
+		}
+		if a.streamed == nil {
+			a.streamed = map[string]bool{}
+		}
+		a.streamed["commandExecution/"+v.ItemID] = true
 		p.add("Output", v.Delta, true)
 	case "item/started":
 		switch v.Item.Type {
@@ -314,21 +378,28 @@ func (p *process) receive(b []byte) {
 			p.add("Tool", v.Item.Type, false)
 		}
 	case "item/completed":
+		key := v.Item.Type + "/" + v.Item.ID
+		streamed := a.streamed[key]
+		delete(a.streamed, key)
 		if v.Item.Type == "commandExecution" {
-			if v.Item.AggregatedOutput != "" && (len(a.history) == 0 || a.history[len(a.history)-1].Role != "Output") {
+			if v.Item.AggregatedOutput != "" && !streamed {
 				p.add("Output", v.Item.AggregatedOutput, false)
 			}
 			if v.Item.ExitCode != nil {
 				p.add("Result", fmt.Sprintf("Exit %d", *v.Item.ExitCode), false)
 			}
 		}
-		if v.Item.Type == "agentMessage" && v.Item.Text != "" && (len(a.history) == 0 || a.history[len(a.history)-1].Role != "Assistant") {
+		if v.Item.Type == "agentMessage" && v.Item.Text != "" && !streamed {
 			p.add("Assistant", v.Item.Text, false)
 		}
 	case "item/commandExecution/requestApproval", "item/fileChange/requestApproval":
 		// Keep the full request visible. Never infer consent from composer input.
 		var raw struct{ Params json.RawMessage }
 		json.Unmarshal(b, &raw)
+		if p.room != nil && (p.profile.Permission == "deny" || p.room.stopReason != "") {
+			p.writeRPC(object{"id": m.ID, "result": object{"decision": "decline"}})
+			return
+		}
 		if len(raw.Params) > 8192 || len(a.approvals) >= 16 {
 			p.writeRPC(object{"id": m.ID, "result": object{"decision": "decline"}})
 			p.add("Error", "Approval too large or queue full. Declined.", false)

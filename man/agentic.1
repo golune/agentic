@@ -3,7 +3,7 @@
 .Os
 .Sh NAME
 .Nm agentic
-.Nd run terminal coding agents and shared ACP discussions
+.Nd run terminal coding agents and shared agent discussions
 .Sh SYNOPSIS
 .Nm
 .Sh DESCRIPTION
@@ -80,7 +80,7 @@ Clear visible history without resetting the underlying model context.
 .It Ic /settings , /theme , /animations
 Change preferences, theme, motion intensity or frame rate.
 .It Ic /prompt Op Ar text
-Edit the prefix for structured prompts.
+Edit the prefix for structured prompts and reviewed room PTY deliveries.
 Use
 .Ic /prompt off
 to clear it.
@@ -92,7 +92,7 @@ Browse commands or close the dashboard.
 .El
 .Sh SHARED SESSIONS
 Use F5 on a highlighted room to manage it.
-Each member runs a fresh Agent Client Protocol (ACP) process.
+Each member runs a dedicated ACP, Codex RPC or native PTY process.
 A user message creates a finite queue.
 Use Tab to complete commands and member names.
 .Bl -tag -width "/permissions"
@@ -105,7 +105,26 @@ Manage a room, rename it or copy its settings offline.
 .It Ic /archive , /restore
 Stop and archive a room or start offline members in fresh processes.
 .It Ic /add Op Ar agent
-Launch Kilo Code or OpenCode with a separate nickname, directory and model.
+Choose an integration, nickname, directory and optional model.
+Base names prefer structured integrations.
+Use codex-rpc or codex-pty to select explicitly.
+.It Ic /terminal Op Ar name
+Open a native member with F7 and use F7 again to return.
+F2 opens Agentic commands inside a terminal.
+.It Ic /deliver
+At a ready, empty CLI prompt use F8 to review and send the queued prompt,
+including persistent instructions and handoffs.
+Without bracketed paste, newlines become spaces.
+.It Ic /reply
+After completion use F8 to edit and confirm the answer to publish.
+Omit secrets, reasoning, approvals and tool output.
+The queue waits for confirmation and the request timeout includes review.
+Cancelling after delivery stops the native process.
+.It Ic /participation Ar name assisted|manual
+Assisted mode suggests review after quiet output.
+Manual mode disables this hint.
+Both require confirmation.
+Native members cannot join metered cycles and handle permissions directly.
 .It Ic /agents , /members , /profile
 Inspect the roster or edit a member.
 A room supports six members.
@@ -198,7 +217,7 @@ Missing usage stops the queue.
 A request may exceed a limit before reporting usage.
 .It Ic /permissions Ar name ask|deny
 Review one-shot permission requests with Ctrl-P or refuse them.
-These rules do not restrict operations performed without an ACP request.
+These rules do not restrict operations performed without a structured request.
 No member can transfer approval or authorize tools for another member.
 .It Ic /worktree Ar new-directory
 Create a detached checkout of HEAD from the launch directory and open

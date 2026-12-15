@@ -36,6 +36,8 @@ type hub struct {
 	recent   string
 }
 type process struct {
+	pending, ticket                string
+	quiet                          *time.Timer
 	profile                        session.Profile
 	lastContext, answer, workspace string
 	turn                           int
@@ -124,6 +126,15 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 	v.notice = ""
 	for _, room := range s.rooms {
 		f.Rooms = append(f.Rooms, room.snapshot())
+		for _, p := range room.members {
+			if p.ID == v.active && !p.Structured() {
+				view := p.Session
+				f.Terminal, f.RoomID, f.TurnToken, f.PendingPrompt = &view, room.ID, p.ticket, p.preview()
+				if p.vt != nil {
+					p.frame(&f, v.position(p.ID))
+				}
+			}
+		}
 		if v.active == room.ID {
 			f.Messages = slices.Clone(room.history)
 		}
@@ -205,7 +216,21 @@ func (s *hub) handle(c *client, r session.Request) error {
 			return nil
 		}
 	}
-	for _, p := range s.sessions {
+	rows := s.sessions
+	for _, room := range s.rooms {
+		for _, p := range room.members {
+			if p.ID != r.ID || p.Structured() {
+				continue
+			}
+			switch r.Op {
+			case "select", "resize", "key", "paste", "scroll", "latest", "wheel", "motion", "click", "release":
+				rows = []*process{p}
+			default:
+				return room.nativeRequest(c, p, r)
+			}
+		}
+	}
+	for _, p := range rows {
 		if p.ID != r.ID {
 			continue
 		}
@@ -390,6 +415,9 @@ func (s *hub) launch(p *process) (err error) {
 		p.rpc = &conversation{}
 		p.Initializing = true
 	} else {
+		if p.w < 1 || p.h < 1 {
+			p.w, p.h = 80, 24
+		}
 		p.file, err = pty.StartWithSize(cmd, p.size())
 		if err != nil {
 			return err
@@ -471,6 +499,7 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 				s.mu.Lock()
 				s.writeTerminal(p, buf[:n])
 				p.Activity = time.Now()
+				p.observeOutput()
 				for c := range s.clients {
 					if c.active == p.ID {
 						c.signal()
@@ -504,6 +533,7 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 	p.Initializing = false
 	p.PID, p.Busy, p.Permission, p.RequestID = 0, false, "", ""
 	if p.room != nil {
+		p.clearTurn()
 		p.room.advance(p)
 	}
 	if p.restart {

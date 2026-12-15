@@ -8,10 +8,11 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
 )
 
-// A room owns fresh ACP threads. A user message is the only way to start a
+// A room owns dedicated agent processes. A user message is the only way to start a
 // finite queue. Agent text is data and never passes through command routing.
 type room struct {
 	session.Session
@@ -58,7 +59,7 @@ func (r *room) snapshot() session.Session {
 	}
 	v.Busy = r.busy()
 	for _, p := range r.members {
-		v.Members = append(v.Members, session.Member{Name: p.Title, Agent: p.AgentName, Model: p.modelName(), State: p.State(), CWD: p.CWD, Profile: p.profile, Tokens: p.Tokens, Used: p.Used, PID: p.PID, Models: p.Models})
+		v.Members = append(v.Members, session.Member{ID: p.ID, AgentID: p.AgentID, Name: p.Title, Agent: p.AgentName, Model: p.modelName(), State: p.State(), CWD: p.CWD, Profile: p.profile, Tokens: p.Tokens, Used: p.Used, PID: p.PID, Models: p.Models})
 		if r.active[p] {
 			v.Running = append(v.Running, p.Title)
 			v.Speaker = strings.Join(v.Running, ", ")
@@ -157,8 +158,8 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 				return errors.New("maximum six agents per room")
 			}
 			p := &process{room: r, Session: session.Session{ID: rand.Text()[:10], Title: q.Title, AgentID: q.Agent.ID, AgentName: q.Agent.Name, Executable: q.Agent.Executable, Model: q.Model, CWD: q.Text}}
-			if !p.ACP() || !filepath.IsAbs(p.Executable) || !filepath.IsAbs(p.CWD) {
-				return errors.New("choose an ACP agent and a working directory")
+			if !adapters.RoomCapable(p.AgentID) || !filepath.IsAbs(p.Executable) || !filepath.IsAbs(p.CWD) {
+				return errors.New("choose a registered agent and a working directory")
 			}
 			if p.Title == "" {
 				for n := 1; ; n++ {
@@ -176,6 +177,7 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 					return errors.New("nickname already taken")
 				}
 			}
+			p.w, p.h = c.w, c.h
 			if err := s.launch(p); err != nil {
 				return err
 			}

@@ -39,7 +39,7 @@ var commands = append([]choice{
 	{"theme", "Choose colors"}, {"animations", "Motion and frame rate"},
 	{"settings", "Dashboard settings"},
 	{"dashboard", "Return home"},
-	{"room", "Create shared ACP session"},
+	{"room", "Create shared session"},
 	{"rooms", "Browse shared sessions"},
 	{"add", "Launch a room member"},
 	{"members", "Inspect shared agents"},
@@ -168,6 +168,11 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	if d.review != "" {
+		if d.name == "confirmTurn" && key == "enter" {
+			m.dialog = nil
+			d.accept(d.review)
+			return nil
+		}
 		if d.name == "review" && (key == "y" || key == "n") {
 			op := "deny"
 			if key == "y" {
@@ -241,6 +246,24 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 
 func (m *Model) command(name, arg string) tea.Cmd {
 	m.sidebar = false
+	switch name {
+	case "terminal":
+		m.openTerminal(arg)
+		return nil
+	case "deliver", "reply":
+		m.terminalTurn(name, arg)
+		return nil
+	}
+	if m.Terminal != nil {
+		switch name {
+		case "stop", "cancel":
+			m.request(session.Request{ID: m.RoomID, Op: "interrupt"})
+			return nil
+		case "broadcast":
+			m.notice = "F7 to broadcast from the room"
+			return nil
+		}
+	}
 	r := m.selectedRoom()
 	inside := r != nil && m.Active == r.ID
 	if inside {

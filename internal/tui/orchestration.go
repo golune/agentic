@@ -11,6 +11,10 @@ import (
 )
 
 var collaboration = []choice{
+	{"terminal", "Open member PTY or return · F7"},
+	{"deliver", "Review a queued PTY prompt · F8"},
+	{"reply", "Share a reviewed PTY answer · F8"},
+	{"participation", "PTY review hints · assisted or manual"},
 	{"manage", "Dashboard controls · F5"},
 	{"mode", "Choose room strategy"},
 	{"mention", "Address a member · @name"},
@@ -142,7 +146,7 @@ func (m *Model) budget(r *session.Session, arg string) {
 	m.request(session.Request{Op: "policy", ID: r.ID, Target: key, Text: v})
 }
 
-var memberFields = []string{"mute", "unmute", "role", "agentprompt", "provider", "nickname", "avatar", "color", "permissions", "rate", "limit", "model", "supervisor", "profile"}
+var memberFields = []string{"participation", "mute", "unmute", "role", "agentprompt", "provider", "nickname", "avatar", "color", "permissions", "rate", "limit", "model", "supervisor", "profile"}
 
 func (m *Model) memberAction(r *session.Session, op, arg string) {
 	if len(r.Members) == 0 {
@@ -179,23 +183,31 @@ func (m *Model) memberAction(r *session.Session, op, arg string) {
 		apply(v)
 		return
 	}
-	values := map[string]string{"nickname": a.Name, "provider": f.Provider, "role": f.Role, "agentprompt": f.Prompt, "avatar": f.Avatar, "color": f.Color, "permissions": f.Permission, "rate": strconv.Itoa(f.Rate), "limit": strconv.Itoa(f.Context), "model": a.Model}
+	values := map[string]string{"participation": f.Participation, "nickname": a.Name, "provider": f.Provider, "role": f.Role, "agentprompt": f.Prompt, "avatar": f.Avatar, "color": f.Color, "permissions": f.Permission, "rate": strconv.Itoa(f.Rate), "limit": strconv.Itoa(f.Context), "model": a.Model}
 	switch op {
 	case "profile":
 		var opts []choice
 		for _, k := range memberFields {
+			if k == "participation" && !nativeMember(a) || nativeMember(a) && (k == "permissions" || k == "rate") {
+				continue
+			}
 			if k == "profile" || k == "unmute" && !f.Muted || k == "mute" && f.Muted {
 				continue
 			}
 			label := values[k]
+			if k == "participation" && label == "" {
+				label = "assisted"
+			}
 			if k == "agentprompt" && label != "" {
 				label = "configured"
 			}
 			opts = append(opts, choice{k, fmt.Sprintf("%-16s %s", k, label)})
 		}
 		m.choose(a.Name+"   /   "+a.Agent, opts, func(field string) { m.memberAction(r, field, name) })
+	case "participation":
+		m.choose("PTY turns   /   "+name, []choice{{"assisted", "Suggest review when output goes quiet"}, {"manual", "No review reminders"}}, apply)
 	case "permissions":
-		m.choose("Tool requests   /   "+name, []choice{{"ask", "Review one-shot requests"}, {"deny", "Deny all ACP approval requests"}}, apply)
+		m.choose("Tool requests   /   "+name, []choice{{"ask", "Review one-shot requests"}, {"deny", "Deny structured approval requests"}}, apply)
 	case "model":
 		if len(a.Models) > 0 {
 			opts := []choice{}
@@ -338,7 +350,7 @@ func (m *Model) suggest(text string) {
 			opts = append(opts, choice{key, key})
 		}
 		slices.SortFunc(opts, func(a, b choice) int { return strings.Compare(a.value, b.value) })
-	case prefix == "@" || slices.Contains(memberFields, strings.TrimPrefix(prefix, "/")) || slices.Contains([]string{"/mention", "/delegate", "/ask", "/relay", "/remove", "/lead", "/context"}, prefix):
+	case prefix == "@" || slices.Contains(memberFields, strings.TrimPrefix(prefix, "/")) || slices.Contains([]string{"/terminal", "/mention", "/delegate", "/ask", "/relay", "/remove", "/lead", "/context"}, prefix):
 		for _, a := range r.Members {
 			opts = append(opts, choice{a.Name, a.Name + "   " + a.Model + "   " + a.State})
 		}
