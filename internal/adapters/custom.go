@@ -69,3 +69,18 @@ func customModeID(base string, protocol Protocol) string {
 		return base
 	}
 }
+
+// CustomAgentModes returns the selectable mode IDs for a custom integration.
+func CustomAgentModes(c CustomAgent) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, p := range c.Protocols {
+		id := customModeID(c.ID, p.Protocol)
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		out = append(out, id)
+	}
+	return out
+}
