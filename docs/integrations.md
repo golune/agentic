@@ -84,3 +84,6 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 - **PTY** runs inside the shared terminal adapter. Deterministic resume is used
   only where a safe template is registered above; everything else falls back
   to validated learned/inferred templates when utility inference is enabled.
+- **Utility inference** is independent of the coding agent. Custom and
+  built-in sessions receive the same configured utility model for draft
+  enhancement and automatic naming.
