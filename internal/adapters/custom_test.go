@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/kilocode/agentic/internal/discovery"
 )
 
 func script(t *testing.T) string {
@@ -105,5 +107,57 @@ func TestResolveExecutableAndValidation(t *testing.T) {
 	}
 	if err := ValidateStoredCustomAgent(missing, nil, ""); err != nil {
 		t.Fatalf("stored shape rejected unavailable executable: %v", err)
+	}
+}
+
+func TestCustomRegistryProfilesAndModes(t *testing.T) {
+	defer SetCustomAgents(nil)
+	path := script(t)
+	agents := []CustomAgent{{
+		ID:         "my-agent",
+		Name:       "My Agent",
+		Executable: path,
+		Args:       []string{"--base"},
+		Protocols:  []CustomProtocol{{Protocol: Native}, {Protocol: ACP, Args: []string{"--acp"}}, {Protocol: RPC}},
+	}}
+	if err := ValidateCustomAgent(agents[0], nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	SetCustomAgents(agents)
+	if !IsCustom("my-agent") || !IsCustom("my-agent-acp") || len(CustomAgents()) != 1 || !slices.Equal(CustomAgents()[0].Protocols[1].Args, []string{"--acp"}) {
+		t.Fatal("custom registry not active")
+	}
+	if IsBuiltin("my-agent") || KindLabel("my-agent") != "Custom" || !RoomCapable("my-agent-acp") {
+		t.Fatal("custom kind or room capability mismatch")
+	}
+	if args, err := Args("my-agent-acp", "ignored"); err != nil || !slices.Equal(args, []string{"--acp"}) {
+		t.Fatalf("custom ACP args = %v %v", args, err)
+	}
+	if args, err := Args("my-agent-rpc", ""); err != nil || !slices.Equal(args, []string{"--base"}) {
+		t.Fatalf("custom RPC args = %v %v", args, err)
+	}
+	if _, err := Args("my-agent", "model"); err == nil {
+		t.Fatal("PTY custom accepted model without model metadata")
+	}
+	disc := []discovery.Agent{{ID: "my-agent", Name: "My Agent", Executable: path, Custom: true}}
+	modes := Modes(disc)
+	ids := make([]string, len(modes))
+	for i, m := range modes {
+		ids[i] = m.ID
+		if !m.Custom {
+			t.Fatalf("mode %s lost custom flag", m.ID)
+		}
+	}
+	for _, want := range []string{"my-agent", "my-agent-acp", "my-agent-rpc"} {
+		if !slices.Contains(ids, want) {
+			t.Fatalf("missing mode %s in %v", want, ids)
+		}
+	}
+	// ACP-only custom integration still yields its actual mode ID.
+	only := []CustomAgent{{ID: "acp-only", Name: "ACP Only", Executable: path, Protocols: []CustomProtocol{{Protocol: ACP}}}}
+	SetCustomAgents(only)
+	modes = Modes([]discovery.Agent{{ID: "acp-only-acp", Name: "ACP Only", Executable: path, Custom: true}})
+	if len(modes) != 1 || modes[0].ID != "acp-only-acp" {
+		t.Fatalf("ACP-only modes = %+v", modes)
 	}
 }
