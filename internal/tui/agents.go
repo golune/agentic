@@ -323,3 +323,19 @@ func (m *Model) removeCustomAgent(id string) {
 	m.applyCustomAgents()
 	m.notice = "Removed custom agent · " + id
 }
+
+func (m *Model) startAgentForm(editing *adapters.CustomAgent, prefillName string) {
+	draft := &agentDraft{}
+	if editing != nil {
+		draft.editing = editing.ID
+		draft.name = editing.Name
+		draft.executable = editing.Executable
+		draft.args = append([]string(nil), editing.Args...)
+		draft.protocols = append([]adapters.CustomProtocol(nil), editing.Protocols...)
+	} else if strings.TrimSpace(prefillName) != "" {
+		draft.name = strings.TrimSpace(prefillName)
+	}
+	m.show("agentForm", "", nil)
+	m.dialog.agent = draft
+	m.agentFill(0)
+}
