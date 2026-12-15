@@ -329,4 +329,13 @@ var builtinList = []Builtin{
 		Install:      "curl -fsSL https://jcode.sh/install | bash",
 		Docs:         "https://jcode.sh/docs",
 	},
+	{
+		ID: "forgecode", Name: "ForgeCode", Description: "ForgeCode terminal coding agent.",
+		Executables:  []string{"forge", "forgecode"},
+		Capabilities: caps(CapChat, CapPTY, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("forgecode", false)},
+		Resume:       &Resume{Args: []string{"--conversation-id", "{session}"}, Flags: [][]string{{"conversation", "resume"}}},
+		Install:      "curl -fsSL https://forgecode.dev/cli | sh",
+		Docs:         "https://forgecode.dev/docs",
+	},
 }
