@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/kilocode/agentic/internal/config"
 	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/xdg"
 )
@@ -83,6 +84,13 @@ func Connect(dir string, limit int) (net.Conn, error) {
 	ln.SetUnlinkOnClose(false)
 	go cmd.Wait()
 	return net.Dial("unix", path)
+}
+
+func loadCustomAgents() {
+	path := filepath.Join(xdg.ConfigDir(), config.DefaultConfigFile)
+	// Invalid config keeps built-in integrations available; NewService resets
+	// the custom registry in both success and failure paths.
+	_, _ = config.NewService(path)
 }
 
 func Serve(limit int) error {
