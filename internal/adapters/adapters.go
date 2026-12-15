@@ -157,19 +157,21 @@ func Modes(agents []discovery.Agent) []discovery.Agent {
 
 func Args(id, model string) ([]string, error) {
 	p := For(id)
-	switch p.Protocol {
-	case ACP:
-		return []string{"acp"}, nil
-	case RPC:
-		return []string{"app-server"}, nil
+	if p.Protocol == ACP || p.Protocol == RPC {
+		return append([]string(nil), p.Args...), nil
 	}
+	out := append([]string(nil), p.Args...)
 	if model == "" {
-		return nil, nil
+		return out, nil
 	}
-	if p.Model {
-		return []string{"--model", model}, nil
+	if !p.Model {
+		return nil, fmt.Errorf("use %s's native model selector", id)
 	}
-	return nil, fmt.Errorf("use %s's native model selector", id)
+	flag := p.ModelFlag
+	if flag == "" {
+		flag = "--model"
+	}
+	return append(out, flag, model), nil
 }
 
 // RoomCapable limits persistent room recipes to registered agents.
