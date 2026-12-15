@@ -38,3 +38,11 @@ func CloneCustomAgent(c CustomAgent) CustomAgent {
 	c.Protocols = out
 	return c
 }
+
+// EffectiveArgs returns the launch arguments for one selected protocol.
+func EffectiveArgs(c CustomAgent, p CustomProtocol) []string {
+	if p.ArgsSet || p.Args != nil {
+		return append([]string(nil), p.Args...)
+	}
+	return append([]string(nil), c.Args...)
+}
