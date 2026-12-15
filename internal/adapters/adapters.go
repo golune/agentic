@@ -195,6 +195,16 @@ func CustomAgents() []CustomAgent {
 	return out
 }
 
+// SetCustomAgents replaces the custom integration registry. Invalid entries
+// are ignored so a malformed config cannot poison launch resolution.
+func SetCustomAgents(list []CustomAgent) {
+	profiles, agents := buildCustomRegistry(list)
+	registryMu.Lock()
+	defer registryMu.Unlock()
+	customProfiles = profiles
+	customAgents = agents
+}
+
 func buildCustomRegistry(list []CustomAgent) (map[string]Profile, []CustomAgent) {
 	profiles := map[string]Profile{}
 	var agents []CustomAgent
