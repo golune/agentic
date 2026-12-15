@@ -52,14 +52,22 @@ func tetoFrame(t float64, intro bool) sprite {
 	s.line(12, 44, 6, 40, 1, 13)
 
 	handX := round(1.3 * math.Sin(phase+.8))
-	handY := round(3 * math.Cos(2*phase+.55))
+	lift := round(3 * math.Cos(2*phase+.55))
 	if intro {
-		handY += round(22 * (1 - Ease(t/.35)))
+		lift += round(25 * (1 - Ease(t/.35)))
 	}
-	ex, ey := 43+handX/2, 40+handY/2
+	handY := lift - 3
+	// Keep the elbow outside the wrist. The forearm folds inward toward
+	// the face, with the thumb passing in front of the sleeve.
+	ex, ey := 55+handX, 41+lift/2
 	s.line(36, 36, ex-s.dx, ey-s.dy, 5, 1)
 	s.line(36, 36, ex-s.dx, ey-s.dy, 4, 7)
 	s.line(36, 35, ex-s.dx, ey-s.dy, 3, 6)
+	// The detached sleeve starts partway down the upper arm.
+	ax, ay := (ex-s.dx+36)/2, (ey-s.dy+36)/2
+	s.line(ax, ay, ex-s.dx, ey-s.dy, 5, 10)
+	s.line(ax+1, ay, ex-s.dx, ey-s.dy, 4, 14)
+	s.line(ax-2, ay+4, ax+1, ay-4, 1, 13)
 	// Sleeveless bodice, center placket and dark metal buttons.
 	s.poly(10, 13, 49, 15, 33, 21, 30, 31, 30, 37, 33, 39, 49)
 	s.poly(11, 15, 49, 16, 34, 21, 31, 31, 31, 36, 34, 37, 49)
@@ -117,13 +125,13 @@ func tetoFrame(t float64, intro bool) sprite {
 	s.poly(9, 27, 6, 31, 0, 31, 5, 37, 4, 33, 8)
 	// Bend the sleeve back up over the upper arm, behind the knuckles.
 	s.dx, s.dy = 0, 0
-	wx, wy := 47+handX, 29+handY
+	wx, wy := 46+handX, 29+handY
 	s.line(ex, ey, wx, wy, 7, 1)
 	s.line(ex, ey, wx, wy, 6, 10)
 	s.line(ex-1, ey-1, wx-1, wy, 5, 14)
-	s.line(ex-4, ey, wx-4, wy, 1, 11)
+	s.line(ex-4, ey+1, wx-4, wy+1, 1, 11)
 	s.dx, s.dy = handX, handY
-	s.line(39, 34, 50, 38, 1, 13)
+	s.line(45, 38, 54, 31, 1, 13)
 	// A foreshortened fist with a dark cuff, four knuckles and extended thumb.
 	s.oval(49, 24, 12, 11, 1)
 	s.oval(49, 23, 11, 10, 11)
