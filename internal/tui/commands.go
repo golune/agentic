@@ -528,6 +528,9 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		} else {
 			m.theme()
 			m.notice = "Theme · " + theme.Lookup(config.Theme(arg)).Label
+			if m.systemThemeActive() {
+				return m.pollTerminalColors()
+			}
 		}
 	case "refresh":
 		return func() tea.Msg { a, _ := discovery.NewDiscovery().Discover(); return discovered(a) }
