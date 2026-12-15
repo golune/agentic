@@ -2,6 +2,7 @@ package adapters
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -181,4 +182,55 @@ func FormatArgs(args []string) string {
 		parts = append(parts, b.String())
 	}
 	return strings.Join(parts, " ")
+}
+
+// ParseProtocols parses the interactive protocol field:
+//
+//	PTY, ACP=--acp, RPC=--rpc app-server
+//
+// Anything after "=" is the protocol-specific launch arguments override.
+func ParseProtocols(input string) ([]CustomProtocol, error) {
+	parts := strings.Split(input, ",")
+	var out []CustomProtocol
+	seen := map[Protocol]bool{}
+	for _, raw := range parts {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			continue
+		}
+		name, argText, hasArgs := strings.Cut(raw, "=")
+		name = strings.ToUpper(strings.TrimSpace(name))
+		var proto Protocol
+		switch name {
+		case "PTY", "NATIVE":
+			proto = Native
+		case "ACP":
+			proto = ACP
+		case "RPC":
+			proto = RPC
+		default:
+			return nil, fmt.Errorf("unknown protocol %q · use PTY, ACP or RPC", strings.TrimSpace(name))
+		}
+		if seen[proto] {
+			return nil, fmt.Errorf("protocol %s listed more than once", proto)
+		}
+		seen[proto] = true
+		entry := CustomProtocol{Protocol: proto}
+		if hasArgs {
+			args, err := ParseArgs(strings.TrimSpace(argText))
+			if err != nil {
+				return nil, err
+			}
+			if args == nil {
+				args = []string{}
+			}
+			entry.Args = args
+			entry.ArgsSet = true
+		}
+		out = append(out, entry)
+	}
+	if len(out) == 0 {
+		return nil, errors.New("select at least one protocol: PTY, ACP or RPC")
+	}
+	return out, nil
 }
