@@ -233,4 +233,12 @@ var builtinList = []Builtin{
 		Install:      "curl -LsSf https://mistral.ai/vibe/install.sh | bash",
 		Docs:         "https://docs.mistral.ai/vibe/code/cli",
 	},
+	{
+		ID: "mistral-vibe-acp", Base: "mistral-vibe", Name: "Mistral Vibe", Description: "Mistral Vibe through its ACP server executable.",
+		Executables:  []string{"vibe-acp"},
+		Capabilities: caps(CapChat, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{acp("mistral-vibe-acp")},
+		Install:      "curl -LsSf https://mistral.ai/vibe/install.sh | bash",
+		Docs:         "https://github.com/mistralai/mistral-vibe/blob/main/docs/acp-setup.md",
+	},
 }
