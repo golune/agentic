@@ -102,10 +102,10 @@ func TestStructuredProtocols(t *testing.T) {
 			if p.Used != 32 || p.Window != 1024 {
 				t.Fatal(p.Used, p.Window)
 			}
-			if err := p.prompt("hello"); err != nil {
+			if err := p.submit("hello", prefixed("hidden", "hello")); err != nil {
 				t.Fatal(err)
 			}
-			expect("hello")
+			expect("hidden\\n\\nhello")
 			if !p.Busy {
 				t.Fatal("expected busy")
 			}
@@ -122,7 +122,7 @@ func TestStructuredProtocols(t *testing.T) {
 				p.receive([]byte(`{"method":"item/agentMessage/delta","params":{"delta":"wer"}}`))
 				p.receive([]byte(`{"method":"turn/completed","params":{}}`))
 			}
-			if p.Phase != "completed" || p.Busy || len(p.rpc.history) != 2 || p.rpc.history[1].Text != "answer" {
+			if p.Phase != "completed" || p.Busy || len(p.rpc.history) != 2 || p.rpc.history[0].Text != "hello" || p.rpc.history[1].Text != "answer" {
 				t.Fatal(p.rpc.history)
 			}
 			for range 200 {

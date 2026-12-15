@@ -28,6 +28,7 @@ import (
 type hub struct {
 	mu       sync.Mutex
 	sessions []*process
+	rooms    []*room
 	clients  map[*client]bool
 	listener *net.UnixListener
 	limit    int
@@ -36,13 +37,15 @@ type hub struct {
 type process struct {
 	session.Session
 	terminal
-	file    *os.File
-	cmd     *exec.Cmd
-	in      chan string
-	done    chan struct{}
-	restart bool
-	w, h    int
-	rpc     *conversation
+	file          *os.File
+	cmd           *exec.Cmd
+	in            chan string
+	done          chan struct{}
+	restart       bool
+	w, h          int
+	rpc           *conversation
+	room          *room
+	reportedModel string
 }
 
 func newHub(limit int, path string) *hub {
@@ -77,6 +80,13 @@ func (s *hub) idle() bool {
 	if len(s.clients) > 0 {
 		return false
 	}
+	for _, room := range s.rooms {
+		for _, p := range room.members {
+			if p.PID != 0 {
+				return false
+			}
+		}
+	}
 	for _, p := range s.sessions {
 		if p.PID != 0 {
 			return false
@@ -104,6 +114,12 @@ func (s *hub) notify() {
 func (s *hub) snapshot(v *client) session.Snapshot {
 	f := session.Snapshot{Active: v.active, Notice: v.notice}
 	v.notice = ""
+	for _, room := range s.rooms {
+		f.Rooms = append(f.Rooms, room.snapshot())
+		if v.active == room.ID {
+			f.Messages = slices.Clone(room.history)
+		}
+	}
 	for _, p := range s.sessions {
 		f.Sessions = append(f.Sessions, p.Session)
 		if p.ID != v.active {
@@ -125,6 +141,14 @@ func (s *hub) handle(c *client, r session.Request) error {
 	if (r.Op == "new" || r.Op == "select") && r.Width > 0 && r.Height > 0 {
 		c.w, c.h = min(r.Width, 500), min(r.Height, 200)
 	}
+	if r.Op == "room" {
+		return s.newRoom(c, r)
+	}
+	for i, room := range s.rooms {
+		if r.ID == room.ID {
+			return s.handleRoom(c, i, r)
+		}
+	}
 	if r.Op == "new" {
 		if r.Agent.Executable == "" || !strings.HasPrefix(r.Agent.Executable, "/") {
 			return errors.New("missing executable")
@@ -145,7 +169,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 	if r.Op == "broadcast" {
 		n := 0
 		for _, p := range s.sessions {
-			if p.Status == "running" && p.Permission == "" && p.send(r.Text) == nil {
+			if p.Status == "running" && p.Permission == "" && p.send(r.Text, r.Prefix) == nil {
 				n++
 			}
 		}
@@ -231,19 +255,10 @@ func (s *hub) handle(c *client, r session.Request) error {
 			if p.Status == "stopping" {
 				return nil
 			}
-			p.Status = "stopping"
-			syscall.Kill(-p.PID, syscall.SIGTERM)
-			cmd := p.cmd
-			time.AfterFunc(2*time.Second, func() {
-				s.mu.Lock()
-				defer s.mu.Unlock()
-				if p.cmd == cmd && p.PID != 0 {
-					syscall.Kill(-p.PID, syscall.SIGKILL)
-				}
-			})
+			s.terminate(p)
 		case "send":
 			*c.position(p.ID) = position{}
-			return p.send(r.Text)
+			return p.send(r.Text, r.Prefix)
 		case "approve", "deny":
 			if p.rpc == nil || p.PID == 0 {
 				return errors.New("no request")
@@ -305,12 +320,12 @@ func (s *hub) handle(c *client, r session.Request) error {
 
 func (p *process) size() *pty.Winsize { return &pty.Winsize{Cols: uint16(p.w), Rows: uint16(p.h)} }
 
-func (p *process) send(text string) error {
+func (p *process) send(text, prefix string) error {
 	if p.Status != "running" {
 		return errors.New("session stopped")
 	}
 	if p.rpc != nil {
-		return p.prompt(text)
+		return p.submit(text, prefixed(prefix, text))
 	}
 	if len(p.in) >= cap(p.in)-8 {
 		return errors.New("agent input queue full")
@@ -418,6 +433,9 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 			for scan.Scan() {
 				s.mu.Lock()
 				p.receive(scan.Bytes())
+				if p.room != nil {
+					p.room.advance(p)
+				}
 				s.notify()
 				s.mu.Unlock()
 			}
@@ -465,10 +483,29 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 	}
 	p.Initializing = false
 	p.PID, p.Busy, p.Permission, p.RequestID = 0, false, "", ""
+	if p.room != nil {
+		p.room.advance(p)
+	}
 	if p.restart {
 		p.restart = false
 		s.launch(p)
 	}
 	s.notify()
 	s.checkIdle()
+}
+
+func (s *hub) terminate(p *process) {
+	if p.PID == 0 || p.Status == "stopping" {
+		return
+	}
+	p.Status = "stopping"
+	syscall.Kill(-p.PID, syscall.SIGTERM)
+	cmd := p.cmd
+	time.AfterFunc(2*time.Second, func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if p.cmd == cmd && p.PID != 0 {
+			syscall.Kill(-p.PID, syscall.SIGKILL)
+		}
+	})
 }

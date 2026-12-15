@@ -11,6 +11,9 @@ import (
 
 // Session is a value snapshot, never a pointer to mutable process state.
 type Session struct {
+	Shared                                                bool
+	Members                                               []Member
+	Speaker                                               string
 	Phase                                                 string
 	Tokens, Used, Window                                  int64
 	Models                                                []string
@@ -21,10 +24,16 @@ type Session struct {
 	Busy, Initializing                                    bool
 }
 
-func (s Session) Structured() bool { return adapters.For(s.AgentID).Protocol != adapters.Native }
-func (s Session) ACP() bool        { return adapters.For(s.AgentID).Protocol == adapters.ACP }
+func (s Session) Structured() bool {
+	return s.Shared || adapters.For(s.AgentID).Protocol != adapters.Native
+}
+func (s Session) ACP() bool { return adapters.For(s.AgentID).Protocol == adapters.ACP }
+
+type Member struct{ Name, Agent, Model, State, CWD string }
 
 type Request struct {
+	Prefix, Target             string
+	Rounds                     int
 	Title, Model               string
 	Op, ID, Text, Token, Draft string
 	Agent                      discovery.Agent
@@ -33,10 +42,10 @@ type Request struct {
 	Mouse                      uv.Mouse
 }
 
-type Message struct{ Role, Text string }
+type Message struct{ Role, Text, Speaker string }
 type Snapshot struct {
 	Alternate, MouseReporting, AllMotion, Unread bool
-	Sessions                                     []Session
+	Sessions, Rooms                              []Session
 	Active, Notice                               string
 	Lines                                        []string
 	Messages                                     []Message
@@ -50,7 +59,7 @@ func (s Session) State() string {
 	switch {
 	case s.Status == "error":
 		return "failed"
-	case s.PID == 0:
+	case s.PID == 0 && !s.Shared:
 		return "offline"
 	case s.Status == "stopping":
 		return "stopping"

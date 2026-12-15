@@ -53,7 +53,14 @@ func (p *process) initialize() {
 	}
 	p.call("initialize", object{"clientInfo": object{"name": "agentic", "title": "Agentic", "version": "1.0"}})
 }
-func (p *process) prompt(text string) error {
+func prefixed(prefix, text string) string {
+	if prefix == "" {
+		return text
+	}
+	return prefix + "\n\n" + text
+}
+
+func (p *process) submit(visible, text string) error {
 	a := p.rpc
 	if a.thread == "" || p.Initializing {
 		return errors.New("agent not ready")
@@ -73,7 +80,9 @@ func (p *process) prompt(text string) error {
 	}
 	p.Busy = true
 	p.Phase = "working"
-	p.add("You", text, false)
+	if p.room == nil {
+		p.add("You", visible, false)
+	}
 	return nil
 }
 func (p *process) interrupt() error {
@@ -105,11 +114,20 @@ func (p *process) add(role, text string, delta bool) {
 	case "Error":
 		p.Phase = "failed"
 	}
-	h := p.rpc.history
-	if delta && len(h) > 0 && h[len(h)-1].Role == role {
-		h[len(h)-1].Text += text
+	msg := session.Message{Role: role, Text: text}
+	if p.room != nil {
+		msg.Speaker = p.identity()
+		p.room.history = appendMessage(p.room.history, msg, delta)
+		return
+	}
+	p.rpc.history = appendMessage(p.rpc.history, msg, delta)
+}
+
+func appendMessage(h []session.Message, msg session.Message, delta bool) []session.Message {
+	if delta && len(h) > 0 && h[len(h)-1].Role == msg.Role && h[len(h)-1].Speaker == msg.Speaker {
+		h[len(h)-1].Text += msg.Text
 	} else {
-		h = append(h, session.Message{Role: role, Text: text})
+		h = append(h, msg)
 	}
 	last := &h[len(h)-1]
 	if len(last.Text) > 65536 {
@@ -125,7 +143,7 @@ func (p *process) add(role, text string, delta bool) {
 		n += len(h[start].Text)
 	}
 	clear(h[:start])
-	p.rpc.history = h[start:]
+	return h[start:]
 }
 
 func (p *process) nextApproval() {

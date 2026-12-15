@@ -1,0 +1,81 @@
+package supervisor
+
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/kilocode/agentic/internal/session"
+)
+
+func TestRoomTurns(t *testing.T) {
+	h := newHub(100, "")
+	c := &client{}
+	if err := h.newRoom(c, session.Request{Text: "studio"}); err != nil {
+		t.Fatal(err)
+	}
+	r := h.rooms[0]
+	if err := h.handle(c, session.Request{ID: r.ID, Op: "add"}); err == nil {
+		t.Fatal("non ACP accepted")
+	}
+	for _, name := range []string{"a", "b"} {
+		r.members = append(r.members, &process{Session: session.Session{AgentID: "kilo-acp", Title: name, Status: "running", PID: 123}, rpc: &conversation{thread: "t", seq: 2}, room: r, in: make(chan string, 16)})
+	}
+	a, b := r.members[0], r.members[1]
+	receive := func(p *process, data string) { p.receive([]byte(data)); r.advance(p) }
+	finish := func(p *process, reason string) {
+		receive(p, fmt.Sprintf(`{"id":%d,"result":{"stopReason":"%s"}}`, p.rpc.seq, reason))
+	}
+	if err := r.start(session.Request{Text: "debate", Prefix: "hidden", Rounds: 2}); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.in) != 1 || !strings.Contains(<-a.in, "hidden") || len(b.in) != 0 {
+		t.Fatal("ordering")
+	}
+	a.add("Tool", "private", false)
+	a.add("Assistant", "first", true)
+	a.add("Assistant", " reply", true)
+	receive(a, `{"id":2,"result":{"stopReason":"end_turn"}}`)
+	if len(b.in) > 0 {
+		t.Fatal("stale response advanced queue")
+	}
+	receive(a, `{"id":"req","method":"session/request_permission","params":{"sessionId":"t","toolCall":{"title":"test"},"options":[{"kind":"allow_once","optionId":"yes"}]}}`)
+	v := h.snapshot(c)
+	if v.Rooms[0].State() != "approval" || strings.Contains(fmt.Sprint(v.Messages), "hidden") {
+		t.Fatal(v)
+	}
+	if err := h.handle(c, session.Request{ID: r.ID, Op: "deny", Token: v.Rooms[0].RequestID}); err != nil {
+		t.Fatal(err)
+	}
+	<-a.in
+	finish(a, "end_turn")
+	if len(b.in) != 1 {
+		t.Fatal("missing handoff")
+	}
+	if msg := <-b.in; !strings.Contains(msg, "first reply") || strings.Contains(msg, "private") || strings.Count(msg, "hidden") != 1 {
+		t.Fatal(msg)
+	}
+	finish(b, "end_turn")
+	finish(a, "end_turn")
+	finish(b, "end_turn")
+	if r.snapshot().Busy || len(a.in) != 1 || len(b.in) != 1 || r.prefix != "" {
+		t.Fatal("round limit")
+	}
+	if err := r.start(session.Request{Text: "again", Rounds: 3}); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.handle(c, session.Request{ID: r.ID, Op: "interrupt"}); err != nil {
+		t.Fatal(err)
+	}
+	finish(a, "cancelled")
+	if len(b.in) != 1 || r.snapshot().Busy {
+		t.Fatal("cancel did not stop queue")
+	}
+	if err := r.start(session.Request{Text: "solo", Target: "b"}); err != nil || len(b.in) != 2 {
+		t.Fatal("target", err)
+	}
+	finish(b, "end_turn")
+	if r.snapshot().Busy {
+		t.Fatal("unexpected continuation")
+	}
+}

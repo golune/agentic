@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"encoding/json"
+	"strconv"
 	"time"
 )
 
@@ -24,8 +25,8 @@ func (p *process) receiveACP(b []byte) {
 		Result struct {
 			ProtocolVersion int
 			ConfigOptions   []struct {
-				ID      string
-				Options []struct{ Value string }
+				ID, CurrentValue string
+				Options          []struct{ Value string }
 			}
 			Usage                 struct{ TotalTokens int64 }
 			SessionID, StopReason string
@@ -45,6 +46,10 @@ func (p *process) receiveACP(b []byte) {
 		return
 	}
 	a := p.rpc
+	// Only the outstanding request can complete a turn or advance a room.
+	if m.Method == "" && string(m.ID) != strconv.Itoa(a.seq) {
+		return
+	}
 	if m.Error != nil {
 		p.add("Error", m.Error.Message, false)
 		if p.Initializing {
@@ -52,6 +57,8 @@ func (p *process) receiveACP(b []byte) {
 			p.Initializing = false
 		}
 		p.Busy = false
+		a.approvals = nil
+		p.nextApproval()
 		return
 	}
 	switch m.Method {
@@ -70,6 +77,9 @@ func (p *process) receiveACP(b []byte) {
 			var models []string
 			for _, cfg := range m.Result.ConfigOptions {
 				if cfg.ID == "model" {
+					if p.Model == "" {
+						p.reportedModel = cfg.CurrentValue
+					}
 					for _, o := range cfg.Options {
 						if o.Value != "" {
 							models = append(models, o.Value)
@@ -85,9 +95,14 @@ func (p *process) receiveACP(b []byte) {
 			}
 		default:
 			if m.Result.StopReason != "" {
-				p.Phase = "completed"
-				if m.Result.StopReason == "cancelled" {
+				switch m.Result.StopReason {
+				case "end_turn":
+					p.Phase = "completed"
+				case "cancelled":
 					p.Phase = "interrupted"
+				default:
+					p.Phase = "failed"
+					p.add("Error", m.Result.StopReason, false)
 				}
 			}
 			if m.Result.Usage.TotalTokens > 0 {
@@ -114,7 +129,7 @@ func (p *process) receiveACP(b []byte) {
 				p.add("Assistant", block.Text, true)
 			}
 		case "agent_thought_chunk":
-			if len(a.history) == 0 || a.history[len(a.history)-1].Role != "Reasoning" {
+			if p.Phase != "reasoning" {
 				p.add("Reasoning", "Thinking…", false)
 			}
 		case "tool_call", "tool_call_update":
