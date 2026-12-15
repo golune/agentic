@@ -68,6 +68,7 @@ type dialog struct {
 	run                func(string) tea.Cmd
 	accept             func(string)
 	form               *creation
+	agent              *agentDraft
 	hint, problem      string
 	name, title, token string
 	field              textinput.Model
