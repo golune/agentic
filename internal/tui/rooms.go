@@ -84,7 +84,7 @@ func (m *Model) roomCommand(name, arg string) {
 					m.workdir = ""
 					return
 				}
-				opts = append(opts, choice{id, a.Name + "   ·   " + string(mode.Protocol) + "   ·   " + id})
+				opts = append(opts, choice{id, a.Name + "   ·   " + string(mode.Protocol) + "   ·   " + adapters.KindLabel(a.ID) + "   ·   " + id})
 			}
 		}
 		if len(opts) == 0 || arg != "" {
