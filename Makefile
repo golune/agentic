@@ -26,3 +26,11 @@ lint: vet
 
 clean:
 	rm -f $(BINARY)
+
+PREFIX ?= /usr/local
+MANDIR ?= $(PREFIX)/share/man
+
+.PHONY: install-man
+install-man:
+	install -d "$(DESTDIR)$(MANDIR)/man1"
+	install -m 0644 man/agentic.1 "$(DESTDIR)$(MANDIR)/man1/agentic.1"

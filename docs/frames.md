@@ -18,6 +18,12 @@ See [separate artwork terms](../ARTWORK.md).
 
 ![Directory completion and suggestions](frames/directory.png)
 
+## Shared sessions and settings at 96 × 24
+
+![Two local mock ACP members responding in order](frames/shared.png)
+
+![Searchable preferences and current values](frames/settings.png)
+
 ## Kasane Teto at 96 × 24
 
 ![Kasane Teto in her slate-blue and rose uniform on the dashboard](frames/teto.png)

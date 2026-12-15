@@ -1,0 +1,149 @@
+.Dd December 15, 2026
+.Dt AGENTIC 1
+.Os
+.Sh NAME
+.Nm agentic
+.Nd run terminal coding agents and shared ACP discussions
+.Sh SYNOPSIS
+.Nm
+.Sh DESCRIPTION
+.Nm
+discovers installed coding CLIs on
+.Ev PATH
+and opens a full-screen dashboard.
+A per-user supervisor keeps processes running across dashboard exits.
+Sign in through each CLI before starting it.
+.Pp
+Press any key to skip the introduction.
+Use Tab or Shift-Tab to change dashboard tabs.
+Use the arrow keys and Enter to start, resume or share a session.
+In a directory field, Tab completes paths.
+Relative paths start in the directory where you launched
+.Nm .
+.Pp
+Native sessions forward input to a pseudo-terminal.
+Use F2 for Agentic commands in these sessions.
+In structured sessions, enter prompts in the composer.
+A leading slash opens command completion.
+Use two slashes to send one literal leading slash.
+.Sh KEYS
+.Bl -tag -width "Alt-PageDown"
+.It F2
+Open the command palette.
+.It F3
+Switch sessions or rooms.
+.It F4
+Return to live output.
+.It F6
+Toggle structured tool details.
+.It Ctrl-B
+Show or hide the sidebar.
+.It Ctrl-T
+Toggle sidebar focus.
+.It Ctrl-N
+Launch an agent.
+.It Ctrl-P
+Inspect a structured permission request.
+Press y to approve once or n to decline.
+.It Ctrl-C
+Clear the structured draft or interrupt a turn and cancel queued replies.
+A focused native terminal receives this key directly.
+.It Alt-PageUp , Alt-PageDown
+Browse native history even when an agent captures paging keys.
+Alt-wheel overrides application mouse reporting.
+.It Ctrl-Q
+Close the dashboard and leave live agents running.
+.El
+.Sh COMMANDS
+.Bl -tag -width "/animations"
+.It Ic /new Op Ar agent Op Ar directory
+Launch a process.
+Omit arguments to configure agent, directory, nickname and model.
+.It Ic /agents , /refresh
+Browse installed agents or repeat discovery.
+.It Ic /sessions , /switch , /resume
+Select a session or relaunch a stopped process.
+.It Ic /model , /cwd
+Change model or directory and restart a running process.
+.It Ic /rename , /stop , /restart
+Rename, terminate or restart a standalone session.
+.It Ic /status , /resources
+Inspect session status or sample process CPU and memory.
+.It Ic /broadcast Ar text
+Send to ready standalone sessions, including live native terminals.
+Check their current prompts first.
+.It Ic /dashboard , /detach
+Return to the dashboard.
+.It Ic /clear
+Clear visible history without resetting the underlying model context.
+.It Ic /settings , /theme , /animations
+Change preferences, theme, motion intensity or frame rate.
+.It Ic /prompt Op Ar text
+Edit the prefix for structured prompts.
+Use
+.Ic /prompt off
+to clear it.
+The prefix is stored in plain text, sent to agents, and omitted from
+the displayed user message.
+Never put credentials in it.
+.It Ic /help , /quit
+Browse commands or close the dashboard.
+.El
+.Sh SHARED SESSIONS
+Rooms use fresh Agent Client Protocol (ACP) processes.
+Each user message starts one pass through the members by default.
+Later speakers receive up to 12 KiB of earlier assistant replies from
+the same discussion turn.
+Tool output and approval requests are excluded from that handoff.
+Each participant can use its own tools and may incur provider charges.
+Only add trusted agents and review their working directories.
+.Bl -tag -width "/disband"
+.It Ic /room Op Ar name
+Create an empty room.
+.It Ic /rooms Op Ar name
+Browse or select a room.
+.It Ic /add Op Ar agent
+Start an ACP member with a separate directory, nickname and model.
+.It Ic /members
+Inspect the roster and address a member.
+.It Ic /lead Ar nickname
+Move a member to the front of the speaking order.
+.It Ic /ask Ar nickname message
+Ask one member.
+The exchange remains visible in the room.
+.It Ic /relay Ar nickname message
+Include the latest assistant reply with a question for one member.
+.It Ic /rounds Op Ar count
+Choose one to three passes per group message.
+Single recipients always answer once.
+.It Ic /cancel
+Interrupt the current speaker and discard the remaining queue.
+.It Ic /remove Ar nickname
+Stop and remove a member while the discussion is idle.
+.It Ic /disband
+Confirm deletion of the room and termination of all its members.
+.El
+.Sh FILES
+.Bl -tag -width Ds
+.It Pa ~/.config/agentic/agentic.json
+User preferences saved on clean exit.
+.Ev XDG_CONFIG_HOME
+overrides the base configuration directory.
+.It Pa ~/.local/state/agentic/run/
+Private supervisor socket and recent standalone launch metadata.
+Live transcripts and rooms reside in memory.
+Once no clients or live processes remain, the supervisor exits after
+approximately five seconds.
+.El
+.Sh EXAMPLES
+.Bd -literal -offset indent
+/room Review
+/add kilo
+/add opencode
+/members
+/rounds 2
+.Ed
+.Pp
+After completing the launch forms, send a question in the room composer.
+.Sh SEE ALSO
+.Xr pty 7

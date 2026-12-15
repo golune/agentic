@@ -104,7 +104,7 @@ expression owned by other artists.
 | Teto (`teto.go`) | Kasane Teto is credited to 線, 小山乃舞世 and TWINDRILL. [Character terms](https://kasaneteto.jp/guideline/character.html) adapt the Piapro framework. Check how the terms apply to software and any separate rights of other artists. |
 | GUMI (`gumi.go`) | INTERNET Co., Ltd.'s [guidelines](https://www.ssw.co.jp/products/vocal/character_guideline.html), articles 2–3, permit non-commercial distribution by individuals and fan circles. Its [examples](https://ssw.co.jp/products/character_usecase/) include fan art, free online works and apps. Companies, other organizations and commercial uses including promotion require separate permission. |
 
-The [18 captured terminal frames](frames.md) were generated from local
+The [20 captured terminal frames](frames.md) were generated from local
 fixture runs with DejaVu Sans Mono. The screenshots contain rendered
 glyphs, with no font files attached. Review the following paths under
 `docs/frames/` together with README previews and prior Git revisions.
@@ -115,7 +115,7 @@ glyphs, with no font files attached. Review the following paths under
   and `portal.png`.
 - GUMI appears in `gumi.png`, `spread.png` and `resume.png`.
 - `approval.png`, `compact.png`, `conversation.png`, `native.png`,
-  `palette.png` and `resume-compact.png` show interface or fixture data.
+  `palette.png`, `shared.png`, `settings.png` and `resume-compact.png` show interface or fixture data.
   Check future captures for private paths, real prompts and third-party UI.
 - No separate stock logo or icon pack was identified. The wordmark,
   notes, particles and waveform are drawn in code.

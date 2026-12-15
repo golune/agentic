@@ -22,6 +22,11 @@ For a user-local installation, run `go install ./cmd/agentic` and put
 checkout is optional. The application has no browser or JavaScript runtime
 dependency. Individual agents may have their own requirements.
 
+Read the [manual](man/agentic.1) with `man ./man/agentic.1`. Install it
+with `make install-man PREFIX="$HOME/.local"`. When upgrading, finish any
+running work and close the old supervisor before using new room commands.
+It exits automatically after all agents and dashboards close.
+
 ![Agentic dashboard with fixture agents](docs/frames/home.png)
 
 Hatsune Miku, Kagamine Rin and Kagamine Len © Crypton Future Media, Inc.
@@ -31,7 +36,8 @@ GUMI © INTERNET Co., Ltd. See [artwork terms and credits](ARTWORK.md).
 ## Dashboard
 
 Press any key to skip the intro. Use **Tab** or **Shift+Tab** to switch
-between **Start a session** and **Resume a session**, or click a tab.
+among **Start a session**, **Resume a session** and **Shared sessions**,
+or click a tab.
 ← and → also work when the composer is empty. Each tab remembers its
 selection. Navigate with ↑/↓ or the mouse wheel, then press Enter or
 click a row. Use `/detach` to return here while a session runs.
@@ -171,7 +177,7 @@ and carry over to startup after a clean exit.
 | ![Rin](docs/frames/rin.png) | ![Golden portal](docs/frames/portal.png) | ![Len](docs/frames/len.png) |
 
 Character art appears on the dashboard at 72 × 17 or larger. Smaller
-layouts keep both tabs and give the available space to the list. Reduced
+layouts keep all three tabs and give the available space to the list. Reduced
 motion makes tab changes immediate and holds each character theme on
 a still frame, with Rin shown for Kagamine.
 
@@ -205,7 +211,7 @@ repeat. Paths can contain spaces and may start with `~/`.
 | `/detach` | Return to the welcome screen without stopping anything |
 | `/resume [session]` | Attach to a live process or relaunch a stopped one |
 | `/status`, `/resources` | Inspect status or sample Linux process CPU and RSS |
-| `/broadcast [text]` | Send to all running PTYs and ready structured sessions |
+| `/broadcast [text]` | Send to running PTYs and ready standalone structured agents |
 | `/refresh` | Rescan executable directories |
 | `/theme [miku, teto, kagamine, gumi, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
 | `/animations [preset]` | Set motion intensity or choose a frame rate |
@@ -218,12 +224,82 @@ prompt reliably. Native model flags are enabled for Codex, Kilo, Free-Pi,
 OpenCode, Claude, Gemini, Pi and Aider. Other CLIs use their own selectors.
 Model names and provider login requirements depend on the agent.
 
+### Shared sessions
+
+Choose **Shared sessions → New shared session** or enter `/room Review`.
+Then run `/add` twice. Pick Kilo Code or OpenCode in ACP mode, choose each
+working directory, give each agent a one-word nickname and optionally set
+a model ID. The same CLI can participate more than once. Each member starts
+a fresh process with its own thread. Existing private sessions stay separate.
+
+![A shared conversation with two fixture ACP agents](docs/frames/shared.png)
+
+For example, add `Builder` and `Reviewer`, then send
+“Propose a migration plan and check it for compatibility problems.”
+Builder answers first. Reviewer receives your question and Builder’s answer.
+Use `/relay Builder Address the review comments` to send the latest answer
+back to Builder. Click a member in the sidebar to ask just that member.
+
+| Command | Action |
+|---|---|
+| `/room [name]`, `/rooms [name]` | Create a room, browse shared sessions or open a named room |
+| `/add [kilo or opencode]`, `/members` | Launch a dedicated ACP member or inspect names, agents, models, states and directories |
+| `/lead [name]` | Move a member to the front of the speaking order |
+| `/ask [name [question]]` | Request one answer, visible to the room |
+| `/relay [name [question]]` | Include the latest assistant answer with a question to one member |
+| `/rounds [1–3]` | Set passes per group message for this dashboard, default 1 |
+| `/cancel` | Interrupt the current agent and cancel queued replies |
+| `/remove [name]` | Stop and remove one agent while idle |
+| `/disband` | Confirm stopping every member and deleting the room |
+| `/dashboard` | Return to Start without stopping agents |
+
+**Every pass can incur provider charges and run tools.** Members reply in
+order. Six agents and three rounds allow up to 18 calls per group message.
+A single recipient answers once. Each turn carries up to 12 KiB of prior
+assistant replies from that group message. Agentic excludes reasoning,
+tools and permission requests from automatic handoffs. An assistant may
+still quote sensitive content in its reply. Choose trusted agents and
+workspaces. Members can edit the same files if given the same directory.
+Use Ctrl+P to review approvals, including which member requested them.
+
+Rooms live in the supervisor's memory. Reopen a running room with `/rooms`
+after reconnecting. A supervisor restart loses rooms and live history.
+There can be 16 rooms, each with up to six members. A failed turn stops
+the queue. Use `/remove` and `/add` to replace an offline member.
+The chat shows each nickname, CLI and configured or reported model ID,
+including a provider when the ID contains one. Unknown models show
+`default`. Native terminals and Codex app-server sessions run independently.
+
+### Settings and global prompts
+
+Click **⚙ Settings** on the dashboard or below **Dashboard** in the sidebar,
+or open `/settings` from the composer or F2. Type to filter, then press
+Enter to toggle or edit. Preferences save on clean exit.
+
+![Searchable Agentic settings](docs/frames/settings.png)
+
+* `/prompt` edits the prefix for ACP and Codex app-server prompts, including
+  each room handoff and structured broadcasts. Try `/prompt Always include a test plan`.
+  Clear it with `/prompt off`. Only the original user message appears in
+  the transcript. The prefix is plain text in `global_prompt` in the local
+  settings file. Agents receive it and may repeat or log it. Keep secrets out.
+  Native keyboard input and PTY broadcasts are unchanged.
+* Display options include sidebar visibility, optional Nerd Font gear,
+  character artwork, Markdown, expanded tools, and usage counters.
+* Motion options control the startup sequence, particles and event effects.
+  Typing, navigation and sends trigger short trails. Reasoning, generation,
+  tool calls, approvals, speaker changes and completion drive the header and
+  sidebar indicators. Reduced motion disables the shared clock.
+* Adjust composer height (1–10 lines), structured wheel scrolling (1–12
+  lines), discussion rounds, or PTY scrollback (1–10,000 lines, applied
+  when the supervisor next starts).
+
 ## Architecture and storage
 
 * Bubble Tea owns terminal setup, signals, alternate-screen cleanup and the
   single UI event loop. Ultraviolet draws clipped regions. Crush's frame
   renderer reuses screen buffers and serializes changed rows. The editor
-  grows to four lines. Idle session chrome runs at most six times per
+  grows to four lines by default. Idle session chrome runs at most six times per
   second. Motion can be disabled entirely.
 * `internal/adapters` declares protocol and launch capabilities. Supervisor
   protocol handlers translate ACP and Codex events into session snapshots.
