@@ -302,4 +302,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g droid",
 		Docs:         "https://docs.factory.ai/cli/droid-exec/overview",
 	},
+	{
+		ID: "codewhale", Name: "Codewhale", Description: "Codewhale terminal coding agent.",
+		Executables:  []string{"codewhale"},
+		Capabilities: caps(CapChat, CapPTY, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("codewhale", false), acp("codewhale-acp", "acp")},
+		Resume:       &Resume{Args: []string{"resume", "{session}"}, Flags: [][]string{{"--resume"}, {"-r"}}},
+		Install:      "npm install -g codewhale",
+		Docs:         "https://codewhale.net/en/docs",
+	},
 }
