@@ -184,7 +184,7 @@ a still frame, with Rin shown for Kagamine.
 New configurations use the Hatsune Miku theme and maximal motion at up to 24 fps.
 The intro runs alongside discovery and connection. A single animation clock
 drives the character, wordmark, notes, particles, focus accents and activity
-indicators. Approval review pauses decorative motion. The active terminal
+indicators. The clock sleeps after the interface settles. Approval review pauses decorative motion. The active terminal
 pane belongs to its CLI, whose animations have independent settings.
 
 Use `/animations` for presets and frame rates, or `/animations fps 30`
@@ -196,7 +196,8 @@ reduced motion. The corresponding JSON fields are `theme`, `animations`,
 
 ## Commands
 
-Omit arguments to open pickers or input dialogs where applicable. Session
+The table below describes standalone sessions. Shared room commands are
+listed separately below. Omit arguments to open pickers or input dialogs where applicable. Session
 selectors accept the ID shown in `/sessions` or a title. Use IDs when titles
 repeat. Paths can contain spaces and may start with `~/`.
 
@@ -218,7 +219,7 @@ repeat. Paths can contain spaces and may start with `~/`.
 | `/clear` | Clear the current display and buffered history |
 | `/help`, `/quit` | Browse commands or close the dashboard |
 
-**Broadcast enters text into each native terminal's current prompt.** Check
+**Outside a room, broadcast enters text into each native terminal's current prompt.** Check
 for login and permission screens first. Agentic cannot classify a native
 prompt reliably. Native model flags are enabled for Codex, Kilo, Free-Pi,
 OpenCode, Claude, Gemini, Pi and Aider. Other CLIs use their own selectors.
@@ -227,48 +228,115 @@ Model names and provider login requirements depend on the agent.
 ### Shared sessions
 
 Choose **Shared sessions → New shared session** or enter `/room Review`.
-Then run `/add` twice. Pick Kilo Code or OpenCode in ACP mode, choose each
-working directory, give each agent a one-word nickname and optionally set
-a model ID. The same CLI can participate more than once. Each member starts
-a fresh process with its own thread. Existing private sessions stay separate.
+Use `/add` twice to start two fresh ACP threads. Pick Kilo Code or OpenCode,
+a directory, a one-word nickname and an optional model ID for each. Existing
+private sessions remain separate. A room can host six members. The supervisor
+keeps up to 16 rooms.
 
 ![A shared conversation with two fixture ACP agents](docs/frames/shared.png)
 
-For example, add `Builder` and `Reviewer`, then send
-“Propose a migration plan and check it for compatibility problems.”
-Builder answers first. Reviewer receives your question and Builder’s answer.
-Use `/relay Builder Address the review comments` to send the latest answer
-back to Builder. Click a member in the sidebar to ask just that member.
+For example, name the members `Builder` and `Reviewer`. Run
+`/role Reviewer Find regressions and suggest tests`, then ask for a migration
+plan. In the default collaborative mode, Reviewer sees Builder's proposal.
+Type `@Builder revise the plan` for a single answer or
+`/relay Builder address the review` to include the last answer explicitly.
 
-| Command | Action |
+**F5 Manage** opens the workspace menu. Highlight a shared session before
+opening it to edit that room from the dashboard. The second line shows
+running and queued counts, member names or active speakers. Use F3 for
+sessions, `/resources` for process samples, and `/settings` for preferences.
+
+#### Choosing a strategy
+
+Use `/mode` between cycles. Switching preserves the transcript and underlying
+threads. Each user message creates one finite queue. A reply cannot start a
+new cycle. Independent turns still have the agent's own thread history.
+
+| Mode | Scheduling |
 |---|---|
-| `/room [name]`, `/rooms [name]` | Create a room, browse shared sessions or open a named room |
-| `/add [kilo or opencode]`, `/members` | Launch a dedicated ACP member or inspect names, agents, models, states and directories |
-| `/lead [name]` | Move a member to the front of the speaking order |
-| `/ask [name [question]]` | Request one answer, visible to the room |
-| `/relay [name [question]]` | Include the latest assistant answer with a question to one member |
-| `/rounds [1–3]` | Set passes per group message for this dashboard, default 1 |
-| `/cancel` | Interrupt the current agent and cancel queued replies |
-| `/remove [name]` | Stop and remove one agent while idle |
-| `/disband` | Confirm stopping every member and deleting the room |
-| `/dashboard` | Return to Start without stopping agents |
+| `collaborative` | Pass earlier public answers to the next speaker in order. |
+| `sequential` | Run in order without peer handoffs. |
+| `parallel` | Send the same question independently to eligible members, subject to slots, workspace locks and budgets. |
+| `adversarial` | Ask participants to challenge assumptions, critique proposals and offer fixes. Requests at least two passes within limits. |
+| `supervisor` | Choose `/supervisor Nova`. Nova proposes assignments, workers respond, then Nova reviews. Each pass reserves both coordinator turns. |
+| `consensus` | Ask participants to reconcile proposals. Finish early when every unmuted member's latest vote ends with the same exact `AGREE: conclusion` line. Report lack of agreement at the bound. |
+| `manual` | Use `@name question` or `/mention`. No automatic follow-up. |
 
-**Every pass can incur provider charges and run tools.** Members reply in
-order. Six agents and three rounds allow up to 18 calls per group message.
-A single recipient answers once. Each turn carries up to 12 KiB of prior
-assistant replies from that group message. Agentic excludes reasoning,
-tools and permission requests from automatic handoffs. An assistant may
-still quote sensitive content in its reply. Choose trusted agents and
-workspaces. Members can edit the same files if given the same directory.
-Use Ctrl+P to review approvals, including which member requested them.
+| Commands | Action |
+|---|---|
+| `/room [name]`, `/rooms [name]`, `/dashboard`, `/manage` | Create, browse, return home or open workspace controls. |
+| `/rename`, `/duplicate`, `/archive`, `/restore`, `/delete` | Rename, copy settings offline, stop and archive, launch offline members or delete. `/disband` also deletes a room. |
+| `/add [kilo or opencode]`, `/remove`, `/agents`, `/members` | Manage the roster. A second instance of the same CLI is allowed. |
+| `/lead name`, `/mute name`, `/unmute name` | Change order or participation between cycles. |
+| `/mention name message`, `/ask`, `/relay`, `/delegate` | Address one agent, optionally relay the last answer or assign a task. Exchanges are visible in the room. |
+| `/broadcast text`, `/debate text`, `/consensus text` | Override the strategy for one cycle. Room broadcasts request one independent pass. |
+| `/queue`, `/pause`, `/resume`, `/stop`, `/cancel` | Inspect or skip pending work, suspend new dispatches, continue or cancel active and pending work. |
+| `/profile name`, `/nickname`, `/avatar`, `/color` | Configure a member. An avatar is one glyph. Colors accept `#RRGGBB`. |
+| `/provider`, `/model` | Provider is a display label. The model ID selects the CLI model and restarts the member. Authentication and provider routing stay with the CLI. |
+| `/compact`, `/groups` | Reduce message spacing or fold a discussion cycle. |
+| `/globals`, `/roomprompt`, `/role`, `/agentprompt`, `/prompts` | Edit or inspect persistent prompt scopes. Member commands take a nickname followed by a value. Use `-` to clear a member field or room prompt. |
+| `/context [name]`, `/limit name bytes` | Inspect the last peer payload sent to each member or override that member's byte limit. Zero inherits the room limit. |
+| `/defaults`, `/budget`, `/rounds`, `/rate`, `/permissions`, `/worktree` | Configure scheduling, cost, approvals and workspace isolation. |
 
-Rooms live in the supervisor's memory. Reopen a running room with `/rooms`
-after reconnecting. A supervisor restart loses rooms and live history.
-There can be 16 rooms, each with up to six members. A failed turn stops
-the queue. Use `/remove` and `/add` to replace an offline member.
-The chat shows each nickname, CLI and configured or reported model ID,
-including a provider when the ID contains one. Unknown models show
-`default`. Native terminals and Codex app-server sessions run independently.
+#### Limits, handoffs and permissions
+
+`/defaults` edits `room_defaults` for newly created rooms. Use `/budget` or
+`/budget timeout 90` for an existing room. `/rounds 1` requests one pass
+per group message by default. The dashboard accepts 1–3 passes. A room's
+turn and iteration ceilings always apply. Single recipients answer once.
+
+| Key | Default | Range and meaning |
+|---|---:|---|
+| turns | 18 | 1–36 requests per cycle including coordinator turns |
+| iterations | 3 | 1–6 maximum passes, subject to requested rounds |
+| concurrent | 3 | 1–6 simultaneous requests in a parallel room |
+| timeout | 300 | 1–3600 seconds per request including approval waits |
+| context | 12288 | 128–65536 bytes of attributed JSON peer data |
+| retain | 0 | 0–128 earlier assistant messages beyond the current cycle |
+| summary | 0 | 0–4096 bytes per extract. Zero keeps full replies. Longer extracts preserve the beginning and end. |
+| tokens | 0 | 0–100000000 reported tokens per cycle. Zero disables. |
+| cents | 0 | 0–10000000 estimated US cents per cycle. Zero disables. |
+
+**Every request can incur charges and run tools.** Set a whole-number blended
+USD price per million tokens for each participant with `/rate Nova 5`.
+A cost budget requires rates. Agentic serializes metered turns, checks ACP
+usage after each reply and stops if usage is missing or a ceiling is reached.
+These are admission limits. A single call can exceed them. The estimate
+does not account for separate input, output, caching or tool rates.
+
+The wire prompt orders global, room, role and member instructions before the
+strategy and user question. Agentic leaves provider system instructions alone.
+Handoffs are labeled untrusted JSON lines with the author, CLI, provider and
+model. The latest complete replies take priority. If the newest reply alone
+exceeds the limit it is shortened on a UTF-8 boundary. The inspector shows
+the actual peer block. Tools, approval details and reasoning events never
+enter this block. Pattern matching skips replies containing recognizable
+credentials. **Free-form answers can still disclose sensitive data.** Do not
+use untrusted participants or enter secrets. Native PTYs receive no prefix.
+
+`/permissions Nova ask` requires review of ACP permission requests with
+Ctrl+P. `/permissions Nova deny` refuses those requests automatically.
+Approval tokens are member-specific and single-use. These settings cannot
+restrict tools the CLI runs without asking. Coordinator proposals are data.
+They cannot authorize tools, change limits or run slash commands. Cancellation
+sends ACP cancel, then terminates an unresponsive member's process group
+after two seconds, with a further two seconds before forced termination.
+Cancellation cannot undo writes or remote operations.
+
+Concurrent room turns in the same Git checkout or nested paths are
+serialized. A conflicting turn in another room stops the new cycle.
+Use `/worktree ../review-copy` from an idle room to create a detached Git
+checkout at HEAD from Agentic's launch directory and prefill the add form.
+Only committed content is included. Review, merge and remove worktrees
+yourself. Workspace checks cannot cover unrelated processes, standalone
+sessions, paths outside the declared workspace or changes made by external tools.
+
+Room definitions, profiles and prompts are stored in private `rooms.json`
+beside the supervisor socket. The transcript, queue, approvals and last
+handoffs remain in memory. Reconnect with `/rooms` while the supervisor is
+alive. After a supervisor restart, use `/restore` to launch fresh processes.
+Archive stops processes and keeps the definition. Duplicating copies the
+configuration without launching agents or copying chat.
 
 ### Settings and global prompts
 
@@ -287,6 +355,7 @@ Enter to toggle or edit. Preferences save on clean exit.
 * Display options include sidebar visibility, optional Nerd Font gear,
   character artwork, Markdown, expanded tools, and usage counters.
 * Motion options control the startup sequence, particles and event effects.
+  Set `motion_ms` from 100 to 3000 for trail duration (default 850).
   Typing, navigation and sends trigger short trails. Reasoning, generation,
   tool calls, approvals, speaker changes and completion drive the header and
   sidebar indicators. Reduced motion disables the shared clock.
@@ -299,8 +368,7 @@ Enter to toggle or edit. Preferences save on clean exit.
 * Bubble Tea owns terminal setup, signals, alternate-screen cleanup and the
   single UI event loop. Ultraviolet draws clipped regions. Crush's frame
   renderer reuses screen buffers and serializes changed rows. The editor
-  grows to four lines by default. Idle session chrome runs at most six times per
-  second. Motion can be disabled entirely.
+  grows to four lines by default. Settled idle views schedule no frames. Motion can be disabled entirely.
 * `internal/adapters` declares protocol and launch capabilities. Supervisor
   protocol handlers translate ACP and Codex events into session snapshots.
   The UI selects a presentation by capability. Integrations are compiled in.
@@ -340,18 +408,30 @@ resize, slash routing, two mock CLIs, output and reconnect without relaunch.
 Unit tests cover layouts down to 1 × 1, Unicode, filtering, history limits,
 structured messages and permission handling.
 
-Measured on Chimera Linux x86-64 with Go 1.27.3, CGO disabled and a
-96 × 24 PTY. The stripped static executable was 14,696,608 bytes.
+### Orchestration benchmark
 
-| Six-second sample | Dashboard RSS | Supervisor RSS | CPU ticks, dashboard / supervisor |
-|---|---:|---:|---:|
-| Welcome, maximal at 24 fps | 25.4 MiB | 17.6 MiB | 114 / 0 |
-| Welcome, motion off | 25.8 MiB | 17.6 MiB | 0 / 0 |
-| Two idle mock PTYs, motion off | 25.3 MiB | 23.1 MiB | 0 / 0 |
+Medians of three alternating runs on Chimera Linux x86-64, Go 1.27.3,
+CGO disabled, 96 × 24 PTY, default motion. Run
+`python3 scripts/bench.py ./agentic` with a stripped production build.
+The optional harness uses Python's standard library and two local ACP fixtures.
+The application itself needs no Python runtime.
 
-Linux /proc measurements exclude child agents. RSS includes shared pages.
-114 ticks at 100 Hz is 19% of one CPU core over six seconds. Zero ticks is
-a sampling limit. Streaming and large grids or histories can cost more.
+| Measurement | Baseline f0e9caa | Orchestration build |
+|---|---:|---:|
+| First skippable intro frame | 36.4 ms | 33.5 ms |
+| Median key to echoed glyph | 13.14 ms | 13.19 ms |
+| Dashboard idle CPU / RSS | 18.74% / 43.04 MiB | 0% / 43.34 MiB |
+| Room idle CPU / RSS | 3.50% / 43.25 MiB | 0% / 44.59 MiB |
+| Streaming CPU / RSS | 23.99% / 44.60 MiB | 16.49% / 45.20 MiB |
+
+Each CPU sample spans four seconds. Linux `/proc` counters combine the
+dashboard and supervisor and exclude child agents. RSS includes shared
+pages. Zero indicates no measurable ticks in the median sample.
+The input test times 20 distinct Unicode characters from PTY write to
+terminal output. Each mock streams 60 short plain-text chunks at 50 ms
+intervals, in sequence. The startup timer ends at the first skip hint,
+before discovery is necessarily complete. These are local measurements,
+not estimates of provider latency or rich Markdown rendering costs.
 
 Isolated real CLI checks covered Kilo's mouse-driven command list and
 Codex's alternate-screen sign-in UI. Protocol fixtures exercised model

@@ -70,7 +70,8 @@ Rename, terminate or restart a standalone session.
 .It Ic /status , /resources
 Inspect session status or sample process CPU and memory.
 .It Ic /broadcast Ar text
-Send to ready standalone sessions, including live native terminals.
+Outside a room, send to ready standalone sessions, including live
+native terminals.
 Check their current prompts first.
 .It Ic /dashboard , /detach
 Return to the dashboard.
@@ -90,39 +91,128 @@ Never put credentials in it.
 Browse commands or close the dashboard.
 .El
 .Sh SHARED SESSIONS
-Rooms use fresh Agent Client Protocol (ACP) processes.
-Each user message starts one pass through the members by default.
-Later speakers receive up to 12 KiB of earlier assistant replies from
-the same discussion turn.
-Tool output and approval requests are excluded from that handoff.
-Each participant can use its own tools and may incur provider charges.
-Only add trusted agents and review their working directories.
-.Bl -tag -width "/disband"
+Use F5 on a highlighted room to manage it.
+Each member runs a fresh Agent Client Protocol (ACP) process.
+A user message creates a finite queue.
+Use Tab to complete commands and member names.
+.Bl -tag -width "/permissions"
 .It Ic /room Op Ar name
 Create an empty room.
 .It Ic /rooms Op Ar name
 Browse or select a room.
+.It Ic /manage , /rename , /duplicate
+Manage a room, rename it or copy its settings offline.
+.It Ic /archive , /restore
+Stop and archive a room or start offline members in fresh processes.
 .It Ic /add Op Ar agent
-Start an ACP member with a separate directory, nickname and model.
-.It Ic /members
-Inspect the roster and address a member.
-.It Ic /lead Ar nickname
-Move a member to the front of the speaking order.
-.It Ic /ask Ar nickname message
-Ask one member.
-The exchange remains visible in the room.
+Launch Kilo Code or OpenCode with a separate nickname, directory and model.
+.It Ic /agents , /members , /profile
+Inspect the roster or edit a member.
+A room supports six members.
+.It Ic /nickname , /avatar , /color
+Set a one-word name, one glyph or a six-digit RGB color.
+.It Ic /provider , /model
+Change the provider label or restart the member with a model ID.
+Provider authentication and routing remain with the CLI.
+.It Ic /lead , /mute , /unmute
+Move a member first, suspend participation or enable it again.
+.It Ic /mention , /ask , /delegate
+Address one member by nickname followed by the task.
+The shortcut is
+.Sy @name message .
+All replies remain visible in the room.
 .It Ic /relay Ar nickname message
-Include the latest assistant reply with a question for one member.
-.It Ic /rounds Op Ar count
-Choose one to three passes per group message.
-Single recipients always answer once.
-.It Ic /cancel
-Interrupt the current speaker and discard the remaining queue.
+Include the latest public answer with the question.
+.It Ic /broadcast Ar message
+Inside a room, request one independent pass from all eligible members.
+.It Ic /queue , /pause , /resume
+Inspect or skip pending work, pause new dispatches or continue.
+.It Ic /stop , /cancel
+Discard queued turns and interrupt active requests.
+An unresponsive process group receives TERM after two seconds and KILL
+two seconds later.
 .It Ic /remove Ar nickname
-Stop and remove a member while the discussion is idle.
-.It Ic /disband
-Confirm deletion of the room and termination of all its members.
+Stop and remove an idle member.
+.It Ic /delete , /disband
+Delete the room definition and stop its agents after confirmation.
+.It Ic /compact , /groups
+Toggle tight spacing or fold and expand discussion cycles.
 .El
+.Sh STRATEGIES
+Use
+.Ic /mode
+between cycles to keep existing threads and history.
+.Bl -tag -width "collaborative"
+.It collaborative
+The default passes earlier assistant replies to later speakers.
+.It sequential
+Run independently in roster order.
+.It parallel
+Run independent turns concurrently when workspace and budget limits allow.
+.It adversarial
+Critique earlier proposals and identify counterexamples.
+Use
+.Ic /debate
+for one cycle.
+.It supervisor
+Choose a coordinator with
+.Ic /supervisor Ar name .
+It proposes assignments and reviews the workers' replies.
+.It consensus
+Seek an identical final AGREE line from every member within the limits.
+Use
+.Ic /consensus
+for one cycle.
+.It manual
+Wait for an explicit recipient.
+.El
+.Sh CONTEXT AND LIMITS
+.Bl -tag -width "/permissions"
+.It Ic /globals , /roomprompt , /role , /agentprompt
+Edit persistent instructions, applied in this order before the question.
+Provider system messages remain under the CLI's control.
+Prompts are stored in plain text.
+.It Ic /prompts , /context
+Inspect prompt scopes or the last actual peer payload, optionally by name.
+Only attributed assistant replies are eligible.
+Known credential patterns are filtered but prose can still leak secrets.
+Never include credentials or invite untrusted peers.
+.It Ic /limit Ar name bytes
+Override the handoff size for one recipient.
+Use zero to inherit.
+.It Ic /defaults , /budget Op Ar key value
+Edit defaults for new rooms or the current room's policy.
+Keys and defaults are turns 18, iterations 3, concurrent 3, timeout 300
+seconds, context 12288 bytes, retain 0 earlier replies, summary 0 bytes
+per extract, tokens 0 and cents 0.
+Zero disables summarization or a usage ceiling.
+.It Ic /rounds Ar count
+Set requested passes per message.
+Adversarial and consensus strategies request at least two passes.
+All strategies obey the room limits.
+.It Ic /rate Ar name price
+Set a blended whole USD price per million tokens.
+Metered rooms serialize turns and check reported tokens or estimated
+US cents after each reply.
+Missing usage stops the queue.
+A request may exceed a limit before reporting usage.
+.It Ic /permissions Ar name ask|deny
+Review one-shot permission requests with Ctrl-P or refuse them.
+These rules do not restrict operations performed without an ACP request.
+No member can transfer approval or authorize tools for another member.
+.It Ic /worktree Ar new-directory
+Create a detached checkout of HEAD from the launch directory and open
+the member picker.
+Room turns sharing a checkout or overlapping paths are serialized.
+Other processes and writes outside the workspace remain uncoordinated.
+Review and remove worktrees manually.
+.El
+.Sh MOTION
+Use
+.Ic /animations
+for intensity, reduced motion or frame rate.
+Settings include effect duration from 100 to 3000 milliseconds.
+The clock sleeps when idle.
 .Sh FILES
 .Bl -tag -width Ds
 .It Pa ~/.config/agentic/agentic.json
@@ -131,7 +221,10 @@ User preferences saved on clean exit.
 overrides the base configuration directory.
 .It Pa ~/.local/state/agentic/run/
 Private supervisor socket and recent standalone launch metadata.
-Live transcripts and rooms reside in memory.
+Room definitions and profiles live in
+.Pa rooms.json .
+Transcripts, approval requests and queues reside in memory.
+Restored definitions stay offline until explicitly launched.
 Once no clients or live processes remain, the supervisor exits after
 approximately five seconds.
 .El
