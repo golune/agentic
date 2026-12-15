@@ -121,4 +121,13 @@ var builtinList = []Builtin{
 		Install:      "curl -fsSL https://opencode.ai/install | bash",
 		Docs:         "https://opencode.ai/docs",
 	},
+	{
+		ID: "claude-code", Name: "Claude Code", Description: "Anthropic's Claude Code terminal agent.",
+		Executables:  []string{"claude", "claude-code"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("claude-code", true)},
+		Resume:       &Resume{Args: []string{"--resume", "{session}", "--model", "{model}"}, Flags: [][]string{{"-r"}}},
+		Install:      "npm install -g @anthropic-ai/claude-code",
+		Docs:         "https://code.claude.com/docs",
+	},
 }
