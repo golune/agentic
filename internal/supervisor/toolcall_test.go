@@ -3,6 +3,8 @@ package supervisor
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -162,14 +164,40 @@ func TestACPToolUpdateBeforeCreateAndStatusOrdering(t *testing.T) {
 		t.Fatalf("late creation regressed state: %+v", m)
 	}
 	acpSend(p, `{"sessionUpdate":"tool_call_update","toolCallId":"c","status":"completed"}`)
-	acpSend(p, `{"sessionUpdate":"tool_call_update","toolCallId":"c","status":"in_progress","content":[{"type":"content","content":{"type":"text","text":"late\n"}}]}`)
+	acpSend(p, `{"sessionUpdate":"tool_call_update","toolCallId":"c","title":"Stale","status":"in_progress","rawInput":{"command":"old"},"content":[{"type":"content","content":{"type":"text","text":"partial\nlate\n"}}]}`)
 	acpSend(p, `{"sessionUpdate":"tool_call_update","toolCallId":"c","status":"pending"}`)
 	m = p.rpc.history[0]
-	if m.ToolStatus != "completed" {
-		t.Fatalf("terminal state reverted: %+v", m)
+	if m.ToolStatus != "completed" || m.ToolTitle != "Created" || strings.Contains(m.ToolInput, "old") {
+		t.Fatalf("terminal state or metadata reverted: %+v", m)
 	}
-	if m.ToolOutput != "partial\n" {
-		t.Fatalf("late nonterminal update changed output: %q", m.ToolOutput)
+	if m.ToolOutput != "partial\nlate\n" {
+		t.Fatalf("late output discarded: %q", m.ToolOutput)
+	}
+}
+
+func TestACPToolLateOutputAfterCompletion(t *testing.T) {
+	p := toolTestProcess("agent", "session")
+	acpSend(p, `{"sessionUpdate":"tool_call","toolCallId":"c","title":"bash","kind":"execute","status":"pending"}`)
+	acpSend(p, `{"sessionUpdate":"tool_call_update","toolCallId":"c","status":"completed"}`)
+	acpSend(p, `{"sessionUpdate":"tool_call_update","toolCallId":"c","status":"in_progress","content":[{"type":"content","content":{"type":"text","text":"final output\n"}}]}`)
+	if len(p.rpc.history) != 1 {
+		t.Fatalf("late output created an entry: %d", len(p.rpc.history))
+	}
+	m := p.rpc.history[0]
+	if m.ToolStatus != "completed" || m.ToolOutput != "final output\n" {
+		t.Fatalf("late output not reconciled: %+v", m)
+	}
+}
+
+func TestACPToolMissingIDStaysSeparate(t *testing.T) {
+	p := toolTestProcess("agent", "session")
+	acpSend(p, `{"sessionUpdate":"tool_call","title":"bash","status":"pending"}`)
+	acpSend(p, `{"sessionUpdate":"tool_call_update","title":"bash","status":"completed"}`)
+	if len(p.rpc.history) != 2 {
+		t.Fatalf("missing IDs merged: %+v", p.rpc.history)
+	}
+	if p.rpc.history[0].ToolCallID == p.rpc.history[1].ToolCallID {
+		t.Fatalf("missing IDs reused: %+v", p.rpc.history)
 	}
 }
 
@@ -264,6 +292,90 @@ func TestACPToolRestoredHistoryReconciliation(t *testing.T) {
 	}
 	if p.rpc.toolIndex.pos[99] != 0 {
 		t.Fatalf("index not rebuilt: %+v", p.rpc.toolIndex)
+	}
+}
+
+func TestACPToolCollaborativePipelineEndToEnd(t *testing.T) {
+	r, a, _ := studio(t)
+	if err := r.start(session.Request{Text: "check the build"}); err != nil {
+		t.Fatal(err)
+	}
+	send := func(update string) {
+		acpSend(a, update)
+		r.advance(a)
+	}
+	send(`{"sessionUpdate":"tool_call","toolCallId":"call-1","title":"bash","kind":"execute","status":"pending"}`)
+	entryID := r.history[len(r.history)-1].ID
+	command := `{"command":"cd /project && python3 check.py"}`
+	send(fmt.Sprintf(`{"sessionUpdate":"tool_call_update","toolCallId":"call-1","rawInput":%s,"status":"in_progress"}`, command))
+	for range 4 {
+		send(fmt.Sprintf(`{"sessionUpdate":"tool_call_update","toolCallId":"call-1","rawInput":%s,"status":"in_progress"}`, command))
+	}
+	send(fmt.Sprintf(`{"sessionUpdate":"tool_call_update","toolCallId":"call-1","title":"Retest with longer deadline","rawInput":%s,"status":"in_progress"}`, command))
+	send(`{"sessionUpdate":"tool_call_update","toolCallId":"call-1","status":"completed"}`)
+	send(`{"sessionUpdate":"tool_call_update","toolCallId":"call-1","content":[{"type":"content","content":{"type":"text","text":"all checks passed\n"}}]}`)
+	// A repeated completion notification must not add another entry.
+	send(`{"sessionUpdate":"tool_call_update","toolCallId":"call-1","status":"completed"}`)
+
+	toolsIn := func(messages []session.Message) []session.Message {
+		var out []session.Message
+		for _, m := range messages {
+			if isToolCallMessage(m) {
+				out = append(out, m)
+			}
+			if m.Role == "Output" {
+				t.Fatalf("unexpected standalone output: %+v", m)
+			}
+		}
+		return out
+	}
+	tools := toolsIn(r.history)
+	if len(tools) != 1 {
+		t.Fatalf("collaborative lifecycle produced %d tool entries: %+v", len(tools), tools)
+	}
+	m := tools[0]
+	if m.ID != entryID || m.ToolOwner != a.ID || m.ToolSession != a.rpc.thread || m.ToolCallID != "call-1" {
+		t.Fatalf("identity changed: %+v", m)
+	}
+	if m.ToolTitle != "Retest with longer deadline" || m.ToolStatus != "completed" || m.ToolOutput != "all checks passed\n" || !strings.Contains(m.ToolInput, "python3 check.py") {
+		t.Fatalf("final tool state wrong: %+v", m)
+	}
+	if m.Speaker == "" || m.ToolStartedMs == 0 || m.ToolEndedMs == 0 {
+		t.Fatalf("missing collaborative metadata: %+v", m)
+	}
+
+	frame := r.hub.snapshot(&client{active: r.ID})
+	projected := toolsIn(frame.Messages)
+	if len(projected) != 1 || projected[0].ID != entryID || projected[0].ToolTitle != "Retest with longer deadline" || projected[0].ToolOutput != "all checks passed\n" {
+		t.Fatalf("projection duplicated or changed entry: %+v", projected)
+	}
+}
+
+func TestACPToolTraceDiagnostics(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "acp.log")
+	t.Setenv("AGENTIC_TRACE_ACP", path)
+	r := &room{}
+	p := &process{
+		room:    r,
+		Session: session.Session{ID: "agent1", Title: "agent1", AgentID: "kilo-acp", CWD: "/work"},
+		rpc:     &conversation{thread: "acp-thread"},
+		in:      make(chan string, 8),
+	}
+	update := `{"sessionUpdate":"tool_call","toolCallId":"call-1","title":"bash","status":"pending","rawInput":{"command":"echo TOP_SECRET_CMD"},"content":[{"type":"content","content":{"type":"text","text":"TOP_SECRET_OUTPUT"}}]}`
+	acpSend(p, update)
+	acpSend(p, update)
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	log := string(data)
+	for _, want := range []string{"seq=", "layer=acp", `event="tool_call"`, "layer=supervisor", "action=insert", "action=ignored", "layer=collaboration", "subsystem=room.history", "entry=", `call="call-1"`, "input_len=", "input_hash=", "output_len=", "output_hash="} {
+		if !strings.Contains(log, want) {
+			t.Fatalf("trace missing %q:\n%s", want, log)
+		}
+	}
+	if strings.Contains(log, "TOP_SECRET") {
+		t.Fatalf("trace leaked command or output content:\n%s", log)
 	}
 }
 

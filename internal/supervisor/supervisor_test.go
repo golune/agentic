@@ -8,6 +8,12 @@ import (
 	"time"
 )
 
+func TestSocketProtocolVersion(t *testing.T) {
+	if got := socketPath("/tmp/agentic"); !strings.HasSuffix(got, "agentic-v2.sock") {
+		t.Fatalf("old supervisor socket could be reused: %s", got)
+	}
+}
+
 func TestTwoTerminals(t *testing.T) {
 	s := newHub(3, "")
 	c := &client{w: 40, h: 6}

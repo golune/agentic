@@ -208,6 +208,9 @@ func toolDetailText(msg session.Message) string {
 		}
 	}
 	name := toolDisplayName(msg)
+	if msg.Speaker != "" {
+		add("Agent", msg.Speaker)
+	}
 	if msg.ToolKind != "" && msg.ToolKind != name {
 		add("Tool", name+" ("+msg.ToolKind+")")
 	} else {
@@ -254,6 +257,12 @@ func (m *Model) renderToolCall(b *chatBlock, msg session.Message, open bool, wid
 	fg := m.toolColor(colorIdx)
 	title := toolDisplayTitle(msg)
 	head := bold(fg, icon+" "+title)
+	if msg.Speaker != "" {
+		name, _, _ := strings.Cut(clean(msg.Speaker), " · ")
+		if name != "" {
+			head += paint(m.colors.Muted, " · "+name)
+		}
+	}
 	b.addLine(ansi.Truncate(head, max(1, width), "…"), sourceRow{header: true})
 
 	parts := []string{toolDisplayName(msg)}

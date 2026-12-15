@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"slices"
@@ -10,6 +11,7 @@ import (
 	"charm.land/glamour/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/kilocode/agentic/internal/acptrace"
 	"github.com/kilocode/agentic/internal/config"
 	"github.com/kilocode/agentic/internal/session"
 )
@@ -71,6 +73,12 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				key := m.Active + "\x00" + messageToolKey(msg)
 				block.toolKey = key
 				m.renderToolCall(&block, msg, m.toolOpen(key), r.Dx())
+				if acptrace.Enabled() {
+					acptrace.Log(fmt.Sprintf(
+						"seq=0 layer=tui action=render subsystem=chat.block entry=%d agent=%q session=%q call=%q status=%q input_len=%d output_len=%d",
+						msg.ID, msg.ToolOwner, msg.ToolSession, msg.ToolCallID, msg.ToolStatus, len(msg.ToolInput), len(msg.ToolOutput),
+					))
+				}
 				if !m.cfg.Config().Compact {
 					block.addLine("", sourceRow{header: true})
 				}

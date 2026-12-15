@@ -14,6 +14,15 @@ import (
 	"github.com/kilocode/agentic/internal/session"
 )
 
+// socketProtocol invalidates connections to an older background supervisor
+// after transcript storage or wire semantics change. Without this, a rebuilt
+// client can keep talking to a detached process that still runs old code.
+const socketProtocol = "2"
+
+func socketPath(dir string) string {
+	return filepath.Join(dir, "agentic-v"+socketProtocol+".sock")
+}
+
 // Connect starts a detached copy of this executable only when necessary.
 // Bind before re-exec so the first client can connect without polling.
 func Connect(dir string, limit int) (net.Conn, error) {
@@ -38,7 +47,7 @@ func Connect(dir string, limit int) (net.Conn, error) {
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
 		return nil, err
 	}
-	path := filepath.Join(dir, "agentic.sock")
+	path := socketPath(dir)
 	if c, e := net.DialTimeout("unix", path, 2*time.Second); e == nil {
 		return c, nil
 	} else if !errors.Is(e, syscall.ENOENT) && !errors.Is(e, syscall.ECONNREFUSED) {

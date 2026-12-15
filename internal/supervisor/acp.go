@@ -142,7 +142,7 @@ func (p *process) receiveACP(b []byte) {
 				p.add("Reasoning", "Thinking…", false)
 			}
 		case "tool_call", "tool_call_update":
-			p.handleACPTool(acpToolUpdate{
+			p.handleACPTool(v.SessionUpdate, acpToolUpdate{
 				ToolCallID: v.ToolCallID, Title: v.Title, Kind: v.Kind, Status: v.Status,
 				Content: v.Content, Locations: v.Locations,
 				RawInput: v.RawInput, RawOutput: v.RawOutput,

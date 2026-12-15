@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 	"unicode/utf8"
 
@@ -478,32 +479,26 @@ func applyToolPatch(m *session.Message, patch toolPatch, now int64) {
 	if m.ToolStatus == "" {
 		m.ToolStatus = "pending"
 	}
-	if patch.title != nil && strings.TrimSpace(*patch.title) != "" {
-		m.ToolTitle = strings.TrimSpace(*patch.title)
-	}
-	if patch.kind != nil && strings.TrimSpace(*patch.kind) != "" {
-		m.ToolKind = strings.TrimSpace(*patch.kind)
-	}
-	if rawPresent(patch.rawInput) {
-		m.ToolInput = compactJSON(patch.rawInput)
-		if obj := inputFields(m.ToolInput); obj != nil {
-			if cwd := fieldString(obj, "cwd", "workdir", "workingDirectory", "working_directory"); cwd != "" {
-				m.ToolCWD = cwd
+	// A delayed nonterminal status cannot revert terminal metadata, but valid
+	// output carried by that update must still reconcile.
+	if !lateNonTerminal {
+		if patch.title != nil && strings.TrimSpace(*patch.title) != "" {
+			m.ToolTitle = strings.TrimSpace(*patch.title)
+		}
+		if patch.kind != nil && strings.TrimSpace(*patch.kind) != "" {
+			m.ToolKind = strings.TrimSpace(*patch.kind)
+		}
+		if rawPresent(patch.rawInput) {
+			m.ToolInput = compactJSON(patch.rawInput)
+			if obj := inputFields(m.ToolInput); obj != nil {
+				if cwd := fieldString(obj, "cwd", "workdir", "workingDirectory", "working_directory"); cwd != "" {
+					m.ToolCWD = cwd
+				}
 			}
 		}
-	}
-	if lateNonTerminal {
-		// Delayed nonterminal updates must not overwrite terminal metadata or
-		// output after a tool call already completed or failed.
-		if m.ToolName == "" {
-			m.ToolName = deriveToolName(m.ToolInput, m.ToolKind)
+		if rawPresent(patch.locations) {
+			m.ToolLocations = compactJSON(patch.locations)
 		}
-		if m.ToolTitle == "" {
-			m.ToolTitle = deriveToolTitle(*m)
-		}
-		m.Text = m.ToolTitle
-		clampToolMessage(m)
-		return
 	}
 	if rawPresent(patch.rawOutput) {
 		m.ToolRawOutput = compactJSON(patch.rawOutput)
@@ -517,9 +512,6 @@ func applyToolPatch(m *session.Message, patch toolPatch, now int64) {
 		if text != "" {
 			m.ToolOutput = mergeSnapshot(m.ToolOutput, text)
 		}
-	}
-	if rawPresent(patch.locations) {
-		m.ToolLocations = compactJSON(patch.locations)
 	}
 	if rawPresent(patch.content) {
 		text, canonical := parseToolContent(patch.content)
@@ -543,7 +535,7 @@ func applyToolPatch(m *session.Message, patch toolPatch, now int64) {
 
 // reconcileToolCall updates one logical transcript entry in place. New calls
 // append once; updates merge only supplied fields and never reorder the entry.
-func reconcileToolCall(h []session.Message, idx *transcriptIndex, base session.Message, patch toolPatch) ([]session.Message, session.Message) {
+func reconcileToolCall(h []session.Message, idx *transcriptIndex, base session.Message, patch toolPatch) ([]session.Message, session.Message, string) {
 	if idx != nil {
 		idx.ensure(h)
 	}
@@ -551,7 +543,8 @@ func reconcileToolCall(h []session.Message, idx *transcriptIndex, base session.M
 	now := time.Now().UnixMilli()
 	if idx != nil && key != "" {
 		if pos, ok := idx.find(h, key); ok {
-			m := h[pos]
+			before := h[pos]
+			m := before
 			applyToolPatch(&m, patch, now)
 			if m.Speaker == "" && base.Speaker != "" {
 				m.Speaker, m.Avatar, m.Color = base.Speaker, base.Avatar, base.Color
@@ -563,7 +556,11 @@ func reconcileToolCall(h []session.Message, idx *transcriptIndex, base session.M
 				m.ToolCWD = base.ToolCWD
 			}
 			h[pos] = m
-			return h, m
+			action := "update"
+			if m == before {
+				action = "ignored"
+			}
+			return h, m, action
 		}
 	}
 	m := base
@@ -573,7 +570,7 @@ func reconcileToolCall(h []session.Message, idx *transcriptIndex, base session.M
 	if idx != nil && key != "" && h[pos].ID != 0 {
 		idx.record(key, h[pos].ID, pos)
 	}
-	return h, h[pos]
+	return h, h[pos], "insert"
 }
 
 // reconcileStoredHistory safely merges legacy duplicated tool call rows when
@@ -660,19 +657,18 @@ func mergeStoredTool(older, newer session.Message) session.Message {
 	return m
 }
 
-func (p *process) handleACPTool(u acpToolUpdate) {
+var toolEventSeq atomic.Uint64
+
+func (p *process) handleACPTool(event string, u acpToolUpdate) {
 	if p.rpc == nil {
 		return
 	}
+	seq := toolEventSeq.Add(1)
 	id := strings.TrimSpace(u.ToolCallID)
 	if id == "" {
-		// ACP requires toolCallId. Keep malformed events safe and predictable
-		// without merging unrelated calls that happen to share a title.
-		if u.Title != nil && *u.Title != "" {
-			id = "title:" + *u.Title
-		} else {
-			id = "unknown"
-		}
+		// ACP requires toolCallId. Without it, association is impossible; keep
+		// each event separate instead of guessing by title or command text.
+		id = "missing:" + strconv.FormatUint(seq, 10)
 	}
 	owner := p.ID
 	if owner == "" {
@@ -681,6 +677,15 @@ func (p *process) handleACPTool(u acpToolUpdate) {
 	if owner == "" {
 		owner = p.AgentID
 	}
+	status := ""
+	if u.Status != nil {
+		status = *u.Status
+	}
+	rawInput, rawOutput := string(u.RawInput), string(u.RawOutput)
+	if t := string(u.Content); t != "" {
+		rawOutput += t
+	}
+	traceACPEvent(seq, event, owner, p.rpc.thread, id, status, rawInput, rawOutput)
 	base := session.Message{
 		Role:        "Tool",
 		ToolCallID:  id,
@@ -694,10 +699,20 @@ func (p *process) handleACPTool(u acpToolUpdate) {
 		base.Turn, base.Cycle = p.turn, p.room.cycle
 	}
 	patch := u.patch()
+	subsystem := "solo"
 	if p.room != nil {
-		p.room.history, _ = reconcileToolCall(p.room.history, &p.room.toolIndex, base, patch)
+		subsystem = "collaboration"
+		var action string
+		var entry session.Message
+		p.room.history, entry, action = reconcileToolCall(p.room.history, &p.room.toolIndex, base, patch)
+		traceToolAction(seq, "supervisor", action, subsystem, entry.ID, owner, p.rpc.thread, id, entry.ToolStatus, len(p.room.history), len(entry.ToolInput), len(entry.ToolOutput))
+		traceToolAction(seq, "collaboration", action, "room.history", entry.ID, owner, p.rpc.thread, id, entry.ToolStatus, len(p.room.history), len(entry.ToolInput), len(entry.ToolOutput))
 	} else {
-		p.rpc.history, _ = reconcileToolCall(p.rpc.history, &p.rpc.toolIndex, base, patch)
+		var action string
+		var entry session.Message
+		p.rpc.history, entry, action = reconcileToolCall(p.rpc.history, &p.rpc.toolIndex, base, patch)
+		traceToolAction(seq, "supervisor", action, subsystem, entry.ID, owner, p.rpc.thread, id, entry.ToolStatus, len(p.rpc.history), len(entry.ToolInput), len(entry.ToolOutput))
+		traceToolAction(seq, "solo", action, "conversation.history", entry.ID, owner, p.rpc.thread, id, entry.ToolStatus, len(p.rpc.history), len(entry.ToolInput), len(entry.ToolOutput))
 	}
 	p.Phase = "executing"
 }

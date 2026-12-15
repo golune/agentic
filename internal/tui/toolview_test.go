@@ -144,6 +144,29 @@ func TestToolCallExpansionIndependentAndSelection(t *testing.T) {
 	}
 }
 
+func TestToolCallCollaborativeProjectionSingleEntry(t *testing.T) {
+	m, _ := model(t)
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 24})
+	msg := toolMessage(77, "call-1", "completed", "all checks passed")
+	msg.ToolTitle = "Retest with longer deadline"
+	msg.Speaker = "agent1 · Kilo Code · kilo · org/model"
+	msg.Turn, msg.Cycle = 2, 1
+	room := session.Session{ID: "room", Title: "lab", Shared: true, Status: "running", Members: []session.Member{{ID: "agent1", Name: "agent1", Agent: "Kilo Code", State: "idle"}}}
+	m.Update(session.Snapshot{
+		Active:   room.ID,
+		Rooms:    []session.Session{room},
+		Messages: []session.Message{msg},
+	})
+	frame(t, m)
+	if len(m.chat.blocks) != 1 {
+		t.Fatalf("collaborative transcript projected %d blocks", len(m.chat.blocks))
+	}
+	collapsed := frame(t, m)
+	if !strings.Contains(collapsed, "✓ Retest with longer deadline · agent1") {
+		t.Fatalf("missing agent attribution:\n%s", collapsed)
+	}
+}
+
 func TestToolCallUpdateKeepsOrderAndScroll(t *testing.T) {
 	m, _ := model(t)
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 16})
