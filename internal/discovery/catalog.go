@@ -67,4 +67,13 @@ func rpc(id string, args ...string) Mode { return mode(id, RPC, true, args...) }
 func caps(values ...Capability) []Capability { return values }
 
 var builtinList = []Builtin{
+	{
+		ID: "codex", Name: "OpenAI Codex", Description: "OpenAI's terminal AI coding agent.",
+		Executables:  []string{"codex"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("codex", true), rpc("codex-rpc", "app-server")},
+		Resume:       &Resume{Args: []string{"resume", "--model", "{model}", "{session}"}},
+		Install:      "npm install -g @openai/codex",
+		Docs:         "https://github.com/openai/codex",
+	},
 }
