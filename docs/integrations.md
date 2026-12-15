@@ -129,3 +129,14 @@ Other commands:
   stable ID is preserved.
 - `/agent remove <id>`: confirm and remove a Custom integration. Built-in
   integrations and their protocol modes cannot be edited or removed.
+
+Custom ACP integrations use the shared ACP adapter and therefore support
+session restoration when the agent implements `session/load`, protocol model
+selection when it advertises model configuration options, streaming/tool
+events, permissions and room participation. Custom RPC integrations use the
+existing app-server adapter. Custom PTY integrations participate in sessions,
+rooms and persistence; deterministic resume templates are learned/inferred
+(per-protocol deterministic custom resume configuration is not part of the
+current `/agent add` workflow), and explicit PTY model flags are not exposed
+through the four-field workflow. Running processes are not stopped by removing
+their configuration; restart or recreate them after re-registering if needed.
