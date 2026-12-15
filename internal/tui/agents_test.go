@@ -154,3 +154,33 @@ func TestAgentAddEditRemoveWorkflow(t *testing.T) {
 		}
 	}
 }
+
+func TestAgentAddValidatesExecutableAndProtocols(t *testing.T) {
+	m, _ := model(t)
+	defer adapters.SetCustomAgents(nil)
+	m.command("agent", "add")
+	typeText(m, "Bad Agent")
+	press(m, tea.KeyEnter)
+	typeText(m, filepath.Join(t.TempDir(), "missing"))
+	press(m, tea.KeyEnter)
+	if m.dialog == nil || m.dialog.agent == nil || m.dialog.agent.step != 1 || m.dialog.problem == "" {
+		t.Fatalf("bad executable not rejected: %+v", m.dialog)
+	}
+	dir := t.TempDir()
+	exe := filepath.Join(dir, "tool")
+	if err := os.WriteFile(exe, []byte("#!/bin/sh\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	m.dialog.field.SetValue(exe)
+	press(m, tea.KeyEnter)
+	m.dialog.field.SetValue("--ok")
+	press(m, tea.KeyEnter)
+	m.dialog.field.SetValue("BOGUS")
+	press(m, tea.KeyEnter)
+	if m.dialog == nil || m.dialog.agent.step != 3 || m.dialog.problem == "" {
+		t.Fatalf("bad protocol not rejected: %+v", m.dialog)
+	}
+	if len(m.cfg.Config().CustomAgents) != 0 {
+		t.Fatal("invalid integration was registered")
+	}
+}
