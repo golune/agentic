@@ -183,3 +183,14 @@ func Args(id, model string) ([]string, error) {
 func RoomCapable(id string) bool {
 	return isKnown(id)
 }
+
+// CustomAgents returns a copy of the currently registered custom integrations.
+func CustomAgents() []CustomAgent {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	out := make([]CustomAgent, len(customAgents))
+	for i, c := range customAgents {
+		out[i] = CloneCustomAgent(c)
+	}
+	return out
+}
