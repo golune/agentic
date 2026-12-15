@@ -92,7 +92,8 @@ func (m *Model) animate() tea.Cmd {
 		if m.motion.intro || m.working() || m.aux.cancel != nil || m.current() != nil && m.current().Naming {
 			return true
 		}
-		return lvl >= 2 && (m.reacting() || m.motion.t < m.motion.awake)
+		dashboard := m.Active == "" && m.dialog == nil
+		return lvl >= 2 && (dashboard || m.reacting() || m.motion.t < m.motion.awake)
 	})
 }
 func blend(a, b color.Color, t float64) color.Color {
