@@ -125,3 +125,5 @@ Other commands:
 - `/agent` or `/agent list`: list Custom and Built-in entries with availability.
 - `/agent inspect <id>`: show category, executable, protocols, arguments and
   install/docs guidance for unavailable built-ins.
+- `/agent edit <id>`: run the same workflow with existing values prefilled; the
+  stable ID is preserved.
