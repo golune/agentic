@@ -597,6 +597,39 @@ func ensureBright(c color.Color, bg color.Color) color.Color {
 	return c
 }
 
+// systemLogoGradient colors the distribution logo with a gradient from the
+// terminal's existing colorscheme, falling back to the distro-derived palette
+// accent when no terminal colors have been polled yet.
+func systemLogoGradient(p Palette, scheme TerminalScheme) []color.Color {
+	var colors []color.Color
+	add := func(c color.Color) {
+		if c == nil {
+			return
+		}
+		key := colorKey(c)
+		for _, existing := range colors {
+			if colorKey(existing) == key {
+				return
+			}
+		}
+		colors = append(colors, c)
+	}
+	if scheme.Background != nil || scheme.Foreground != nil || scheme.Cursor != nil {
+		add(p.FG)
+		add(p.Accent)
+		add(p.Primary)
+	}
+	if len(colors) < 2 {
+		colors = nil
+		add(p.Accent)
+		add(p.Primary)
+	}
+	if len(colors) == 1 {
+		add(mix(colors[0], p.FG, .35))
+	}
+	return colors
+}
+
 var systemThemes sync.Map // key: detection identity -> Definition
 
 // SystemDefinition builds the System theme for the current distribution. A
@@ -613,7 +646,7 @@ func SystemDefinition() Definition {
 	art := &Artwork{
 		Kind: "fetch", Logo: d.Logo, Outer: p.Accent, Inner: p.Primary,
 		ShadingMode: "blocks", Light: "top-left", Spin: "xy", Speed: .85,
-		Size: 1, Depth: 1.2, FPS: 24,
+		Size: 1, Depth: 1.2, FPS: 24, Colors: systemLogoGradient(p, scheme),
 	}
 	art.fetch = buildFetch(art)
 	def := Definition{

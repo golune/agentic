@@ -543,9 +543,19 @@ func (a *Artwork) RenderFetch(seconds float64, width, height int) [][]FetchCell 
 			if glyph == " " {
 				continue
 			}
-			base := a.Inner
-			if bestColor > .5 {
+			var base color.Color
+			if len(a.Colors) > 0 {
+				// Colorize the logo with a horizontal gradient from the top
+				// left to the bottom right of the art slot.
+				pos := (float64(col) + .5) / float64(width)
+				if height > 1 {
+					pos = .78*pos + .22*(float64(row)+.5)/float64(height)
+				}
+				base = gradientColor(a.Colors, pos)
+			} else if bestColor > .5 {
 				base = a.Outer
+			} else {
+				base = a.Inner
 			}
 			brightness := .68 + .38*(lsum/float64(n))
 			out[row][col] = FetchCell{Glyph: glyph, Color: multiplyColor(base, brightness)}

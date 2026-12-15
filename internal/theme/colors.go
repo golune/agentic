@@ -99,6 +99,21 @@ func mix(a, b color.Color, t float64) color.Color {
 	return color.RGBA{f(ar, br), f(ag, bg), f(ab, bb), 255}
 }
 
+// gradientColor samples a color gradient at position 0..1. It is shared by
+// frame artwork and the System fetch logo.
+func gradientColor(colors []color.Color, pos float64) color.Color {
+	if len(colors) == 0 {
+		return nil
+	}
+	if len(colors) == 1 {
+		return colors[0]
+	}
+	pos = clamp01(pos)
+	scaled := pos * float64(len(colors)-1)
+	i := min(len(colors)-2, int(scaled))
+	return mix(colors[i], colors[i+1], scaled-float64(i))
+}
+
 // derivePalette fills omitted semantic roles from the supplied base colors.
 // This keeps small user themes concise while still supporting complete palettes.
 func derivePalette(raw map[string]string) (Palette, error) {

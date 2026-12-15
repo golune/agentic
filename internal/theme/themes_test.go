@@ -226,6 +226,89 @@ func TestExampleThemeParses(t *testing.T) {
 	}
 }
 
+func TestFetchArtworkGradientColors(t *testing.T) {
+	red := color.RGBA{0xff, 0x20, 0x20, 255}
+	blue := color.RGBA{0x20, 0x40, 0xff, 255}
+	def, err := Parse([]byte(`{
+		"id": "fetch-gradient",
+		"palette": {"bg": "#000000", "fg": "#ffffff", "primary": "#00ccff", "accent": "#ff00aa"},
+		"artwork": {
+			"type": "fetch",
+			"logo": ["████████", "████████", "████████", "████████", "████████"],
+			"colors": ["#ff2020", "#2040ff"],
+			"shading_mode": "blocks"
+		}
+	}`), "fetch-gradient.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(def.Artwork.Colors) != 2 || hexString(def.Artwork.Colors[0]) != hexString(red) || hexString(def.Artwork.Colors[1]) != hexString(blue) {
+		t.Fatalf("gradient colors = %v", def.Artwork.Colors)
+	}
+	cells := def.Artwork.RenderFetch(0, 40, 16)
+	leftRed, rightBlue, blocks := false, false, false
+	for y, line := range cells {
+		for x, cell := range line {
+			if cell.Glyph == "" || cell.Glyph == " " {
+				continue
+			}
+			if strings.ContainsRune("█░▒▓▀▄▌▐▖▗▘▝▚▞▛▜▙▟", []rune(cell.Glyph)[0]) {
+				blocks = true
+			}
+			r, g, b, _ := cell.Color.RGBA()
+			if x < 20 && y < 8 && r > b && g < 0x90ff {
+				leftRed = true
+			}
+			if x >= 20 && y >= 8 && b > r {
+				rightBlue = true
+			}
+		}
+	}
+	if !blocks || !leftRed || !rightBlue {
+		t.Fatalf("gradient render blocks=%v leftRed=%v rightBlue=%v", blocks, leftRed, rightBlue)
+	}
+	if out, err := MarshalDefinition(def); err != nil || !strings.Contains(string(out), `"colors"`) {
+		t.Fatalf("fetch gradient export: %v %s", err, out)
+	}
+}
+
+func TestSystemThemeFetchLogoGradientAndBlocks(t *testing.T) {
+	t.Cleanup(ResetTerminalScheme)
+	ResetTerminalScheme()
+	t.Setenv("AGENTIC_DISTRO", "arch")
+	fg := color.RGBA{0xe6, 0xf0, 0xff, 255}
+	cursor := color.RGBA{0xff, 0x9a, 0x3c, 255}
+	SetTerminalScheme(TerminalScheme{
+		Background: color.RGBA{0x0c, 0x12, 0x20, 255},
+		Foreground: fg,
+		Cursor:     cursor,
+	})
+	d := SystemDefinition()
+	if d.Artwork == nil || d.Artwork.ShadingMode != "blocks" {
+		t.Fatalf("system artwork shading mode = %+v", d.Artwork)
+	}
+	if len(d.Artwork.Colors) < 2 || hexString(d.Artwork.Colors[0]) != hexString(fg) {
+		t.Fatalf("system logo gradient should start from terminal foreground: %v", d.Artwork.Colors)
+	}
+	cells := d.Artwork.RenderFetch(0, 40, 16)
+	seen := map[string]bool{}
+	blocks := false
+	for _, line := range cells {
+		for _, cell := range line {
+			if cell.Glyph == "" || cell.Glyph == " " {
+				continue
+			}
+			seen[hexString(cell.Color)] = true
+			if strings.ContainsRune("█░▒▓▀▄▌▐▖▗▘▝▚▞▛▜▙▟", []rune(cell.Glyph)[0]) {
+				blocks = true
+			}
+		}
+	}
+	if !blocks || len(seen) < 2 {
+		t.Fatalf("system logo blocks=%v colors=%d", blocks, len(seen))
+	}
+}
+
 func TestSystemThemeUsesTerminalColorscheme(t *testing.T) {
 	t.Cleanup(ResetTerminalScheme)
 	ResetTerminalScheme()

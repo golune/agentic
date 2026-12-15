@@ -160,6 +160,13 @@ func MarshalDefinition(d Definition) ([]byte, error) {
 			}
 		case "fetch":
 			art["logo"] = d.Artwork.Logo
+			if len(d.Artwork.Colors) > 0 {
+				colors := make([]string, len(d.Artwork.Colors))
+				for i, c := range d.Artwork.Colors {
+					colors[i] = hexString(c)
+				}
+				art["colors"] = colors
+			}
 			art["outer"] = hexString(d.Artwork.Outer)
 			art["inner"] = hexString(d.Artwork.Inner)
 			art["shading_mode"] = d.Artwork.ShadingMode

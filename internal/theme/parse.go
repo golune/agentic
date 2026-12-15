@@ -332,6 +332,16 @@ func parseArtwork(p Palette, raw rawArtwork) (*Artwork, error) {
 			}
 		}
 		a.Logo = logo
+		if len(raw.Colors) > 12 {
+			return nil, fmt.Errorf("at most 12 gradient colors")
+		}
+		for _, name := range raw.Colors {
+			c, err := resolveColor(p, name)
+			if err != nil || c == nil {
+				return nil, fmt.Errorf("colors: invalid color %q", name)
+			}
+			a.Colors = append(a.Colors, c)
+		}
 		if raw.Outer != "" {
 			c, err := resolveColor(p, raw.Outer)
 			if err != nil || c == nil {
