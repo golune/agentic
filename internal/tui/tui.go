@@ -140,6 +140,11 @@ func (m *Model) request(r session.Request) bool {
 		templates = []adapters.ResumeTemplate{}
 	}
 	r.LearnedResumes = &templates
+	custom := adapters.CloneCustomAgents(m.cfg.Config().CustomAgents)
+	if custom == nil {
+		custom = []adapters.CustomAgent{}
+	}
+	r.CustomAgents = &custom
 	select {
 	case m.out <- r:
 		return true
