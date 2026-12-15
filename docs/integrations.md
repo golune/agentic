@@ -66,3 +66,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | jcode | `jcode` | `jcode` | PTY, `jcode-acp` (`acp`) | `--resume ID [--model M]` | Follow https://jcode.sh/docs for the current installer. |
 | ForgeCode | `forgecode` | `forge`, `forgecode` | PTY | `--conversation-id ID` (also `conversation resume ID`) | No ACP mode was verified. No documented `--model` flag was found; ForgeCode uses its `:model` selector. |
 | Kiro CLI | `kiro-cli` | `kiro-cli`, `kiro` | PTY, `kiro-cli-acp` (`acp`) | `chat --resume-id ID [--model M]` | Verify `kiro-cli acp` and resume flags in your release. |
+| Capy | `capy` | `capy` | PTY | none (learned/inferred PTY fallback) | Capy is primarily a cloud/desktop product; no documented local interactive coding CLI or ACP protocol was verified. The catalogue entry is limited and the executable name/install path should be confirmed against Capy's current Dock documentation before use. |
