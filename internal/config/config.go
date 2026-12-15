@@ -27,6 +27,8 @@ const (
 	ThemeTeto     = theme.Teto
 	ThemeKagamine = theme.Kagamine
 	ThemeGumi     = theme.Gumi
+	ThemeRicer    = theme.Ricer
+	ThemeSystem   = theme.System
 	ThemeDark     = theme.Dark
 	// ThemeLight is the light theme variant.
 	ThemeLight = theme.Light
@@ -34,7 +36,7 @@ const (
 	ThemeCharm = theme.Charm
 )
 
-// AllThemes returns every supported theme name.
+// AllThemes returns every supported built-in and discovered user theme name.
 func AllThemes() []Theme {
 	var ids []Theme
 	for _, d := range theme.All() {
@@ -97,8 +99,9 @@ func DefaultConfig() *Config {
 
 // Service loads, saves, and provides access to configuration.
 type Service struct {
-	path   string
-	config *Config
+	path     string
+	config   *Config
+	themeDir string
 }
 
 // NewService loads config from path, creating it with defaults if absent.
@@ -106,7 +109,10 @@ func NewService(path string) (*Service, error) {
 	if path == "" {
 		path = DefaultConfigFile
 	}
-	s := &Service{path: path, config: DefaultConfig()}
+	s := &Service{path: path, config: DefaultConfig(), themeDir: theme.ThemeDirectory(path)}
+	// Invalid user theme files must not prevent Agentic from starting. Valid
+	// siblings still load and unavailable custom themes fall back to Dark.
+	_, _ = theme.Reload(s.themeDir)
 	if err := s.load(); err != nil && !errors.Is(err, os.ErrNotExist) {
 		adapters.SetCustomAgents(nil)
 		return nil, err
@@ -201,6 +207,9 @@ func (s *Service) load() error {
 	default:
 		cfg.Animations = "maximal"
 	}
+	if _, ok := theme.Resolve(cfg.Theme); !ok {
+		cfg.Theme = theme.Dark
+	}
 	s.config = cfg
 	return nil
 }
@@ -247,13 +256,39 @@ func (s *Service) Config() *Config {
 }
 
 // SetTheme updates the active theme. It returns an error if the theme is
-// unknown.
+// unknown or its custom definition is unavailable.
 func (s *Service) SetTheme(t Theme) error {
 	if !validTheme(t) {
 		return fmt.Errorf("unknown theme: %q (available: %s)", t, availableThemes())
 	}
 	s.config.Theme = t
 	return nil
+}
+
+// ReloadThemes rescans the user theme directory. It returns the loaded custom
+// IDs and any per-file validation errors. Valid themes still load when one
+// file is malformed.
+func (s *Service) ReloadThemes() ([]string, error) {
+	if s.themeDir == "" {
+		path := s.path
+		if path == "" {
+			path = DefaultConfigFile
+		}
+		s.themeDir = theme.ThemeDirectory(path)
+	}
+	return theme.Reload(s.themeDir)
+}
+
+// ThemeDir returns the directory scanned for shareable user theme JSON files.
+func (s *Service) ThemeDir() string {
+	if s.themeDir == "" {
+		path := s.path
+		if path == "" {
+			path = DefaultConfigFile
+		}
+		s.themeDir = theme.ThemeDirectory(path)
+	}
+	return s.themeDir
 }
 
 // Path returns the config file path.
@@ -263,7 +298,8 @@ func (s *Service) Path() string {
 
 // validTheme reports whether t is a known theme.
 func validTheme(t Theme) bool {
-	return theme.Lookup(t).ID == t
+	_, ok := theme.Resolve(t)
+	return ok
 }
 
 // availableThemes returns a comma-separated list of theme names.
