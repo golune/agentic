@@ -189,6 +189,49 @@ func (m *Model) installedModesFor(b discovery.Builtin) []discovery.Agent {
 	return out
 }
 
+func (m *Model) showBuiltinDetail(b discovery.Builtin) {
+	var bld strings.Builder
+	fmt.Fprintf(&bld, "Built-in agent\n\nName: %s\nID: %s\nDescription: %s\nCategory: Built-in\n", b.Name, b.ID, b.Description)
+	installed := "not installed"
+	if modes := m.installedModesFor(b); len(modes) > 0 {
+		installed = "installed · " + modes[0].Executable
+	}
+	if installed == "not installed" {
+		for _, exe := range b.Executables {
+			if path, err := lookExecutable(exe); err == nil {
+				installed = "installed · " + path
+				break
+			}
+		}
+	}
+	fmt.Fprintf(&bld, "Availability: %s\nExecutables: %s\nProtocols:\n%s\n", installed, strings.Join(b.Executables, ", "), modeList(b))
+	if b.Resume != nil && len(b.Resume.Args) > 0 {
+		fmt.Fprintf(&bld, "Deterministic PTY resume: %s\n", adapters.FormatArgs(b.Resume.Args))
+	} else {
+		bld.WriteString("Deterministic PTY resume: none documented · learned PTY resume templates remain available\n")
+	}
+	if len(b.Capabilities) > 0 {
+		caps := make([]string, len(b.Capabilities))
+		for i, c := range b.Capabilities {
+			caps[i] = string(c)
+		}
+		fmt.Fprintf(&bld, "Capabilities: %s\n", strings.Join(caps, ", "))
+	}
+	if installed == "not installed" {
+		bld.WriteString("\nInstall only when you choose to:\n")
+		if b.Install != "" {
+			bld.WriteString("  " + b.Install + "\n")
+		}
+		if b.Docs != "" {
+			bld.WriteString("  Docs: " + b.Docs + "\n")
+		}
+	} else if b.Docs != "" {
+		bld.WriteString("\nDocs: " + b.Docs + "\n")
+	}
+	bld.WriteString("\nBuilt-in agents cannot be edited or removed.\n")
+	m.inspect(bld.String())
+}
+
 func lookExecutable(name string) (string, error) {
 	return adapters.ResolveExecutable(name)
 }
