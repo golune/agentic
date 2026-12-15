@@ -81,6 +81,15 @@ func validModel(model string) bool {
 	return true
 }
 
+func usesModelTemplate(args []string) bool {
+	for _, a := range args {
+		if strings.Contains(a, ModelPlaceholder) {
+			return true
+		}
+	}
+	return false
+}
+
 // ResumeArgs builds argv for a native agent resume invocation. The executable
 // is always p.Executable; only these validated arguments are added.
 func ResumeArgs(id, sessionID, model string) ([]string, bool) {
