@@ -86,7 +86,10 @@ Droid, Codewhale, Reasonix, jcode, ForgeCode and Kiro CLI.
 
 Discovery checks absolute PATH directories first, then common system and
 user installation directories. It finds executable names without running
-them. Only launch binaries you trust. The following IDs use native PTYs.
+them, starts no background process and makes no network request. Only launch
+binaries you trust. Unavailable built-ins stay visible in `/agent` with
+install instructions and official documentation links; nothing is installed
+automatically.
 
 | Agent | ID | Executable |
 |---|---|---|
