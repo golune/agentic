@@ -108,3 +108,8 @@ Use `/agent add` to register a locally installed executable:
    unless overridden.
 4. **Protocols**: a comma-separated selection of `PTY`, `ACP` and/or `RPC`.
    Append `=arguments` for protocol-specific launch arguments, for example:
+
+   ```text
+   PTY, ACP=--acp --stdio, RPC=app-server
+   ```
+
