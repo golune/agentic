@@ -64,3 +64,5 @@ func acp(id string, args ...string) Mode { return mode(id, ACP, true, args...) }
 
 func rpc(id string, args ...string) Mode { return mode(id, RPC, true, args...) }
 
+func caps(values ...Capability) []Capability { return values }
+
