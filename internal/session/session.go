@@ -51,6 +51,7 @@ type Member struct {
 type Request struct {
 	Utility                    *utility.Config            `json:",omitempty"`
 	LearnedResumes             *[]adapters.ResumeTemplate `json:",omitempty"`
+	CustomAgents               *[]adapters.CustomAgent    `json:",omitempty"`
 	Defaults                   *Policy
 	Mode                       string
 	Relay                      bool
