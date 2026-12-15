@@ -339,6 +339,15 @@ func (m *Model) suggest(text string) {
 		m.menu = m.picker([]choice{{"install", "install · preview changes"}, {"status", "status · inspect existing integration"}, {"remove", "remove · undo project setup"}}, query)
 		return
 	}
+	if rest, ok := strings.CutPrefix(text, "/git "); ok {
+		arg, opts, query := gitCompletion(rest)
+		if len(opts) == 0 {
+			return
+		}
+		m.argument = arg
+		m.menu = m.picker(opts, query)
+		return
+	}
 	r := m.selectedRoom()
 	if r == nil || m.Active != r.ID {
 		return

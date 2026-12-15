@@ -59,6 +59,7 @@ var commands = append([]choice{
 	{"insert", "Paste global prompt into PTY · F8"},
 	{"instructions", "Save prompt as project instructions"},
 	{"rtk", "RTK project setup · status / remove"},
+	{"git", "Git dashboard and repository actions"},
 	{"clear", "Clear visible history"},
 	{"help", "Keyboard and commands"},
 	{"quit", "Close dashboard"},
@@ -190,8 +191,11 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	if d.review != "" {
-		if d.name == "confirmTurn" && key == "enter" {
+		if (d.name == "confirmTurn" || d.name == "gitConfirm") && key == "enter" {
 			m.dialog = nil
+			if d.run != nil {
+				return d.run(d.review)
+			}
 			d.accept(d.review)
 			return nil
 		}
@@ -276,6 +280,8 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 func (m *Model) command(name, arg string) tea.Cmd {
 	m.sidebar = false
 	switch name {
+	case "git":
+		return m.gitCommand(arg)
 	case "resumes":
 		m.resumeCommand(arg)
 		return nil
