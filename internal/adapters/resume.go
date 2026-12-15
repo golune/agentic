@@ -168,6 +168,27 @@ func agentNames(id string) []string {
 	return out
 }
 
+func templatePrefix(args []string) ([]string, bool) {
+	var prefix []string
+	for _, arg := range args {
+		if strings.Contains(arg, ModelPlaceholder) {
+			if len(prefix) > 0 && strings.HasPrefix(prefix[len(prefix)-1], "-") {
+				prefix = prefix[:len(prefix)-1]
+			}
+			continue
+		}
+		if before, _, ok := strings.Cut(arg, SessionPlaceholder); ok {
+			if before != "" {
+				before = strings.TrimSuffix(before, "=")
+				prefix = append(prefix, before)
+			}
+			return prefix, true
+		}
+		prefix = append(prefix, arg)
+	}
+	return nil, false
+}
+
 func commandPatterns(id string) []*regexp.Regexp {
 	var patterns []*regexp.Regexp
 	names := agentNames(id)
