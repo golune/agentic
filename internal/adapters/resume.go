@@ -61,14 +61,11 @@ func builtinMeta(id string) (discovery.Builtin, bool) {
 	return b, ok
 }
 
-// ResumeSupported reports whether Agentic knows a safe resume invocation for
-// the registered agent executable.
+// ResumeSupported reports whether Agentic knows a safe deterministic resume
+// invocation for the registered agent executable.
 func ResumeSupported(id string) bool {
-	switch resumeBase(id) {
-	case "codex", "kilo", "opencode", "freebuff", "free-pi-cli", "claude-code", "gemini-cli", "crush":
-		return true
-	}
-	return false
+	b, ok := builtinMeta(id)
+	return ok && b.Resume != nil && len(b.Resume.Args) > 0
 }
 
 // ResumeArgs builds argv for a native agent resume invocation. The executable
