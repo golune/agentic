@@ -25,3 +25,15 @@ type Mode struct {
 	ModelFlag string
 }
 
+// Resume describes a deterministic PTY session continuation mechanism.
+type Resume struct {
+	// Args is an argv template with one {session} placeholder. {model} may be
+	// used for agents that accept a model flag with a specific session ID.
+	Args []string
+	// Flags contains optional extra flag sequences recognized in command-line
+	// output. The sequence before {session} in Args is recognized automatically.
+	Flags [][]string
+	// Names overrides the executable names recognized in command-line output.
+	Names []string
+}
+
