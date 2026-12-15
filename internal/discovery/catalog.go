@@ -241,4 +241,12 @@ var builtinList = []Builtin{
 		Install:      "curl -LsSf https://mistral.ai/vibe/install.sh | bash",
 		Docs:         "https://github.com/mistralai/mistral-vibe/blob/main/docs/acp-setup.md",
 	},
+	{
+		ID: "codebuff", Name: "Codebuff", Description: "Codebuff terminal coding agent.",
+		Executables:  []string{"codebuff"},
+		Capabilities: caps(CapChat, CapPTY, CapProjects),
+		Modes:        []Mode{pty("codebuff", false)},
+		Install:      "npm install -g codebuff",
+		Docs:         "https://codebuff.com/docs",
+	},
 }
