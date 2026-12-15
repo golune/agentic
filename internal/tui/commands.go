@@ -276,6 +276,9 @@ func (m *Model) command(name, arg string) tea.Cmd {
 	case "resumes":
 		m.resumeCommand(arg)
 		return nil
+	case "agent":
+		m.agentCommand(arg)
+		return nil
 	case "utility":
 		return m.utilityPicker(utility.Provider{})
 	case "enhance":
