@@ -87,3 +87,31 @@ func findCustom(list []adapters.CustomAgent, query string) (adapters.CustomAgent
 	}
 	return adapters.CustomAgent{}, false
 }
+
+func findBuiltin(query string) (discovery.Builtin, bool) {
+	q := strings.TrimSpace(query)
+	if q == "" {
+		return discovery.Builtin{}, false
+	}
+	if b, ok := discovery.Builtins[q]; ok {
+		return b, true
+	}
+	for _, b := range discovery.BuiltinList {
+		if strings.EqualFold(b.ID, q) || strings.EqualFold(b.Name, q) {
+			return b, true
+		}
+		for _, mode := range b.Modes {
+			if strings.EqualFold(mode.ID, q) {
+				return b, true
+			}
+		}
+	}
+	for alias, a := range discovery.KnownAgents {
+		if strings.EqualFold(alias, q) {
+			if b, ok := discovery.Builtins[a.ID]; ok {
+				return b, true
+			}
+		}
+	}
+	return discovery.Builtin{}, false
+}
