@@ -357,8 +357,14 @@ func (m *Model) command(name, arg string) tea.Cmd {
 	case "new", "agents":
 		if arg == "" {
 			opts := []choice{}
-			for _, a := range m.agents {
-				opts = append(opts, choice{a.ID, fmt.Sprintf("%-16s %-4s  %s", a.Name, adapters.For(a.ID).Protocol, a.Executable)})
+			// Offer structured protocol modes before PTY variants.
+			for _, native := range []bool{false, true} {
+				for _, a := range m.agents {
+					if (adapters.For(a.ID).Protocol == adapters.Native) != native {
+						continue
+					}
+					opts = append(opts, choice{a.ID, fmt.Sprintf("%-16s %-4s  %s", a.Name, adapters.For(a.ID).Protocol, a.Executable)})
+				}
 			}
 			m.show("new", "New session · "+shortPath(m.cwd), opts)
 			return nil
