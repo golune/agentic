@@ -2,9 +2,12 @@ package tui
 
 import (
 	"fmt"
+	"image"
+	"slices"
 	"strings"
 
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
@@ -34,7 +37,8 @@ func (m *Model) roomCommand(name, arg string) {
 			return
 		}
 		m.SaveDraft()
-		m.request(session.Request{Op: "room", Text: arg})
+		defaults := m.cfg.Config().Defaults
+		m.request(session.Request{Op: "room", Text: arg, Defaults: &defaults})
 		return
 	case "rooms":
 		if arg == "" {
@@ -66,7 +70,8 @@ func (m *Model) roomCommand(name, arg string) {
 				continue
 			}
 			if a.ID == arg || adapters.For(a.ID).Base == arg {
-				m.createStep(&creation{agent: a, room: r.ID}, "directory")
+				m.createStep(&creation{agent: a, room: r.ID, path: m.workdir}, "directory")
+				m.workdir = ""
 				return
 			}
 			opts = append(opts, choice{a.ID, a.Name + "   ·   " + a.ID})
@@ -145,15 +150,70 @@ func (m *Model) drawMembers(scr uv.Screen, s *session.Session) {
 			break
 		}
 		mark, fg := "○", c.FG
-		if a.Name == s.Speaker {
+		if a.Profile.Avatar != "" {
+			mark = a.Profile.Avatar
+		}
+		if a.Profile.Color != "" {
+			fg = accent(a.Profile.Color, fg)
+		}
+		if a.Profile.Muted {
+			mark, fg = "×", c.Muted
+		}
+		if slices.Contains(s.Pending, a.Name) && !a.Profile.Muted {
+			mark, fg = "◌", c.Muted
+		}
+		if slices.Contains(s.Running, a.Name) {
 			mark, fg = "◉", m.glow(float64(i))
+			if m.level() > 0 && !m.cfg.Config().QuietEffects {
+				seq, tone := m.signalStyle(a.State)
+				frames := []rune(seq)
+				mark, fg = string(frames[int(m.motion.t*9)%len(frames)]), tone
+			}
 		}
 		if a.State == "failed" || a.State == "offline" || a.State == "approval" {
 			mark, fg = "!", c.Warning
 		}
 		row(scr, 1, y, side.Dx()-2, bold(fg, mark+" "+clean(a.Name))+paint(c.Muted, "  "+a.State))
 		if y+1 < side.Max.Y {
-			row(scr, 3, y+1, side.Dx()-4, paint(c.Muted, clean(a.Model)))
+			row(scr, 3, y+1, side.Dx()-4, paint(c.Muted, clean(memberStats(a, m.cfg.Config().HideUsage))))
 		}
 	}
+}
+
+func memberStats(a session.Member, hidden bool) string {
+	label := a.Model
+	if !hidden && a.Used > 0 {
+		label = fmt.Sprintf("%d ctx · %s", a.Used, label)
+	} else if !hidden && a.Tokens > 0 {
+		label = fmt.Sprintf("%dt · %s", a.Tokens, label)
+	}
+	return label
+}
+
+// A narrow lane for active workers and upcoming turns. Animation stays
+// outside the transcript, so text selection and scroll positions are stable.
+func (m *Model) activityBar(scr uv.Screen, r image.Rectangle, s session.Session) {
+	c := m.colors
+	status := fmt.Sprintf("%s   %d active   %d waiting", s.Policy.Mode, len(s.Running), len(s.Pending))
+	if s.Paused {
+		status = "||  paused   " + status
+	}
+	if !m.cfg.Config().HideUsage && s.Spent > 0 {
+		status += fmt.Sprintf("   %dt", s.Spent)
+	}
+	if s.Cost > 0 {
+		status += fmt.Sprintf("   ~$%.4f", float64(s.Cost)/1e6)
+	}
+	x := r.Min.X
+	row(scr, x, r.Min.Y, r.Dx(), paint(c.Muted, status))
+	x += ansi.StringWidth(status) + 2
+	for i, name := range s.Pending {
+		if x >= r.Max.X-2 || i >= 6 {
+			break
+		}
+		text := "› " + clean(name) + " "
+		row(scr, x, r.Min.Y, r.Max.X-x, paint(m.glow(float64(i)), text))
+		x += ansi.StringWidth(text)
+	}
+	tint(scr, image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+1), c.Surface, c.FG)
 }

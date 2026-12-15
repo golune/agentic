@@ -26,16 +26,25 @@ func (m *Model) settings() {
 		opts = append(opts, choice{id, fmt.Sprintf("%-9s %-23s %v", group, label, value)})
 	}
 	add("prompt", "Prompts", "Global prefix", on(c.GlobalPrompt != ""))
+	add("defaults", "Rooms", "New room defaults", c.Defaults.Mode)
+	if r := m.selectedRoom(); r != nil {
+		add("mode", "Rooms", "Strategy", r.Policy.Mode)
+		add("budget", "Rooms", "Turn and usage limits", r.Policy.Turns)
+		add("profile", "Rooms", "Member profiles", len(r.Members))
+		add("roomprompt", "Rooms", "Room instructions", on(r.Policy.Prompt != ""))
+	}
 	add("rounds", "Rooms", "Rounds per message", c.Rounds)
 	add("theme", "Display", "Theme", c.Theme)
 	add("sidebar", "Display", "Sidebar", on(!c.Collapsed))
 	add("nerd", "Display", "Nerd Font icons", on(c.NerdFont))
 	add("art", "Display", "Character artwork", on(!c.HideArt))
 	add("animations", "Motion", "Preset / frame rate", fmt.Sprintf("%s · %d fps", c.Animations, c.FPS))
+	add("duration", "Motion", "Trail duration (ms)", c.Duration)
 	add("reduce", "Motion", "Reduced motion", on(c.ReducedMotion))
 	add("intro", "Motion", "Startup sequence", on(!c.SkipIntro))
 	add("particles", "Motion", "Particles", on(!c.HideParticles))
 	add("effects", "Motion", "Reactive effects", on(!c.QuietEffects))
+	add("compact", "Chat", "Compact messages", on(c.Compact))
 	add("rows", "Chat", "Composer rows", c.ComposerRows)
 	add("wheel", "Chat", "Scroll per wheel tick", c.WheelLines)
 	add("tools", "Chat", "Expand tool output", on(c.ExpandTools))
@@ -52,6 +61,19 @@ func (m *Model) changeSetting(id string) {
 	switch id {
 	case "sidebar":
 		m.collapse()
+	case "compact":
+		toggle = &c.Compact
+		m.chat = chatCache{}
+	case "duration":
+		m.inputValue("Effect duration · 100–3000 ms", strconv.Itoa(c.Duration), func(v string) {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 100 || n > 3000 {
+				m.notice = "Use 100–3000 ms"
+				return
+			}
+			c.Duration = n
+		})
+		return
 	case "nerd":
 		toggle = &c.NerdFont
 	case "intro":

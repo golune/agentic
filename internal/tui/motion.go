@@ -17,10 +17,10 @@ import (
 
 type motion struct {
 	animClock
-	effects      effects
-	start, pulse time.Time
-	t, energy    float64
-	intro        bool
+	effects          effects
+	start, pulse     time.Time
+	t, energy, awake float64
+	intro            bool
 }
 
 func (a *motion) begin(level int) { a.start = a.clock(); a.intro = level >= 2 }
@@ -28,6 +28,7 @@ func (a *motion) reset() {
 	a.gen++
 	a.running = false
 	a.t = 0
+	a.awake = 1
 	a.effects = effects{}
 	a.start = a.clock()
 	a.pulse = time.Time{}
@@ -72,6 +73,11 @@ func (m *Model) animate() tea.Cmd {
 		if m.Active != "" && !m.working() && !m.reacting() {
 			fps = min(fps, 6)
 		}
+		// Streaming snapshots already redraw the conversation. Use those
+		// frames to advance motion and keep a slower fallback for silent tools.
+		if m.working() && m.current().Phase == "generating" {
+			fps = min(fps, 8)
+		}
 		if lvl == 1 {
 			fps = min(fps, 5)
 		}
@@ -83,7 +89,10 @@ func (m *Model) animate() tea.Cmd {
 		if m.dialog != nil && m.dialog.review != "" {
 			return false
 		}
-		return m.motion.intro || m.working() || lvl >= 2
+		if m.motion.intro || m.working() {
+			return true
+		}
+		return lvl >= 2 && (m.reacting() || m.motion.t < m.motion.awake)
 	})
 }
 func blend(a, b color.Color, t float64) color.Color {

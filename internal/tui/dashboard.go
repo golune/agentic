@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"image"
 	"math"
 	"strings"
@@ -110,6 +111,9 @@ func (m *Model) layoutHome(l *layout) {
 
 func (m *Model) listGeometry(tab dashboardTab, r image.Rectangle) (first, stride int) {
 	stride = 1
+	if tab == sharedTab && r.Dy() >= 4 {
+		stride = 2
+	}
 	if tab == resumeTab {
 		stride = 2
 		if r.Dx() < 38 {
@@ -206,9 +210,15 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 			title, status = a.Name, string(adapters.For(a.ID).Protocol)
 		} else if tab == sharedTab {
 			title, status = "+ New shared session", "ACP"
+			detail, path = "F5 Manage", "select room"
 			if i > 0 {
 				s := m.Rooms[i-1]
-				title, status = s.Title+" · "+roomLabel(s), s.State()
+				title, status = s.Title+" · "+s.Policy.Mode, s.State()
+				detail = fmt.Sprintf("%d live · %d queued", len(s.Running), len(s.Pending))
+				path = clean(roomLabel(s))
+				if len(s.Running) > 0 {
+					path = clean(s.Speaker) + " · " + path
+				}
 			}
 		} else {
 			s := m.Sessions[i]

@@ -20,21 +20,21 @@ import (
 
 type choice struct{ value, label string }
 
-var commands = []choice{
+var commands = append([]choice{
 	{"new", "Launch an agent"},
-	{"agents", "Browse installed agents"},
+	{"agents", "Room members or installed agents"},
 	{"sessions", "Browse sessions"},
 	{"switch", "Select a session"},
 	{"model", "Set model and restart"},
 	{"cwd", "Change directory and restart"},
 	{"rename", "Edit session title"},
-	{"stop", "Terminate process"},
+	{"stop", "Cancel room cycle or stop standalone"},
 	{"restart", "Start a fresh process"},
 	{"detach", "Return to dashboard"},
 	{"resume", "Attach or relaunch"},
 	{"status", "Inspect processes"},
 	{"resources", "Sample CPU and memory"},
-	{"broadcast", "Message ready standalone agents"},
+	{"broadcast", "All room members or standalone agents"},
 	{"refresh", "Scan for agents"},
 	{"theme", "Choose colors"}, {"animations", "Motion and frame rate"},
 	{"settings", "Dashboard settings"},
@@ -54,9 +54,10 @@ var commands = []choice{
 	{"clear", "Clear visible history"},
 	{"help", "Keyboard and commands"},
 	{"quit", "Close dashboard"},
-}
+}, collaboration...)
 
 type dialog struct {
+	accept             func(string)
 	form               *creation
 	hint, problem      string
 	name, title, token string
@@ -167,7 +168,7 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	if d.review != "" {
-		if key == "y" || key == "n" {
+		if d.name == "review" && (key == "y" || key == "n") {
 			op := "deny"
 			if key == "y" {
 				op = "approve"
@@ -196,6 +197,11 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 		}
 		value = item.Value().(string)
 	}
+	if d.accept != nil {
+		m.dialog = nil
+		d.accept(value)
+		return nil
+	}
 	if d.name == "prefix" {
 		m.dialog = nil
 		m.setPrefix(value)
@@ -223,7 +229,7 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 		if value == "confirm" {
 			m.roomCommand("disband", value)
 		}
-	case "help":
+	case "help", "manage":
 		return m.command(value, "")
 	case "sessions", "switch", "status", "resources":
 		m.selectSession(value)
@@ -235,6 +241,49 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 
 func (m *Model) command(name, arg string) tea.Cmd {
 	m.sidebar = false
+	r := m.selectedRoom()
+	inside := r != nil && m.Active == r.ID
+	if inside {
+		switch name {
+		case "agents":
+			name = "members"
+		case "broadcast", "stop", "model", "rename":
+			return m.orchestrate(r, name, arg)
+		case "resume":
+			if arg == "" {
+				return m.orchestrate(r, name, arg)
+			}
+		}
+	}
+	switch name {
+	case "globals":
+		m.promptSetting(arg)
+		return nil
+	case "defaults":
+		m.budget(nil, arg)
+		return nil
+	case "manage":
+		m.manage()
+		return nil
+	case "compact":
+		m.changeSetting("compact")
+		m.dialog = nil
+		return nil
+	case "groups":
+		m.groups()
+		return nil
+	case "worktree":
+		return m.worktree(arg)
+	case "rename":
+		if r != nil {
+			return m.orchestrate(r, name, arg)
+		}
+	}
+	for _, o := range collaboration {
+		if o.value == name {
+			return m.orchestrate(r, name, arg)
+		}
+	}
 	switch name {
 	case "quit":
 		return tea.Quit
@@ -288,9 +337,18 @@ func (m *Model) command(name, arg string) tea.Cmd {
 			}
 			opts = append(opts, choice{s.ID, label})
 		}
-		if name == "resources" && len(m.Sessions) > 0 {
+		if name == "resources" {
+			sessions := append([]session.Session(nil), m.Sessions...)
+			for _, room := range m.Rooms {
+				for _, a := range room.Members {
+					sessions = append(sessions, session.Session{ID: room.ID, Title: room.Title + " / " + a.Name, PID: a.PID})
+				}
+			}
+			if len(sessions) == 0 {
+				m.notice = "No processes"
+				return nil
+			}
 			m.show(name, "Sampling CPU and memory…", []choice{})
-			sessions := m.Sessions
 			return func() tea.Msg { return resources(sessions) }
 		}
 		m.show(name, "Sessions · "+name, opts)

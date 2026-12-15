@@ -2,7 +2,9 @@ package tui
 
 import (
 	"image"
+	"image/color"
 	"slices"
+	"strconv"
 	"strings"
 
 	"charm.land/glamour/v2"
@@ -22,6 +24,12 @@ type chatCache struct {
 	lines    []string
 }
 
+func accent(hex string, fallback color.Color) color.Color {
+	if n, err := strconv.ParseUint(hex, 16, 24); err == nil {
+		return color.RGBA{uint8(n >> 16), uint8(n >> 8), uint8(n), 255}
+	}
+	return fallback
+}
 func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 	c := &m.chat
 	if c.width != r.Dx() {
@@ -40,8 +48,17 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 		c.blocks = c.blocks[:n]
 		for _, msg := range m.Messages[n:] {
 			text := ansi.Strip(msg.Text)
+			if m.folded[m.Active][msg.Cycle] && msg.Role != "You" {
+				c.blocks = append(c.blocks, nil)
+				continue
+			}
 			if msg.Role == "Assistant" && !m.cfg.Config().PlainText && c.renderer != nil {
-				if s, err := c.renderer.Render(text); err == nil {
+				// A single plain paragraph needs wrapping only. Switch to the
+				// Markdown renderer as soon as a formatting construct arrives.
+				if !strings.ContainsAny(text, "\n\t#[]*~_`<>|\\-&!") && !strings.HasPrefix(text, "    ") {
+					text = ansi.Wordwrap(text, max(1, r.Dx()-4), "")
+					text = "  " + strings.ReplaceAll(text, "\n", "\n  ")
+				} else if s, err := c.renderer.Render(text); err == nil {
 					text = strings.Trim(s, "\n")
 				}
 			}
@@ -52,14 +69,27 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				for _, ch := range name {
 					tone = (tone*31 + int(ch)) % 13
 				}
-				head = bold(blend(m.colors.Primary, m.colors.Accent, float64(tone)/12), "◆ "+name) + paint(m.colors.Muted, "  "+detail)
+				icon := msg.Avatar
+				if icon == "" {
+					icon = "◆"
+				}
+				head = bold(accent(msg.Color, blend(m.colors.Primary, m.colors.Accent, float64(tone)/12)), icon+" "+name) + paint(m.colors.Muted, "  "+detail)
 			}
 			switch msg.Role {
+			case "Decision":
+				head = bold(m.colors.Accent, "◈ "+clean(text))
+				text = ""
+			case "Transfer":
+				head = paint(m.colors.Success, clean(text))
+				text = ""
 			case "Room":
 				head = paint(m.colors.Muted, "◇ "+clean(text))
 				text = ""
 			case "You":
 				head = bold(m.colors.Accent, "❯ You")
+				if m.folded[m.Active][msg.Cycle] {
+					head += "  ▸ folded"
+				}
 			case "Tool", "Output", "Command":
 				marker := "▾ "
 				if !m.expanded[m.Active] {
@@ -81,6 +111,9 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 			block := ansi.Truncate(head, r.Dx(), "…") + "\n"
 			if text != "" {
 				block += ansi.Hardwrap(text, r.Dx(), true) + "\n"
+			}
+			if m.cfg.Config().Compact {
+				block = strings.TrimSuffix(block, "\n")
 			}
 			c.blocks = append(c.blocks, strings.Split(block, "\n"))
 		}

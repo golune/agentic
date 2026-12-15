@@ -80,6 +80,9 @@ func (m *Model) resize() {
 		m.editor.Placeholder = "Send a message…"
 		if s := m.current(); s != nil && s.Shared {
 			m.editor.Placeholder = "Message everyone  ·  /ask one member"
+			if s.Policy.Mode == "manual" {
+				m.editor.Placeholder = "@name message   ·   /mention"
+			}
 			if len(s.Members) == 0 {
 				m.editor.Placeholder = "/add an ACP agent…"
 			}
@@ -217,13 +220,16 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	}
 	if m.Active == "" && m.width >= 30 {
 		right = m.gear() + " Settings"
+		if m.width >= 52 {
+			right = "F5 Manage    " + right
+		}
 	}
 	row(scr, 2, 0, m.width-3, brand)
 	if m.width > ansi.StringWidth(right)+16 {
 		row(scr, m.width-2-ansi.StringWidth(right), 0, ansi.StringWidth(right), paint(c.Muted, right))
 	}
 	if m.width >= 60 {
-		n := min(24, m.width-43)
+		n := min(24, m.width-20-ansi.StringWidth(right))
 		row(scr, 15, 0, n, m.wave(n))
 		m.visualizer(scr, 16+n, min(16, m.width-19-n-ansi.StringWidth(right)))
 	}
@@ -248,9 +254,9 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 			}
 		}
 		if s.Shared {
-			footer = "/add agent   /members   /ask   /rounds   ^C cancel   F2 menu"
+			footer = "/add   @mention   /mode   /queue   /groups   ^C stop   F5 manage"
 			if m.width < 64 {
-				footer = "/add  /members  /ask  ^C cancel"
+				footer = "/add  @name  /mode  /queue  ^C stop"
 			}
 		}
 		if m.sidebar {
@@ -273,7 +279,11 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		tint(scr, band, c.BG, c.FG)
 		drawPicker(scr, l.menu, m.menu)
 		for y := l.menu.Min.Y; y < l.menu.Max.Y; y++ {
-			row(scr, l.menu.Min.X-1, y, 1, paint(m.glow(float64(y)), "▐"))
+			mark := "▐"
+			if m.reacting() && m.level() == 3 && (y+int(m.motion.t*14))%5 == 0 {
+				mark = "◆"
+			}
+			row(scr, l.menu.Min.X-1, y, 1, paint(m.glow(float64(y)), mark))
 		}
 		footer = "↑↓ choose   Tab complete   Enter run   Esc cancel   // forward"
 		if m.width < 68 {
@@ -400,9 +410,12 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	r := l.chat
 	title := bold(c.Primary, clean(s.Title)) + "  " + paint(c.Muted, clean(shortPath(s.CWD)+"  "+s.Model))
 	if s.Shared {
-		title = bold(c.Primary, "◆ "+clean(s.Title)) + paint(c.Muted, fmt.Sprintf("  %d×  %s", m.cfg.Config().Rounds, clean(roomLabel(*s))))
+		title = bold(c.Primary, "◆ "+clean(s.Title))
 		if s.Speaker != "" {
-			title = bold(c.Accent, "◆ "+clean(s.Speaker)) + "  " + clean(s.Title)
+			title += bold(c.Accent, "   › "+clean(s.Speaker))
+		}
+		if r.Dy() < 10 {
+			title += paint(c.Muted, fmt.Sprintf("  %s · %d queued", s.Policy.Mode, len(s.Pending)))
 		}
 	}
 	status := paint(c.Success, s.State())
@@ -436,8 +449,14 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	row(scr, r.Min.X, 1, r.Dx()-width-1, title)
 	row(scr, r.Max.X-width, 1, width, status)
 	if s.Structured() {
+		if s.Shared && r.Dy() >= 10 {
+			m.activityBar(scr, r, *s)
+			r.Min.Y++
+		}
 		m.drawChat(scr, r)
-		if s.Shared && len(s.Members) == 0 {
+		if s.Shared && (s.Archived || s.State() == "offline" || s.State() == "failed") && len(m.Messages) == 0 {
+			row(scr, r.Min.X, r.Min.Y, r.Dx(), paint(c.Warning, "Members offline · /restore"))
+		} else if s.Shared && len(s.Members) == 0 && len(m.Messages) == 0 {
 			row(scr, r.Min.X, r.Min.Y+1, r.Dx(), paint(c.Accent, "/add to launch an ACP member · replies shared in order"))
 		}
 		if len(m.Messages) == 0 && !s.Initializing && s.PID > 0 {
@@ -470,7 +489,11 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		lines := strings.Split(ansi.Hardwrap(d.review, w, true), "\n")
 		d.offset = min(d.offset, max(0, len(lines)-(r.Dy()-4)))
 		draw(scr, image.Rect(x, y+1, x+w, r.Max.Y-2), strings.Join(lines[d.offset:], "\n"))
-		row(scr, x, r.Max.Y-2, w, paint(c.Warning, "y approve   n decline   Esc back"))
+		hint := "y approve   n decline   Esc back"
+		if d.name == "inspect" {
+			hint = "↑↓ scroll   Esc close"
+		}
+		row(scr, x, r.Max.Y-2, w, paint(c.Warning, hint))
 		return nil
 	}
 	m.trails(scr, image.Rect(r.Min.X+1, r.Min.Y, r.Max.X, r.Max.Y))
@@ -533,6 +556,9 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 			return m.key(tea.KeyPressMsg{Code: tea.KeyEnter})
 		}
 		return
+	}
+	if m.Active == "" && y == 0 && m.width >= 52 && x >= m.width-26 && x < m.width-13 {
+		return m.command("manage", "")
 	}
 	if m.Active == "" && y == 0 && x >= m.width-13 && m.width >= 30 {
 		return m.command("settings", "")

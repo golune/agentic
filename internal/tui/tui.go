@@ -51,6 +51,9 @@ type Model struct {
 	dialog             *dialog
 	notice             string
 	chat               chatCache
+	folded             map[string]map[int]bool
+	argument           string
+	workdir            string
 }
 
 type discovered []discovery.Agent
@@ -155,7 +158,7 @@ func (m *Model) direct() bool {
 }
 func (m *Model) working() bool {
 	s := m.current()
-	return s != nil && (s.PID != 0 || s.Shared) && s.Permission == "" && s.Busy
+	return s != nil && (s.PID != 0 || len(s.Running) > 0) && s.Permission == "" && s.Busy
 }
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
@@ -187,6 +190,15 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	switch v := msg.(type) {
+	case worktreeResult:
+		if v.err != nil {
+			m.notice = v.err.Error()
+		} else if m.Active == v.id {
+			m.workdir = v.path
+			m.roomCommand("add", "")
+		} else {
+			m.notice = "Worktree created · " + v.path
+		}
 	case *json.Decoder:
 		m.input = v
 		cmd = m.read
@@ -194,6 +206,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.Err = fmt.Errorf("supervisor disconnected: %w", v.err)
 		return m, tea.Quit
 	case session.Snapshot:
+		if m.level() > 0 && m.working() && m.current().Phase == "generating" && m.motion.running {
+			m.motion.step()
+		}
 		m.agentEffects(v)
 		m.linked = true
 		if m.Active != v.Active || len(v.Sessions) != len(m.Sessions) || len(v.Rooms) != len(m.Rooms) {
@@ -212,7 +227,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if s := m.current(); s != nil && s.Busy && s.State() != m.spinner.Label() {
 			m.spinner.SetLabel(s.State())
 		}
-		if d := m.dialog; d != nil && d.review != "" && (m.current() == nil || m.current().RequestID != d.token) {
+		if d := m.dialog; d != nil && d.name == "review" && (m.current() == nil || m.current().RequestID != d.token) {
 			m.dialog = nil
 		}
 		if changed {
@@ -233,15 +248,21 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		}
+		if v.Inspection != "" {
+			m.inspect(v.Inspection)
+		}
 		if v.Notice != "" {
+			m.react("notice")
 			m.notice = v.Notice
 		}
 		cmd = m.read
 	case tea.WindowSizeMsg:
+		m.wake()
 		m.width, m.height = v.Width, v.Height
 	case tea.KeyPressMsg:
 		if m.motion.intro {
 			m.motion.skip()
+			m.wake()
 			return m, m.animate()
 		}
 		m.reuseBackdrop = m.dialog != nil && m.notice == ""
@@ -334,9 +355,12 @@ func (m *Model) edit(msg tea.Msg) tea.Cmd {
 	text := m.editor.Value()
 	if old != text {
 		m.menu = nil
+		m.argument = ""
 		if strings.HasPrefix(text, "/") && !strings.HasPrefix(text, "//") && !strings.ContainsAny(text, " \n\t") {
 			m.menu = m.picker(commands, text[1:])
 			selectCommand(m.menu, text[1:])
+		} else {
+			m.suggest(text)
 		}
 	}
 	return cmd
@@ -346,7 +370,11 @@ func (m *Model) scrollBy(d int) {
 		return
 	}
 	if s := m.current(); s != nil && s.Structured() {
-		m.scroll = min(max(0, m.scroll+d), max(0, len(m.chat.lines)-m.layout.chat.Dy()))
+		h := m.layout.chat.Dy()
+		if s.Shared && h >= 10 {
+			h--
+		}
+		m.scroll = min(max(0, m.scroll+d), max(0, len(m.chat.lines)-h))
 		return
 	}
 	m.request(session.Request{ID: m.Active, Op: "scroll", Delta: d})
@@ -360,6 +388,11 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	case "f2":
 		m.show("help", "Agentic  /  Commands", commands)
 		return nil
+	case "f5":
+		if !m.direct() {
+			m.manage()
+			return nil
+		}
 	case "f3":
 		return m.command("sessions", "")
 	case "f4":
@@ -437,6 +470,18 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		case "enter", "tab":
 			if item, ok := m.menu.SelectedItem().(*CompletionItem); ok {
 				name := item.Value().(string)
+				if m.argument != "" {
+					arg := m.argument
+					m.argument = ""
+					m.menu = nil
+					m.editor.Reset()
+					if key == "tab" || arg == "@" {
+						m.editor.SetValue(arg + name + " ")
+						m.editor.CursorEnd()
+						return nil
+					}
+					return m.command(strings.TrimSpace(strings.TrimPrefix(arg, "/")), name)
+				}
 				m.menu = nil
 				m.editor.Reset()
 				if key == "tab" {
@@ -516,9 +561,38 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 			return nil
 		}
 		if s := m.current(); s.Shared {
+			if s.Archived {
+				m.notice = "Archived · /restore"
+				return nil
+			}
+			if strings.HasPrefix(value, "@") {
+				who, task, _ := strings.Cut(value[1:], " ")
+				if task == "" {
+					m.notice = "Use @name message"
+					return nil
+				}
+				found := false
+				for _, a := range s.Members {
+					if strings.EqualFold(a.Name, who) && !a.Profile.Muted && a.PID != 0 {
+						found = true
+					}
+				}
+				if !found {
+					m.notice = "Member unavailable · /members"
+					return nil
+				}
+				if m.request(session.Request{Op: "send", ID: s.ID, Target: who, Text: task}) {
+					m.editor.Reset()
+				}
+				return nil
+			}
+			if s.Policy.Mode == "manual" {
+				m.notice = "Manual · @name message"
+				return nil
+			}
 			for _, member := range s.Members {
-				if member.State == "offline" {
-					m.notice = "Unavailable member · /remove or /ask another"
+				if !member.Profile.Muted && member.State == "offline" {
+					m.notice = "Member offline · /restore or /ask another"
 					return nil
 				}
 			}

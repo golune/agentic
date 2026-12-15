@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"time"
 
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/kilocode/agentic/internal/session"
@@ -22,7 +23,19 @@ type effects struct {
 	last   trail
 }
 
+func (m *Model) duration() float64 { return float64(m.cfg.Config().Duration) / 1000 }
+func (m *Model) wake() {
+	if m.level() < 2 {
+		return
+	}
+	a := &m.motion
+	if !a.running && !a.intro {
+		a.start = a.clock().Add(-time.Duration(a.t * float64(time.Second)))
+	}
+	a.awake = a.t + max(.3, m.duration())
+}
 func (m *Model) react(kind string) {
+	m.wake()
 	if m.level() < 2 || m.cfg.Config().QuietEffects {
 		return
 	}
@@ -37,7 +50,7 @@ func (m *Model) react(kind string) {
 }
 func (m *Model) reacting() bool {
 	e := m.motion.effects.last
-	return e.kind != "" && m.level() >= 2 && !m.cfg.Config().QuietEffects && m.motion.t-e.at < .85
+	return e.kind != "" && m.level() >= 2 && !m.cfg.Config().QuietEffects && m.motion.t-e.at < m.duration()
 }
 
 func (m *Model) agentEffects(next session.Snapshot) {
@@ -58,8 +71,19 @@ func (m *Model) agentEffects(next session.Snapshot) {
 			continue
 		}
 		switch {
+		case len(old.Members) != len(s.Members):
+			m.react("roster")
+		case s.Paused != old.Paused:
+			m.react("queue")
 		case old.Speaker != s.Speaker && s.Speaker != "":
-			m.react("handoff")
+			kind := "handoff"
+			switch s.Policy.Mode {
+			case "supervisor", "consensus", "adversarial", "parallel":
+				kind = s.Policy.Mode
+			}
+			m.react(kind)
+		case len(old.Pending) != len(s.Pending) && s.Busy:
+			m.react("queue")
 		case s.State() != old.State():
 			m.react(s.State())
 		case len(next.Messages) > 0 && (len(m.Messages) != len(next.Messages) || next.Messages[len(next.Messages)-1] != m.Messages[len(m.Messages)-1]):
@@ -80,15 +104,25 @@ func (m *Model) agentEffects(next session.Snapshot) {
 func (m *Model) signalStyle(kind string) (string, color.Color) {
 	c := m.colors
 	switch kind {
+	case "supervisor":
+		return "◆╶╴◇╶╴", c.Accent
+	case "consensus":
+		return "·›◆‹·", c.Success
+	case "adversarial":
+		return "›»×«‹", c.Warning
+	case "queue", "parallel":
+		return "·▂▄▆▄▂", c.Primary
+	case "notice":
+		return "·✧!✧", c.Warning
 	case "reasoning":
 		return "◌◔◑◕●◕◑◔", c.Accent
 	case "generating":
 		return "▁▃▅▇█▇▅▃", c.Primary
 	case "executing":
-		return "⠋⠙⠹⠸⠼⠴⠦⠧", c.Success
+		return "▖▘▝▗", c.Success
 	case "approval", "failed", "interrupted":
 		return "◇◆◇!", c.Warning
-	case "completed":
+	case "completed", "consensus reached":
 		return "·✧✦★✦✧", c.Success
 	case "handoff", "switch", "send":
 		return "·›»◆»›", c.Accent
@@ -107,7 +141,7 @@ func (m *Model) trails(scr uv.Screen, area image.Rectangle) {
 	e := &m.motion.effects
 	for i := range e.trails {
 		t := e.trails[(e.next+i)%len(e.trails)]
-		age := (m.motion.t - t.at) / .85
+		age := (m.motion.t - t.at) / m.duration()
 		if t.kind == "" || age < 0 || age >= 1 {
 			continue
 		}
