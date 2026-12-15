@@ -130,4 +130,12 @@ var builtinList = []Builtin{
 		Install:      "npm install -g @anthropic-ai/claude-code",
 		Docs:         "https://code.claude.com/docs",
 	},
+	{
+		ID: "claude-code-acp", Base: "claude-code", Name: "Claude Code", Description: "Anthropic's Claude Code through the official ACP adapter.",
+		Executables:  []string{"claude-agent-acp"},
+		Capabilities: caps(CapChat, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{acp("claude-code-acp")},
+		Install:      "npm install -g @agentclientprotocol/claude-agent-acp",
+		Docs:         "https://github.com/agentclientprotocol/claude-agent-acp",
+	},
 }
