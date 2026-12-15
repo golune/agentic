@@ -118,6 +118,91 @@ func findBuiltin(query string) (discovery.Builtin, bool) {
 	return discovery.Builtin{}, false
 }
 
+func (m *Model) agentCommand(arg string) {
+	action, rest := "list", ""
+	trimmed := strings.TrimSpace(arg)
+	if trimmed != "" {
+		if i := strings.IndexFunc(trimmed, func(r rune) bool { return r == ' ' || r == '\t' }); i >= 0 {
+			action, rest = strings.ToLower(trimmed[:i]), strings.TrimSpace(trimmed[i:])
+		} else {
+			action = strings.ToLower(trimmed)
+		}
+	}
+	switch action {
+	case "", "list":
+		m.agentList()
+	case "add":
+		m.startAgentForm(nil, rest)
+	case "edit":
+		cfg := m.cfg.Config().CustomAgents
+		if rest == "" {
+			if len(cfg) == 0 {
+				m.notice = "No custom agents to edit · use /agent add"
+				return
+			}
+			opts := make([]choice, 0, len(cfg))
+			for _, c := range cfg {
+				opts = append(opts, choice{c.ID, fmt.Sprintf("%-20s Custom   %s", c.Name, c.Executable)})
+			}
+			m.show("agentEditPick", "Edit custom agent", opts)
+			m.dialog.run = func(value string) tea.Cmd {
+				if c, ok := findCustom(m.cfg.Config().CustomAgents, value); ok {
+					m.startAgentForm(&c, "")
+				}
+				return nil
+			}
+			return
+		}
+		if c, ok := findCustom(cfg, rest); ok {
+			m.startAgentForm(&c, "")
+			return
+		}
+		if _, ok := findBuiltin(rest); ok {
+			m.notice = "Built-in agents cannot be edited · use /agent add for a custom integration"
+			return
+		}
+		m.notice = "Unknown agent · /agent list"
+	case "remove":
+		if rest == "" {
+			cfg := m.cfg.Config().CustomAgents
+			if len(cfg) == 0 {
+				m.notice = "No custom agents to remove"
+				return
+			}
+			opts := make([]choice, 0, len(cfg))
+			for _, c := range cfg {
+				opts = append(opts, choice{c.ID, fmt.Sprintf("%-20s Custom   %s", c.Name, c.Executable)})
+			}
+			m.show("agentRemovePick", "Remove custom agent", opts)
+			m.dialog.run = func(value string) tea.Cmd {
+				if c, ok := findCustom(m.cfg.Config().CustomAgents, value); ok {
+					m.confirmRemoveCustom(c)
+				}
+				return nil
+			}
+			return
+		}
+		if c, ok := findCustom(m.cfg.Config().CustomAgents, rest); ok {
+			m.confirmRemoveCustom(c)
+			return
+		}
+		if _, ok := findBuiltin(rest); ok {
+			m.notice = "Built-in agents cannot be removed"
+			return
+		}
+		m.notice = "Unknown custom agent · /agent list"
+	case "inspect":
+		if rest == "" {
+			m.agentList()
+			return
+		}
+		m.showAgentDetail(rest)
+	default:
+		// Accept /agent <id-or-name> as an inspect shortcut.
+		m.showAgentDetail(action)
+	}
+}
+
 func (m *Model) agentList() {
 	opts := []choice{}
 	for _, c := range m.cfg.Config().CustomAgents {
