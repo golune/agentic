@@ -36,3 +36,26 @@ func TestParseArgsRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestParseAndFormatProtocols(t *testing.T) {
+	protocols, err := ParseProtocols("PTY, ACP=--acp --verbose, RPC=app-server")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(protocols) != 3 || protocols[0].Protocol != Native || protocols[0].Args != nil {
+		t.Fatalf("unexpected protocols: %+v", protocols)
+	}
+	if !slices.Equal(protocols[1].Args, []string{"--acp", "--verbose"}) || !slices.Equal(protocols[2].Args, []string{"app-server"}) {
+		t.Fatalf("protocol args lost: %+v", protocols)
+	}
+	text := FormatProtocols(protocols)
+	again, err := ParseProtocols(text)
+	if err != nil || len(again) != 3 || !slices.Equal(again[1].Args, protocols[1].Args) {
+		t.Fatalf("protocol format round trip: %q -> %+v %v", text, again, err)
+	}
+	for _, bad := range []string{"", "PTY, PTY", "gopher", "ACP=unterminated\""} {
+		if _, err := ParseProtocols(bad); err == nil {
+			t.Fatalf("accepted protocols %q", bad)
+		}
+	}
+}
