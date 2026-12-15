@@ -141,3 +141,10 @@ func modeList(b discovery.Builtin) string {
 	}
 	return strings.Join(lines, "\n")
 }
+
+func valueOrNone(s string) string {
+	if strings.TrimSpace(s) == "" {
+		return "(none)"
+	}
+	return s
+}
