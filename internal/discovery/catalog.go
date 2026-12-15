@@ -180,4 +180,13 @@ var builtinList = []Builtin{
 		Install:      "curl -fsSL https://downloads.capy.ai/stable/dock/install.sh | sh",
 		Docs:         "https://docs.capy.ai/dock",
 	},
+	{
+		ID: "cline", Name: "Cline CLI", Description: "Cline's terminal coding agent.",
+		Executables:  []string{"cline"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("cline", true), acp("cline-acp", "--acp")},
+		Resume:       &Resume{Args: []string{"--id", "{session}", "--model", "{model}"}},
+		Install:      "npm install -g cline",
+		Docs:         "https://docs.cline.bot/cli/cli-reference",
+	},
 }
