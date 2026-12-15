@@ -90,9 +90,8 @@ func NewModel(cfg *config.Service, agents []discovery.Agent, cwd string, in *jso
 }
 
 func (m *Model) setAgents(agents []discovery.Agent) {
-	m.installed = len(agents)
-	m.agents = adapters.Modes(agents)
-	m.dashboard.cursor[startTab] = 0
+	m.rawAgents = append([]discovery.Agent(nil), agents...)
+	m.rebuildAgents()
 }
 func (m *Model) theme() {
 	d := theme.Lookup(m.cfg.Config().Theme)
