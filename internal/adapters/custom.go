@@ -159,3 +159,26 @@ func ParseArgs(input string) ([]string, error) {
 	}
 	return out, nil
 }
+
+// FormatArgs renders argv for display and editing and round-trips through
+// ParseArgs.
+func FormatArgs(args []string) string {
+	parts := make([]string, 0, len(args))
+	for _, a := range args {
+		if a != "" && !strings.ContainsAny(a, " \t\n\"'\\") {
+			parts = append(parts, a)
+			continue
+		}
+		var b strings.Builder
+		b.WriteByte('"')
+		for _, r := range a {
+			if r == '"' || r == '\\' {
+				b.WriteByte('\\')
+			}
+			b.WriteRune(r)
+		}
+		b.WriteByte('"')
+		parts = append(parts, b.String())
+	}
+	return strings.Join(parts, " ")
+}
