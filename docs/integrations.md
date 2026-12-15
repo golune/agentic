@@ -44,3 +44,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | Free-Pi-CLI | `free-pi-cli` | `free-pi-cli`, `free_pi_cli` | PTY | `--session ID [--model M]` | Existing integration. |
 | OpenCode | `opencode` | `opencode` | PTY, `opencode-acp` (`acp`) | `--session ID [--model M]` | Existing integration. |
 | Claude Code | `claude-code` | `claude`, `claude-code` | PTY | `--resume ID [--model M]` | ACP is exposed by the separate companion `claude-code-acp` (`claude-agent-acp`); the CLI has no native ACP mode. Install companion with `npm install -g @agentclientprotocol/claude-agent-acp`. |
+| Gemini CLI | `gemini-cli` | `gemini`, `gemini-cli` | PTY, `gemini-cli-acp` (`--acp`) | `--resume ID [--model M]` | `--experimental-acp` was replaced by `--acp` in recent releases; verify your CLI version. |
