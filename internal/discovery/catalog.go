@@ -224,4 +224,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g @continuedev/cli",
 		Docs:         "https://docs.continue.dev/cli/quickstart",
 	},
+	{
+		ID: "mistral-vibe", Name: "Mistral Vibe", Description: "Mistral's minimal terminal coding agent.",
+		Executables:  []string{"vibe"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("mistral-vibe", true)},
+		Resume:       &Resume{Args: []string{"--resume", "{session}", "--model", "{model}"}, Flags: [][]string{{"-r"}}},
+		Install:      "curl -LsSf https://mistral.ai/vibe/install.sh | bash",
+		Docs:         "https://docs.mistral.ai/vibe/code/cli",
+	},
 }
