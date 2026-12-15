@@ -198,4 +198,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g @qwen-code/qwen-code",
 		Docs:         "https://qwenlm.github.io/qwen-code-docs",
 	},
+	{
+		ID: "kimi-cli", Name: "Kimi CLI", Description: "Moonshot's Kimi Code CLI.",
+		Executables:  []string{"kimi"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("kimi-cli", true), acp("kimi-cli-acp", "acp")},
+		Resume:       &Resume{Args: []string{"--session", "{session}", "--model", "{model}"}, Flags: [][]string{{"-S"}, {"-s"}}},
+		Install:      "Install Kimi Code CLI from https://www.kimi.com/code/docs/en/kimi-code-cli/",
+		Docs:         "https://www.kimi.com/code/docs/en/kimi-code-cli/reference/kimi-command",
+	},
 }
