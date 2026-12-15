@@ -143,3 +143,19 @@ their configuration; restart or recreate them after re-registering if needed.
 
 Custom definitions live in `agentic.json`:
 
+```json
+{
+  "custom_agents": [
+    {
+      "id": "local-agent",
+      "name": "Local Agent",
+      "executable": "/home/me/bin/local-agent",
+      "args": ["--mode", "interactive"],
+      "protocols": [
+        {"protocol": "PTY"},
+        {"protocol": "ACP", "args": ["--acp"]}
+      ]
+    }
+  ]
+}
+```
