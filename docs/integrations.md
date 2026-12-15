@@ -63,3 +63,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | Factory Droid | `factory-droid` | `droid` | PTY, `factory-droid-acp` (`exec --output-format acp`) | `--resume ID [--model M]` | Droid's ACP transport is through `droid exec --output-format acp`; exec semantics may differ from interactive PTY. |
 | Codewhale | `codewhale` | `codewhale` | PTY, `codewhale-acp` (`acp`) | `resume ID` | Model switching is documented primarily through `/model`; PTY does not assume `--model`. |
 | Reasonix | `reasonix` | `reasonix` | PTY, `reasonix-acp` (`acp`) | `--resume ID [--model M]` | Verify installed release for ACP and resume flags. |
+| jcode | `jcode` | `jcode` | PTY, `jcode-acp` (`acp`) | `--resume ID [--model M]` | Follow https://jcode.sh/docs for the current installer. |
