@@ -33,6 +33,8 @@ type Profile struct {
 var (
 	registryMu      sync.RWMutex
 	builtinProfiles = map[string]Profile{}
+	customProfiles  = map[string]Profile{}
+	customAgents    []CustomAgent
 )
 
 func init() {
@@ -62,7 +64,10 @@ func init() {
 func lookupProfile(id string) (Profile, bool) {
 	registryMu.RLock()
 	defer registryMu.RUnlock()
-	p, ok := builtinProfiles[id]
+	if p, ok := builtinProfiles[id]; ok {
+		return cloneProfile(p), true
+	}
+	p, ok := customProfiles[id]
 	return cloneProfile(p), ok
 }
 
