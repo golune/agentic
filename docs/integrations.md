@@ -113,3 +113,4 @@ Use `/agent add` to register a locally installed executable:
    PTY, ACP=--acp --stdio, RPC=app-server
    ```
 
+   An explicit empty override (`ACP=`) passes no arguments for that protocol.
