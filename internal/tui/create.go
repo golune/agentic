@@ -144,7 +144,7 @@ func (m *Model) createStep(f *creation, step string) {
 		return
 	}
 	mode := string(adapters.For(f.agent.ID).Protocol)
-	d.title = "New  /  " + f.agent.Name + "  ·  " + mode
+	d.title = "New  /  " + f.agent.Name + "  ·  " + mode + "  ·  " + adapters.KindLabel(f.agent.ID)
 	d.hint = "Enter next   ^S launch   ^T mode   Esc back"
 	switch step {
 	case "directory", "cwd":
