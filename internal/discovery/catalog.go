@@ -266,4 +266,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g amp-acp",
 		Docs:         "https://github.com/tao12345666333/amp-acp",
 	},
+	{
+		ID: "auggie", Name: "Auggie", Description: "Augment Code's terminal coding agent.",
+		Executables:  []string{"auggie"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("auggie", true), acp("auggie-acp", "--acp")},
+		Resume:       &Resume{Args: []string{"--resume", "{session}", "--model", "{model}"}, Flags: [][]string{{"-r"}}},
+		Install:      "npm install -g @augmentcode/auggie",
+		Docs:         "https://docs.augmentcode.com/cli/reference",
+	},
 }
