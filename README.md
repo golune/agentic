@@ -595,6 +595,9 @@ structured messages and permission handling.
 
 ### Orchestration benchmark
 
+These measurements predate continuous dashboard animation. Expect higher
+dashboard CPU usage with normal or maximal motion enabled.
+
 Medians of three alternating runs on Chimera Linux x86-64, Go 1.27.3,
 CGO disabled, 96 × 24 PTY, default motion. Run
 `python3 scripts/bench.py ./agentic` with a stripped production build.
