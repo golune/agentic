@@ -311,4 +311,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g codewhale",
 		Docs:         "https://codewhale.net/en/docs",
 	},
+	{
+		ID: "reasonix", Name: "Reasonix", Description: "Reasonix terminal coding agent.",
+		Executables:  []string{"reasonix"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("reasonix", true), acp("reasonix-acp", "acp")},
+		Resume:       &Resume{Args: []string{"--resume", "{session}", "--model", "{model}"}, Flags: [][]string{{"-r"}}},
+		Install:      "npm i -g reasonix",
+		Docs:         "https://reasonix.io/docs/",
+	},
 }
