@@ -60,7 +60,9 @@ type Model struct {
 	index, scroll      int
 	menu               *list.FilterableList
 	dialog             *dialog
+	git                *gitDashboard
 	notice             string
+	neutralNotice      string
 	chat               chatCache
 	folded             map[string]map[int]bool
 	argument           string
@@ -196,7 +198,7 @@ func (m *Model) current() *session.Session {
 }
 func (m *Model) native() bool { s := m.current(); return s != nil && !s.Structured() }
 func (m *Model) direct() bool {
-	return m.native() && m.current().PID != 0 && !m.sidebar && m.dialog == nil
+	return m.native() && m.current().PID != 0 && !m.sidebar && m.dialog == nil && m.git == nil
 }
 func (m *Model) working() bool {
 	s := m.current()
@@ -313,6 +315,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.dialog = nil
 		}
 		m.Snapshot = v
+		if m.git != nil {
+			cur := m.current()
+			if m.Active != m.git.sessionID || cur == nil || cur.CWD != m.git.dir {
+				m.closeGitDashboard()
+			}
+		}
 		if s := m.current(); s != nil && s.Busy && s.State() != m.spinner.Label() {
 			m.spinner.SetLabel(s.State())
 		}
@@ -354,8 +362,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.wake()
 			return m, m.animate()
 		}
-		m.reuseBackdrop = m.dialog != nil && m.notice == ""
+		m.reuseBackdrop = (m.dialog != nil || m.git != nil) && m.notice == ""
 		m.notice = ""
+		m.neutralNotice = ""
 		if !m.direct() {
 			if v.Code == tea.KeyEnter {
 				m.react("send")
@@ -371,7 +380,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.react("type")
 		}
 		m.motion.skip()
-		if m.direct() {
+		if m.git != nil {
+			// The Git dashboard owns focus; ignore paste without forwarding.
+		} else if m.direct() {
 			m.op("paste", v.Content)
 		} else if m.dialog != nil && m.dialog.form != nil {
 			m.formKey(v)
@@ -392,6 +403,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		d := m.cfg.Config().WheelLines
 		if v.Button == tea.MouseWheelDown {
 			d = -d
+		}
+		if m.git != nil {
+			m.gitScroll(-d)
+			return m, m.animate()
 		}
 		if m.dialog != nil {
 			m.dialog.move(-d)
@@ -431,8 +446,79 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.dialog != nil && m.dialog.name == "resources" {
 			m.show("resources", "Resources · CPU / RSS", v)
 		}
+	case gitInspectMsg:
+		if m.git != nil && v.dashboard == m.git && v.seq == m.git.reqSeq {
+			d := m.git
+			if d.inspectCancel != nil {
+				d.inspectCancel = nil
+			}
+			d.inflight = false
+			d.loading = false
+			d.updatedAt = m.motion.t
+			if v.err != nil {
+				d.err = v.err
+				d.snap = nil
+			} else {
+				d.err = nil
+				changes := len(v.snap.Status.Files)
+				if d.lastChanges >= 0 && changes != d.lastChanges {
+					d.highlight = m.motion.t + 1.2
+				}
+				d.lastChanges = changes
+				d.snap = v.snap
+			}
+			if d.pending {
+				d.pending = false
+				if next := m.gitRefresh(false); next != nil {
+					cmd = tea.Batch(cmd, next)
+				}
+			}
+		}
+	case gitPollMsg:
+		if m.git != nil && v.dashboard == m.git && !v.canceled {
+			d := m.git
+			d.polling = false
+			var cmds []tea.Cmd
+			if next := m.gitRefresh(false); next != nil {
+				cmds = append(cmds, next)
+			}
+			if poll := m.gitSchedulePoll(); poll != nil {
+				cmds = append(cmds, poll)
+			}
+			if len(cmds) > 0 {
+				cmd = tea.Batch(cmds...)
+			}
+		}
+	case gitTextMsg:
+		if v.err != nil {
+			m.gitNoticeError(v.err)
+		} else {
+			m.show("inspect", "Git · "+v.title, nil)
+			m.dialog.review = gitOutputText(v.output)
+		}
+	case gitMutationMsg:
+		if v.err != nil {
+			m.gitNoticeError(v.err)
+		} else {
+			if v.neutral {
+				m.notice = v.summary
+				m.neutralNotice = v.summary
+			} else {
+				m.neutralNotice = ""
+				m.notice = v.summary
+			}
+			if m.git != nil && m.git.sessionID == v.sessionID {
+				if next := m.gitDashboardInvalidate(); next != nil {
+					cmd = tea.Batch(cmd, next)
+				}
+			}
+		}
+	case gitConfirmMsg:
+		m.gitConfirm(v.title, v.review, v.highRisk, v.action)
 	default:
-		if m.dialog != nil {
+		if m.git != nil {
+			// Keep underlying controls inert while the Git dashboard holds focus.
+		} else if m.dialog != nil {
 			m.dialog.edit(msg)
 		} else if !m.native() && !m.sidebar {
 			cmd = m.edit(msg)
@@ -444,6 +530,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.checkDraft()
 	m.promptResume()
 	m.resize()
+	if m.git != nil && m.git.pendingPoll {
+		m.git.pendingPoll = false
+		if poll := m.gitSchedulePoll(); poll != nil {
+			cmd = tea.Batch(cmd, poll)
+		}
+	}
 	if m.systemThemeActive() && !m.colorPolling {
 		cmd = tea.Batch(cmd, m.pollTerminalColors())
 	}
@@ -485,6 +577,9 @@ func (m *Model) scrollBy(d int) {
 }
 func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	key := k.String()
+	if m.git != nil {
+		return m.gitKey(k)
+	}
 	if m.dialog != nil {
 		return m.dialogKey(k)
 	}
@@ -629,6 +724,10 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 						m.editor.SetValue(arg + name + " ")
 						m.editor.CursorEnd()
 						return nil
+					}
+					if strings.HasPrefix(arg, "/git ") {
+						sub := strings.TrimSpace(strings.TrimPrefix(arg, "/git"))
+						return m.command("git", strings.TrimSpace(sub+" "+name))
 					}
 					return m.command(strings.TrimSpace(strings.TrimPrefix(arg, "/")), name)
 				}

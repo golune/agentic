@@ -86,6 +86,9 @@ func (m *Model) animate() tea.Cmd {
 		}
 	}
 	return m.motion.ensure(time.Second/time.Duration(fps), func() bool {
+		if m.git != nil {
+			return true
+		}
 		if m.dialog != nil && m.dialog.review != "" {
 			return false
 		}

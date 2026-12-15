@@ -119,6 +119,12 @@ func (m *Model) resize() {
 			sizeList(d.items, l.items)
 		}
 	}
+	if m.git != nil {
+		width := min(104, max(16, w-2))
+		height := min(38, max(6, h-2))
+		left, top := (w-width)/2, (h-height)/2
+		l.modal = image.Rect(left, top, left+width, top+height)
+	}
 	m.layout = l
 }
 func sizeList(l *list.FilterableList, r image.Rectangle) {
@@ -182,7 +188,7 @@ func (m *Model) View() tea.View {
 		return v
 	}
 	var overlay func(uv.Screen, uv.Rectangle) *tea.Cursor
-	if m.dialog != nil && !m.layout.modal.Empty() {
+	if (m.dialog != nil || m.git != nil) && !m.layout.modal.Empty() {
 		overlay = m.overlay
 	}
 	v.Content, v.Cursor = m.renderer.frame(m.width, m.height, m.reuseBackdrop, m.draw, overlay)
@@ -321,7 +327,11 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		}
 		footer = bold(m.glow(0), string(frames[int(m.motion.t*9)%len(frames)])+" "+label)
 	} else if m.notice != "" {
-		footer = m.styled(theme.ComponentWarning, c.Warning, false, clean(m.notice))
+		if m.neutralNotice != "" && m.notice == m.neutralNotice {
+			footer = m.styled(theme.ComponentMuted, c.Muted, false, clean(m.notice))
+		} else {
+			footer = m.styled(theme.ComponentWarning, c.Warning, false, clean(m.notice))
+		}
 	}
 	if !strings.Contains(footer, "\x1b") {
 		footer = m.styled(theme.ComponentFooter, m.compFG(theme.ComponentFooter, c.Muted), m.compBold(theme.ComponentFooter, false), footer)
@@ -508,6 +518,9 @@ func drawPicker(scr uv.Screen, r image.Rectangle, l *list.FilterableList) {
 	draw(scr, r, l.List.Render())
 }
 func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
+	if m.git != nil {
+		return m.overlayGit(scr, m.layout.modal)
+	}
 	d, c, l := m.dialog, m.colors, m.layout
 	r := l.modal
 	// Suppress the portions of long terminal rows on either side of the
@@ -524,7 +537,7 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		d.offset = min(d.offset, max(0, len(lines)-(r.Dy()-4)))
 		draw(scr, image.Rect(x, y+1, x+w, r.Max.Y-2), strings.Join(lines[d.offset:], "\n"))
 		hint := "y approve   n decline   Esc back"
-		if d.name == "confirmTurn" {
+		if d.name == "confirmTurn" || d.name == "gitConfirm" {
 			hint = d.hint
 		}
 		if d.name == "inspect" {
@@ -572,6 +585,12 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 func (m *Model) click(x, y int) (cmd tea.Cmd) {
 	l := m.layout
 	pt := image.Pt(x, y)
+	if m.git != nil {
+		if !pt.In(l.modal) {
+			m.closeGitDashboard()
+		}
+		return nil
+	}
 	if m.dialog != nil {
 		if !pt.In(l.modal) {
 			m.dialog = nil
