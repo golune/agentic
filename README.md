@@ -111,9 +111,7 @@ one slash command family:
 
 | Command | Effect |
 |---|---|
-| codex-rpc | Codex app-server over stdio |
-| kilo-acp | Kilo Code acp over stdio |
-| opencode-acp | OpenCode acp over stdio |
+| `/agent add` | Prompt for name, executable, launch arguments and protocols (`PTY`, `ACP`, `RPC`); one integration can expose several protocols |
 
 **PTY** gives the CLI the entire pane, including its own input, dialogs,
 colors and slash commands. Type `/help` directly to the CLI. The header
