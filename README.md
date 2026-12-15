@@ -5,7 +5,7 @@ Each session has an independent process, directory, model setting, draft
 and output. You can leave the dashboard and reconnect from another terminal
 on the same machine.
 
-[Captured terminal frames](docs/frames.md) · [Architecture audit](docs/audit.md) · [License and credits](#licensing-and-acknowledgments)
+[Captured terminal frames](docs/frames.md) · [Git integration](docs/git.md) · [Architecture audit](docs/audit.md) · [License and credits](#licensing-and-acknowledgments)
 
 ## Build and run
 
@@ -328,6 +328,7 @@ repeat. Paths can contain spaces and may start with `~/`.
 | `/insert [text]` | Preview and paste the global prefix with optional text into a live terminal (F8) |
 | `/instructions` | Preview a project-local copy of your global prompt |
 | `/rtk [install, status, remove]` | Preview setup, inspect RTK detection or undo project setup |
+| `/git [status, init, log, …]` | Open the animated Git dashboard or run a repository action for the focused session |
 | `/refresh` | Rescan executable directories |
 | `/theme [miku, teto, kagamine, gumi, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
 | `/utility`, `/enhance` | Pick a utility model or enhance the current draft via F2 |
@@ -342,6 +343,25 @@ prompt reliably. Native `--model` flags are enabled in the catalogue only
 where upstream documents them; other CLIs use their own selectors. ACP/RPC
 modes use protocol model selection where advertised. Model names, provider
 settings and login requirements depend on the agent.
+
+### Git integration
+
+Git commands always use the focused session's working directory and Git's
+normal repository-root discovery. They are unavailable when no session is
+focused, and switching sessions never carries the previous repository context
+forward. `/git status` opens a separate animated dashboard with its own focus;
+Escape closes it without sending input to the underlying PTY. The dashboard
+refreshes immediately, then every 15 seconds only while it is visible. Press
+`r` for a manual refresh.
+
+The `/git` namespace covers inspection, initialization, staging, commits,
+branches, remotes, stashes, tags and recovery. Destructive operations require
+confirmation; discarding uncommitted changes or rewriting published history
+requires a second confirmation. Agentic never force-pushes, automatically
+resets or cleans, resolves conflicts, or changes Git identity and
+configuration. A successful `/git init` uses a neutral notice with the
+initialized path. See the [Git integration guide](docs/git.md) for the full
+command reference, dashboard contents, polling lifecycle and safeguards.
 
 ### Native prompts and RTK
 

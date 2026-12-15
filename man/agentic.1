@@ -189,9 +189,128 @@ Preview removal of Agentic additions for all agents in this directory.
 Preserve unrelated edits, modified hooks and referenced guides.
 Restore any migrated legacy tracking rule.
 Removal uses private records under socket_dir/rtk keyed by project path.
+.It Ic /git Op Ar command
+Open the animated Git dashboard or run a repository action for the focused
+session.
+See
+.Sx GIT INTEGRATION .
 .It Ic /help , /quit
 Browse commands or close the dashboard.
 .El
+.Sh GIT INTEGRATION
+Git commands are bound to the focused session's working directory and use
+Git's normal repository-root discovery.
+They are unavailable when no session is focused.
+Switching sessions changes the context for subsequent commands and closes an
+open Git dashboard.
+Agentic never falls back to the launch directory, the process working
+directory or another session.
+.Pp
+.Ic /git status
+opens a separate animated dashboard with independent focus.
+The underlying session keeps its scroll, terminal contents, selection and
+draft.
+Keys and paste are not forwarded to the underlying PTY.
+.Ic Esc
+closes the dashboard without sending input to the agent.
+Use the arrow keys or
+.Ic j
+and
+.Ic k
+to scroll,
+.Ic PgUp
+and
+.Ic PgDn
+to page,
+.Ic g
+or
+.Ic Home
+to jump to the start,
+.Ic G
+or
+.Ic End
+to jump to the end, and
+.Ic r
+to refresh.
+The dashboard shows repository overview, working-tree counts and paths,
+branches and tracking, recent commits and contributors, remotes with
+credential-redacted URLs, stash and tag counts, and active merge, rebase,
+cherry-pick or revert state.
+.Pp
+The dashboard inspects immediately when opened and refreshes every 15 seconds
+only while it is visible.
+Polling stops when it closes or the focused session changes.
+There is no background Git monitor and no polling for the normal dashboard.
+A manual refresh is coalesced with an inspection already in progress.
+Successful mutations invalidate cached history and refresh an open dashboard.
+.Pp
+All Git functionality uses the
+.Ic /git
+slash-command namespace.
+Arguments are passed as explicit argv entries without a shell.
+Paths may contain spaces.
+.Bl -tag -width "/git cherry-pick"
+.It Ic /git status
+Open the dashboard.
+.It Ic /git init
+Initialize the focused session directory.
+A successful initialization uses a neutral notice with the repository path;
+an existing repository is reported as already initialized.
+Failures use normal error notices.
+.It Ic /git log , /git show Ar commit , /git diff Op staged
+Inspect history or working-tree differences.
+.It Ic /git branch , /git remote , /git tag , /git stash list
+List branches, remotes, tags or stashes.
+.It Ic /git count , /git root , /git contributors , /git blame Ar file
+Show reachable commit counts, the resolved root, contributor statistics or
+file attribution.
+.It Ic /git add Ar path , /git add all
+Stage one path or all changes.
+.It Ic /git reset Ar path , /git reset all
+Unstage one path or all staged changes.
+.It Ic /git commit Op Ar message
+Create a commit.
+Omit the message to open an input dialog.
+.It Ic /git amend Op Ar message
+Amend the latest commit after confirmation.
+.It Ic /git restore Ar path
+Discard working-tree changes after confirmation.
+.It Ic /git restore staged Ar path
+Restore the index entry to HEAD.
+.It Ic /git branch create Ar name , /git branch delete Ar name
+Create a branch or delete one after confirmation.
+.It Ic /git switch Ar name , /git switch create Ar name
+Switch branches or create and switch.
+.It Ic /git merge Ar branch , /git rebase Ar branch
+Merge or rebase after confirmation.
+.It Ic /git cherry-pick Ar commit , /git revert Ar commit
+Cherry-pick or revert after confirmation.
+.It Ic /git fetch , /git pull , /git push
+Fetch, pull or push.
+Push never forces and never changes the upstream automatically.
+.It Ic /git remote add Ar name url
+Add a remote.
+.It Ic /git remote remove Ar name , /git remote rename Ar old new , /git remote set-url Ar name url
+Change remotes after confirmation.
+.It Ic /git stash , /git stash apply Op Ar stash , /git stash pop Op Ar stash , /git stash drop Op Ar stash
+Stash changes, apply or pop a stash, or drop one after confirmation.
+.It Ic /git tag create Ar name Op Ar commit , /git tag delete Ar name
+Create a lightweight tag or delete one after confirmation.
+.El
+.Pp
+Destructive operations require explicit confirmation.
+Operations that discard uncommitted changes or rewrite published history
+require a second confirmation.
+Branch deletion uses Git's safe
+.Fl d
+check; unmerged branches are warned about and never force-deleted.
+Conflicts are reported with their paths and are never resolved automatically.
+Agentic never force-pushes, automatically resets or cleans a repository,
+changes Git identity, or edits hooks, signing configuration, credential
+helpers or remotes outside the requested command.
+See
+.Pa docs/git.md
+for the complete command reference, dashboard contents and error conditions.
 .Sh SHARED SESSIONS
 Use F5 on a highlighted room to manage it.
 Each member runs a dedicated ACP, Codex RPC or native PTY process.
