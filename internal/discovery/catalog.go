@@ -58,3 +58,9 @@ func mode(id string, protocol Protocol, model bool, args ...string) Mode {
 	return Mode{ID: id, Protocol: protocol, Args: args, Model: model, ModelFlag: "--model"}
 }
 
+func pty(id string, model bool) Mode { return mode(id, Native, model) }
+
+func acp(id string, args ...string) Mode { return mode(id, ACP, true, args...) }
+
+func rpc(id string, args ...string) Mode { return mode(id, RPC, true, args...) }
+
