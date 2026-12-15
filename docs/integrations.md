@@ -72,3 +72,9 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 
 - **Executable discovery** is read-only: it checks executable names on `PATH`
   and common install directories without running binaries.
+- **ACP** reuses the shared Agent Client Protocol adapter for initialize,
+  session/new, session/load, session/set_config_option, permission requests,
+  tool updates, streaming responses and graceful termination. Authentication
+  dialogs and unsupported client requests are left to the native CLI or
+  reported as protocol errors; Agentic does not auto-approve or inject sandbox
+  override flags.
