@@ -52,9 +52,17 @@ func resolveDir(base, path string) (string, error) {
 }
 func (m *Model) recentDirs() []string {
 	var dirs []string
+	add := func(path string) {
+		if path != "" && !slices.Contains(dirs, path) {
+			dirs = append(dirs, path)
+		}
+	}
 	for _, s := range m.Sessions {
-		if s.CWD != "" && !slices.Contains(dirs, s.CWD) {
-			dirs = append(dirs, s.CWD)
+		add(s.CWD)
+	}
+	for _, r := range m.Rooms {
+		for _, member := range r.Members {
+			add(member.CWD)
 		}
 	}
 	return dirs
@@ -64,14 +72,14 @@ func (m *Model) directories() {
 	q := d.field.Value()
 	opts := []choice{}
 	d.problem = ""
-	if q == "" {
-		for _, path := range m.recentDirs() {
-			opts = append(opts, choice{path, "Recent   " + shortPath(path)})
-		}
-	}
 	prefix, part := filepath.Split(q)
 	if q == "~" {
 		prefix, part = "~/", ""
+	}
+	if part == "" {
+		for _, path := range m.recentDirs() {
+			opts = append(opts, choice{path, "Recent   " + shortPath(path)})
+		}
 	}
 	parent, err := expand(m.cwd, prefix)
 	if err == nil {
@@ -82,7 +90,7 @@ func (m *Model) directories() {
 				opts = append(opts, choice{filepath.Dir(parent), "↰  " + shortPath(filepath.Dir(parent))})
 			}
 			for _, e := range entries {
-				if !strings.HasPrefix(e.Name(), part) || part == "" && strings.HasPrefix(e.Name(), ".") {
+				if part == "" && strings.HasPrefix(e.Name(), ".") {
 					continue
 				}
 				path := filepath.Join(parent, e.Name())
@@ -102,7 +110,7 @@ func (m *Model) directories() {
 	if err != nil {
 		d.problem = err.Error()
 	}
-	d.items = m.picker(opts, "")
+	d.items = m.picker(opts, part)
 	d.items.SetSelected(-1)
 }
 func (m *Model) create(a discovery.Agent) {
@@ -141,6 +149,9 @@ func (m *Model) createStep(f *creation, step string) {
 	if f.room != "" {
 		d.title = "Add  /  " + f.agent.Name + "  ·  " + map[string]string{"directory": "Directory", "title": "Nickname (one word)", "modelID": "Model ID"}[step]
 		d.hint = "Enter next   ^S add   Esc back"
+		if step == "directory" {
+			d.hint = "↑↓ browse   Tab complete   Enter next   ^S add   Esc back"
+		}
 		if step == "title" {
 			d.field.Placeholder = "Nickname · blank for automatic"
 		}
@@ -214,7 +225,7 @@ func (m *Model) formKey(msg tea.Msg) {
 	case "tab", "enter", "ctrl+s":
 		if dir {
 			if k == "tab" && d.items.Selected() < 0 {
-				for i, item := range d.items.Items() {
+				for i, item := range d.items.FilteredItems() {
 					if strings.HasPrefix(item.(*CompletionItem).Text(), "▸") {
 						d.items.SetSelected(i)
 						break

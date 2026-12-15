@@ -172,6 +172,59 @@ func TestCreationPaths(t *testing.T) {
 		t.Fatal("expected inline path error")
 	}
 }
+func TestDirectoryFuzzySharedSetup(t *testing.T) {
+	m, _ := model(t)
+	root := t.TempDir()
+	m.cwd = root
+	dir := filepath.Join(root, "test space")
+	roomDir := filepath.Join(root, "shared work")
+	for _, path := range []string{dir, roomDir, filepath.Join(root, "other")} {
+		if err := os.Mkdir(path, 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	room := session.Session{ID: "room", Title: "Studio", Shared: true, Status: "running", Members: []session.Member{{Name: "Nova", CWD: roomDir}}}
+	m.Update(session.Snapshot{Active: room.ID, Rooms: []session.Session{room}})
+	found := false
+	for _, path := range m.recentDirs() {
+		if path == roomDir {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("shared member directory missing from recent paths")
+	}
+	m.setAgents([]discovery.Agent{discovery.KnownAgents["kilo"]})
+	typeText(m, "/add kilo-acp")
+	press(m, tea.KeyEnter)
+	if m.dialog == nil || m.dialog.name != "directory" || m.dialog.form == nil || m.dialog.form.room != room.ID {
+		t.Fatal("shared add did not open directory selector")
+	}
+	typeText(m, "tsp")
+	matches := m.dialog.items.FilteredItems()
+	if len(matches) != 1 || !strings.Contains(matches[0].(*CompletionItem).Text(), "test space") {
+		t.Fatalf("fuzzy directory filter failed: %+v", matches)
+	}
+	press(m, tea.KeyTab)
+	if got := m.dialog.field.Value(); got != dir+"/" {
+		t.Fatalf("shared directory completion = %q, want %q", got, dir+"/")
+	}
+	press(m, tea.KeyEnter)
+	if m.dialog == nil || m.dialog.name != "title" {
+		t.Fatal("shared directory choice did not advance to nickname")
+	}
+	m.dialog = nil
+	m.create(m.agents[0])
+	typeText(m, "tsp")
+	if got := m.dialog.items.FilteredItems(); len(got) != 1 || !strings.Contains(got[0].(*CompletionItem).Text(), "test space") {
+		t.Fatalf("single fuzzy directory filter failed: %+v", got)
+	}
+	press(m, tea.KeyTab)
+	if got := m.dialog.field.Value(); got != dir+"/" {
+		t.Fatalf("single directory completion = %q, want %q", got, dir+"/")
+	}
+}
+
 func TestMotionLifecycle(t *testing.T) {
 	m, _ := model(t)
 	now := time.Unix(100, 0)
