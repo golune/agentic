@@ -78,3 +78,6 @@ binary. ACP/RPC modes select models over the protocol where advertised.
   dialogs and unsupported client requests are left to the native CLI or
   reported as protocol errors; Agentic does not auto-approve or inject sandbox
   override flags.
+- **RPC** reuses Agentic's Codex app-server adapter. A custom agent selecting
+  RPC must implement that app-server-compatible JSON-RPC protocol; other
+  product-specific RPC formats are not translated.
