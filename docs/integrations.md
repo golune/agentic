@@ -122,3 +122,4 @@ binaries and protocol collisions are rejected before saving.
 
 Other commands:
 
+- `/agent` or `/agent list`: list Custom and Built-in entries with availability.
