@@ -37,3 +37,20 @@ type Resume struct {
 	Names []string
 }
 
+// Builtin is one built-in agent integration. It groups every protocol mode
+// exposed for the same upstream product.
+type Builtin struct {
+	ID          string
+	Name        string
+	Description string
+	// Base links companion executables (for example an ACP bridge binary) to
+	// the primary integration ID. Empty means the integration is primary.
+	Base         string
+	Executables  []string
+	Capabilities []Capability
+	Modes        []Mode
+	Resume       *Resume
+	Install      string
+	Docs         string
+}
+
