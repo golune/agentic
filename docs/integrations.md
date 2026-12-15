@@ -101,3 +101,5 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 Use `/agent add` to register a locally installed executable:
 
 1. **Name**: display name shown in pickers.
+2. **Executable**: a command on `PATH`, a path, or an absolute path. Agentic
+   checks that it is a regular executable file without running it.
