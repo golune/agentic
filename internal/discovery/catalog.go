@@ -66,3 +66,5 @@ func rpc(id string, args ...string) Mode { return mode(id, RPC, true, args...) }
 
 func caps(values ...Capability) []Capability { return values }
 
+var builtinList = []Builtin{
+}
