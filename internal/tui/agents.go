@@ -142,6 +142,24 @@ func modeList(b discovery.Builtin) string {
 	return strings.Join(lines, "\n")
 }
 
+func (m *Model) showCustomDetail(c adapters.CustomAgent) {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Custom agent\n\nName: %s\nID: %s\nExecutable: %s\n", c.Name, c.ID, c.Executable)
+	if executableAvailable(c.Executable) {
+		b.WriteString("Availability: available\n")
+	} else {
+		b.WriteString("Availability: unavailable · executable missing or not executable\n")
+	}
+	b.WriteString("Category: Custom\nProtocols:\n")
+	for _, p := range c.Protocols {
+		args := adapters.EffectiveArgs(c, p)
+		fmt.Fprintf(&b, "  %-4s mode %s · args: %s\n", p.Protocol, adapters.CustomAgentModes(adapters.CustomAgent{ID: c.ID, Protocols: []adapters.CustomProtocol{p}})[0], valueOrNone(adapters.FormatArgs(args)))
+	}
+	b.WriteString("\nSession continuation: structured ACP/RPC session restoration when supported by the agent; PTY uses learned or inferred resume templates.\n")
+	b.WriteString("\nActions:\n  /agent edit " + c.ID + "\n  /agent remove " + c.ID + "\n")
+	m.inspect(b.String())
+}
+
 func valueOrNone(s string) string {
 	if strings.TrimSpace(s) == "" {
 		return "(none)"
