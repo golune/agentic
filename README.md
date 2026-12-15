@@ -91,19 +91,11 @@ binaries you trust. Unavailable built-ins stay visible in `/agent` with
 install instructions and official documentation links; nothing is installed
 automatically.
 
-| Agent | ID | Executable |
-|---|---|---|
-| OpenAI Codex | codex | codex |
-| Kilo Code | kilo | kilo |
-| Freebuff | freebuff | freebuff |
-| Free-Pi-CLI | free-pi-cli | free-pi-cli or free_pi_cli |
-| Crush | crush | crush |
-| OpenCode | opencode | opencode |
-| Claude Code | claude-code | claude or claude-code |
-| Gemini CLI | gemini-cli | gemini |
-| Pi | pi | pi |
-| Aider | aider | aider |
-| Goose | goose | goose |
+Each integration exposes every compatible protocol mode: **PTY**, **ACP** and
+Codex-compatible **RPC** where available. ACP and RPC modes are offered before
+PTY variants in the launcher. Companion ACP executables such as
+`claude-agent-acp` and `vibe-acp` are discovered and labelled separately so
+the wrong binary is never launched.
 
 Choose **RPC** or **ACP** for Agentic's own conversation, Markdown, syntax
 highlighting, expandable tool output, approval review and composer. The
