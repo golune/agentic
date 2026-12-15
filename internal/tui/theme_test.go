@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"image"
 	"image/color"
 	"os"
 	"path/filepath"
@@ -130,5 +131,28 @@ func TestSystemThemePollsTerminalColorscheme(t *testing.T) {
 	}
 	if cmd := m.pollTerminalColors(); cmd != nil || m.colorPolling {
 		t.Fatal("colorscheme polling continued after leaving System")
+	}
+}
+
+func TestFetchArtScalesWithTerminalLikeVocaloids(t *testing.T) {
+	// The character artwork uses h = min(24, area height, width*3/8), w = h*8/3,
+	// centered in the art pane. Fetch artwork must share that slot geometry.
+	cases := []struct {
+		area       image.Rectangle
+		want       image.Rectangle
+		wantActive bool
+	}{
+		{image.Rect(0, 0, 160, 40), image.Rect(48, 8, 112, 32), true},
+		{image.Rect(2, 1, 82, 25), image.Rect(10, 1, 74, 25), true},
+		{image.Rect(0, 0, 40, 15), image.Rect(0, 0, 40, 15), true},
+		{image.Rect(4, 2, 20, 9), image.Rect(4, 2, 20, 8), true},
+		{image.Rect(0, 0, 10, 4), image.Rectangle{}, false},
+		{image.Rect(0, 0, 128, 4), image.Rectangle{}, false},
+	}
+	for _, tc := range cases {
+		slot, ok := fetchArtSlot(tc.area)
+		if ok != tc.wantActive || slot != tc.want {
+			t.Fatalf("fetchArtSlot(%v) = %v, %v; want %v, %v", tc.area, slot, ok, tc.want, tc.wantActive)
+		}
 	}
 }

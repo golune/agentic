@@ -104,27 +104,33 @@ func (m *Model) drawFramesArt(scr uv.Screen, r image.Rectangle, t float64, _ boo
 	m.scanlines(scr, r)
 }
 
+// fetchArtSlot matches the character artwork slot: it scales with the
+// terminal, caps at 24 rows, and centers an 8:3 cell rectangle in the art area.
+func fetchArtSlot(r image.Rectangle) (image.Rectangle, bool) {
+	h := min(24, r.Dy(), r.Dx()*3/8)
+	if h < 6 {
+		return image.Rectangle{}, false
+	}
+	w := h * 8 / 3
+	left, top := r.Min.X+(r.Dx()-w)/2, r.Min.Y+(r.Dy()-h)/2
+	return image.Rect(left, top, left+w, top+h), true
+}
+
 func (m *Model) drawFetchArt(scr uv.Screen, r image.Rectangle, t float64, _ bool) {
-	if m.artwork == nil || r.Dx() < 8 || r.Dy() < 5 {
+	if m.artwork == nil {
 		return
 	}
-	// Leave one cell of breathing room when the art slot allows it.
-	padX, padY := 0, 0
-	if r.Dx() >= 18 {
-		padX = 1
+	slot, ok := fetchArtSlot(r)
+	if !ok {
+		return
 	}
-	if r.Dy() >= 10 {
-		padY = 1
-	}
-	w, h := r.Dx()-2*padX, r.Dy()-2*padY
-	left, top := r.Min.X+padX, r.Min.Y+padY
-	cells := m.artwork.RenderFetch(t, w, h)
+	cells := m.artwork.RenderFetch(t, slot.Dx(), slot.Dy())
 	for y, line := range cells {
 		for x, cell := range line {
 			if cell.Glyph == "" || cell.Glyph == " " {
 				continue
 			}
-			scr.SetCell(left+x, top+y, &uv.Cell{Content: cell.Glyph, Width: 1, Style: uv.Style{Fg: cell.Color}})
+			scr.SetCell(slot.Min.X+x, slot.Min.Y+y, &uv.Cell{Content: cell.Glyph, Width: 1, Style: uv.Style{Fg: cell.Color}})
 		}
 	}
 	m.scanlines(scr, r)
