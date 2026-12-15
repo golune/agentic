@@ -59,3 +59,51 @@ func TestParseAndFormatProtocols(t *testing.T) {
 		}
 	}
 }
+
+func TestResolveExecutableAndValidation(t *testing.T) {
+	path := script(t)
+	resolved, err := ResolveExecutable(path)
+	if err != nil || resolved != path {
+		t.Fatalf("ResolveExecutable = %q %v", resolved, err)
+	}
+	if _, err := ResolveExecutable(filepath.Join(t.TempDir(), "missing")); err == nil {
+		t.Fatal("accepted missing executable")
+	}
+	plain := filepath.Join(t.TempDir(), "plain")
+	if err := os.WriteFile(plain, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ResolveExecutable(plain); err == nil {
+		t.Fatal("accepted non-executable file")
+	}
+
+	custom := CustomAgent{ID: "local-agent", Name: "Local Agent", Executable: path, Args: []string{"--flag"}, Protocols: []CustomProtocol{{Protocol: Native}, {Protocol: ACP, Args: []string{"--acp"}}}}
+	if err := ValidateCustomAgent(custom, nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	// Built-in IDs, aliases and mode IDs are reserved.
+	for _, id := range []string{"codex", "claude", "kilo-acp", "claude-code-acp"} {
+		c := custom
+		c.ID = id
+		if err := ValidateCustomAgent(c, nil, ""); err == nil {
+			t.Fatalf("accepted reserved ID %s", id)
+		}
+	}
+	if err := ValidateCustomAgent(custom, []CustomAgent{custom}, ""); err == nil {
+		t.Fatal("accepted duplicate custom ID")
+	}
+	if customID := CustomID("Local Agent", []CustomAgent{custom}); customID != "local-agent-2" {
+		t.Fatalf("CustomID collision = %q", customID)
+	}
+	if got := CustomID("Codex", nil); got == "codex" {
+		t.Fatalf("CustomID reused built-in: %q", got)
+	}
+	missing := custom
+	missing.Executable = filepath.Join(t.TempDir(), "missing")
+	if err := ValidateCustomAgent(missing, nil, ""); err == nil {
+		t.Fatal("validation accepted unavailable executable")
+	}
+	if err := ValidateStoredCustomAgent(missing, nil, ""); err != nil {
+		t.Fatalf("stored shape rejected unavailable executable: %v", err)
+	}
+}
