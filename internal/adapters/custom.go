@@ -22,3 +22,19 @@ type CustomAgent struct {
 	Model     bool   `json:"model,omitempty"`
 	ModelFlag string `json:"model_flag,omitempty"`
 }
+
+// CloneCustomAgent copies slice fields.
+func CloneCustomAgent(c CustomAgent) CustomAgent {
+	c.Args = append([]string(nil), c.Args...)
+	out := make([]CustomProtocol, len(c.Protocols))
+	for i, p := range c.Protocols {
+		out[i] = p
+		if p.Args != nil {
+			out[i].Args = append([]string{}, p.Args...)
+		} else if p.ArgsSet {
+			out[i].Args = []string{}
+		}
+	}
+	c.Protocols = out
+	return c
+}
