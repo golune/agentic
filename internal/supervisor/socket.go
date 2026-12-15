@@ -106,6 +106,7 @@ func Serve(limit int) error {
 		return errors.New("expected Unix listener")
 	}
 	listener.SetUnlinkOnClose(true)
+	loadCustomAgents()
 	h := newHub(limit, xdg.StateDir())
 	defer h.close()
 	return h.serve(listener)
