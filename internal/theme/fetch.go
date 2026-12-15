@@ -32,6 +32,7 @@ type fetchModel struct {
 	spinZ   bool
 	speed   float64
 	size    float64
+	radius  float64
 }
 
 // FetchCell is one rendered terminal cell.
@@ -347,6 +348,12 @@ func buildFetch(a *Artwork) *fetchModel {
 		}
 	}
 	m.points = points
+	for _, p := range points {
+		x, y, z := float64(p.x), float64(p.y), float64(p.z)
+		if r := math.Sqrt(x*x + y*y + z*z); r > m.radius {
+			m.radius = r
+		}
+	}
 	return m
 }
 
@@ -433,7 +440,18 @@ func (a *Artwork) RenderFetch(seconds float64, width, height int) [][]FetchCell 
 	cB, sB := math.Cos(bRot), math.Sin(bRot)
 	cC, sC := math.Cos(cRot), math.Sin(cRot)
 	const k2 = 5.5
-	k1 := 37.0 * float64(height) / 36.0 * model.size
+	// Fit the projected relief into the requested art slot. The upstream
+	// 37/36 projection constant with K2=5.5 only filled about a quarter of a
+	// vocaloid-sized slot, so the icon stayed small and looked unchanged as
+	// the terminal resized. Bound every rotated point by the cloud radius,
+	// fit width/height with a margin, then apply the theme size multiplier.
+	k1 := 37.0 * float64(height) / 36.0
+	if r := model.radius; r > 0 {
+		fitW := float64(width) * .90 * k2 / (4 * r)
+		fitH := float64(height) * .90 * k2 / (2 * r)
+		k1 = math.Min(fitW, fitH)
+	}
+	k1 *= model.size
 	k1x2 := k1 * 2
 	halfAw := float64(width) * .5
 	yCenter := float64(height) * .5

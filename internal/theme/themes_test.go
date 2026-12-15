@@ -309,6 +309,56 @@ func TestSystemThemeFetchLogoGradientAndBlocks(t *testing.T) {
 	}
 }
 
+func TestFetchArtworkFillsAndScalesWithSlot(t *testing.T) {
+	t.Cleanup(ResetTerminalScheme)
+	ResetTerminalScheme()
+	t.Setenv("AGENTIC_DISTRO", "ubuntu")
+	d := SystemDefinition()
+	if d.Artwork == nil || d.Artwork.Kind != "fetch" {
+		t.Fatal("system fetch artwork missing")
+	}
+	sizes := [][2]int{{16, 6}, {32, 12}, {64, 24}}
+	prevW, prevH := 0, 0
+	for _, sz := range sizes {
+		w, h := sz[0], sz[1]
+		cells := d.Artwork.RenderFetch(0, w, h)
+		minX, maxX, minY, maxY := w, -1, h, -1
+		for y, line := range cells {
+			for x, cell := range line {
+				if cell.Glyph == "" || cell.Glyph == " " {
+					continue
+				}
+				if x < minX {
+					minX = x
+				}
+				if x > maxX {
+					maxX = x
+				}
+				if y < minY {
+					minY = y
+				}
+				if y > maxY {
+					maxY = y
+				}
+			}
+		}
+		inkW, inkH := maxX-minX+1, maxY-minY+1
+		if inkW < 1 || inkH < 1 {
+			t.Fatalf("slot %dx%d rendered no ink", w, h)
+		}
+		if inkW > w || inkH > h {
+			t.Fatalf("slot %dx%d ink %dx%d overflowed", w, h, inkW, inkH)
+		}
+		if float64(inkH) < float64(h)*.5 {
+			t.Fatalf("slot %dx%d ink height %d did not fill the slot", w, h, inkH)
+		}
+		if inkW <= prevW || inkH <= prevH {
+			t.Fatalf("slot %dx%d ink %dx%d did not grow from %dx%d", w, h, inkW, inkH, prevW, prevH)
+		}
+		prevW, prevH = inkW, inkH
+	}
+}
+
 func TestSystemThemeUsesTerminalColorscheme(t *testing.T) {
 	t.Cleanup(ResetTerminalScheme)
 	ResetTerminalScheme()
