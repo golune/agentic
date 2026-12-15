@@ -40,6 +40,41 @@ func Slug(name string) string {
 	return s
 }
 
+// Short returns the readable name inside a generated session name.
+// A title that is not generated comes back unchanged.
+func Short(name string) string {
+	parts := strings.Split(name, "-")
+	if len(parts) < 8 || parts[0] != "agentic" {
+		return name
+	}
+	if !isUUID(strings.Join(parts[len(parts)-5:], "-")) {
+		return name
+	}
+	mid := parts[1 : len(parts)-6]
+	if len(mid) == 0 {
+		return name
+	}
+	return strings.Join(mid, "-")
+}
+
+func isUUID(s string) bool {
+	groups := strings.Split(s, "-")
+	if len(groups) != 5 {
+		return false
+	}
+	for i, g := range groups {
+		if i < 4 && len(g) != []int{8, 4, 4, 4}[i] || i == 4 && (len(g) < 8 || len(g) > 16) {
+			return false
+		}
+		for _, r := range g {
+			if !('0' <= r && r <= '9' || 'a' <= r && r <= 'f') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // Name builds the generated session name agentic-<name>-<type>-<uuid>.
 func Name(name, protocol, uuid string) string {
 	parts := []string{"agentic"}

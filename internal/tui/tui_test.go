@@ -426,6 +426,47 @@ func TestResumeFocusedSession(t *testing.T) {
 	}
 }
 
+func TestRenameRunningSession(t *testing.T) {
+	m, out := model(t)
+	m.Update(session.Snapshot{Active: "1", Sessions: []session.Session{{ID: "1", AgentID: "freebuff", Title: "agentic-freebuff-pty-8f4c2a91-7b36-4e08-a5d2-c19f63e740b", Status: "running", PID: 1}}})
+	for len(out) > 0 {
+		<-out
+	}
+	// A running PTY session sends keys to the agent, so F2 opens the commands.
+	m.Update(tea.KeyPressMsg{Code: tea.KeyF2})
+	typeText(m, "/rename freebuff")
+	press(m, tea.KeyEnter)
+	if len(out) != 1 {
+		t.Fatal("missing rename request")
+	}
+	if r := <-out; r.Op != "rename" || r.ID != "1" || r.Text != "freebuff" {
+		t.Fatal(r)
+	}
+}
+
+func TestRenameDialogShowsShortName(t *testing.T) {
+	m, _ := model(t)
+	m.Update(session.Snapshot{Active: "1", Sessions: []session.Session{{ID: "1", AgentID: "freebuff", Title: "agentic-freebuff-pty-8f4c2a91-7b36-4e08-a5d2-c19f63e740b", Status: "running", PID: 1}}})
+	m.command("rename", "")
+	if m.dialog == nil || m.dialog.field.Value() != "freebuff" {
+		t.Fatalf("rename dialog did not show the short name: %#v", m.dialog)
+	}
+}
+
+func TestSidebarShowsShortName(t *testing.T) {
+	m, _ := model(t)
+	m.Update(session.Snapshot{Active: "1", Sessions: []session.Session{{ID: "1", AgentID: "freebuff", Title: "agentic-freebuff-pty-8f4c2a91-7b36-4e08-a5d2-c19f63e740b", CWD: "/work", Status: "running", PID: 1}}})
+	found := false
+	for _, line := range strings.Split(frame(t, m), "\n") {
+		if strings.Contains(line, "freebuff") && !strings.Contains(line, "agentic") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("sidebar did not show the short name")
+	}
+}
+
 func TestSharedRoomSetupFromDashboard(t *testing.T) {
 	m, out := model(t)
 	m.cwd = t.TempDir()

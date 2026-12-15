@@ -31,3 +31,18 @@ func TestGeneratedName(t *testing.T) {
 		seen[id] = true
 	}
 }
+
+func TestShortName(t *testing.T) {
+	uuid := NewUUID()
+	for _, c := range []struct{ title, want string }{
+		{Name("Freebuff", "PTY", uuid), "freebuff"},
+		{Name("My Project", "ACP", uuid), "my-project"},
+		{Name("", "RPC", uuid), "agentic-rpc-" + uuid},
+		{"Studio", "Studio"},
+		{"agentic-freebuff-pty-not-a-uuid", "agentic-freebuff-pty-not-a-uuid"},
+	} {
+		if got := Short(c.title); got != c.want {
+			t.Fatal(got, c.want)
+		}
+	}
+}

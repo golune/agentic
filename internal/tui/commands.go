@@ -502,6 +502,10 @@ func (m *Model) command(name, arg string) tea.Cmd {
 			}
 			titles := map[string]string{"rename": "Rename session", "cwd": "Directory · restarts process", "model": "Model ID · restarts process", "broadcast": "Send to standalone agents including PTYs"}
 			m.show(name, titles[name], nil)
+			if name == "rename" {
+				m.dialog.field.SetValue(session.Short(m.current().Title))
+				m.dialog.field.CursorEnd()
+			}
 			return nil
 		}
 		if name == "cwd" {

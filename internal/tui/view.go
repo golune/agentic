@@ -416,7 +416,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 			if m.sidebar && i == m.index {
 				prefix = bold(c.Primary, "›")
 			}
-			row(scr, 0, y, w-1, prefix+icon+" "+clean(v.Title))
+			row(scr, 0, y, w-1, prefix+icon+" "+clean(session.Short(v.Title)))
 			if y+1 < l.side.Max.Y {
 				detail := clean(filepath.Base(v.CWD))
 				if v.Shared {
