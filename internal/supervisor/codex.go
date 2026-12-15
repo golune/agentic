@@ -21,6 +21,7 @@ type conversation struct {
 	streamed               map[string]bool
 	seq                    int
 	history                []session.Message
+	toolIndex              transcriptIndex
 	approvals              []approval
 }
 type approval struct {
@@ -178,7 +179,7 @@ func appendMessage(h []session.Message, msg session.Message, delta bool) []sessi
 	start := len(h)
 	for n := 0; start > 0 && n < 256*1024 && len(h)-start < 128; {
 		start--
-		n += len(h[start].Text)
+		n += messageSize(h[start])
 	}
 	clear(h[:start])
 	return h[start:]

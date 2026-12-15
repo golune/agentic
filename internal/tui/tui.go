@@ -49,6 +49,7 @@ type Model struct {
 	sidebar, collapsed bool
 	positions          map[string]int
 	expanded           map[string]bool
+	toolExpanded       map[string]bool
 	dashboard          dashboard
 	index, scroll      int
 	menu               *list.FilterableList
@@ -79,7 +80,7 @@ func NewModel(cfg *config.Service, agents []discovery.Agent, cwd string, in *jso
 	ta.KeyMap.LineStart = key.NewBinding(key.WithKeys("home", "ctrl+a"))
 	ta.KeyMap.SelectAll = key.NewBinding(key.WithKeys("ctrl+shift+a"))
 	ta.Focus()
-	m := &Model{positions: map[string]int{}, expanded: map[string]bool{}, cfg: cfg, cwd: cwd, input: in, out: out, editor: ta, collapsed: cfg.Config().Collapsed}
+	m := &Model{positions: map[string]int{}, expanded: map[string]bool{}, toolExpanded: map[string]bool{}, cfg: cfg, cwd: cwd, input: in, out: out, editor: ta, collapsed: cfg.Config().Collapsed}
 	m.setAgents(agents)
 	m.theme()
 	return m
@@ -518,6 +519,12 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 			break
 		}
 		m.expanded[m.Active] = !m.expanded[m.Active]
+		prefix := m.Active + "\x00"
+		for key := range m.toolExpanded {
+			if strings.HasPrefix(key, prefix) {
+				delete(m.toolExpanded, key)
+			}
+		}
 		m.chat = chatCache{}
 		return nil
 	}

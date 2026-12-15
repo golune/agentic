@@ -293,7 +293,11 @@ func (m *Model) endSelection(pt image.Point) tea.Cmd {
 		if !q.moved && pt == q.press && n >= 0 && n < len(m.chat.rows) {
 			row := m.chat.rows[n]
 			if row.header && m.chat.blocks[row.block].toggle && m.chat.lines[n] != "" {
-				m.expanded[m.Active] = !m.expanded[m.Active]
+				if key := m.chat.blocks[row.block].toolKey; key != "" {
+					m.toolExpanded[key] = !m.toolOpen(key)
+				} else {
+					m.expanded[m.Active] = !m.expanded[m.Active]
+				}
 				m.chat = chatCache{}
 			}
 		}

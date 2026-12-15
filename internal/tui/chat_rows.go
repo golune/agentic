@@ -10,12 +10,13 @@ import (
 // Source coordinates are offsets into the visible, unwrapped message, never
 // into ANSI sequences or the terminal grid. Headers have no selectable bytes.
 type chatBlock struct {
-	id     uint64
-	text   string
-	lines  []string
-	rows   []sourceRow
-	toggle bool
-	links  []linkSpan
+	id      uint64
+	text    string
+	lines   []string
+	rows    []sourceRow
+	toggle  bool
+	toolKey string
+	links   []linkSpan
 }
 type sourceRow struct {
 	block       int

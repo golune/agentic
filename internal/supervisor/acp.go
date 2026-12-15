@@ -38,9 +38,14 @@ func (p *process) receiveACP(b []byte) {
 			Options   []struct{ OptionID, Kind string }
 			ToolCall  json.RawMessage
 			Update    struct {
-				SessionUpdate, Title, Status string
-				Used, Size                   int64
-				Content                      json.RawMessage
+				SessionUpdate       string
+				ToolCallID          string `json:"toolCallId"`
+				Title, Kind, Status *string
+				Used, Size          int64
+				Content             json.RawMessage
+				Locations           json.RawMessage
+				RawInput            json.RawMessage `json:"rawInput"`
+				RawOutput           json.RawMessage `json:"rawOutput"`
 			}
 		}
 	}
@@ -137,17 +142,11 @@ func (p *process) receiveACP(b []byte) {
 				p.add("Reasoning", "Thinking…", false)
 			}
 		case "tool_call", "tool_call_update":
-			if v.Title != "" || v.Status != "" {
-				p.add("Tool", v.Title+"  "+v.Status, false)
-			}
-			var content []struct{ Content struct{ Text string } }
-			if json.Unmarshal(v.Content, &content) == nil {
-				for _, part := range content {
-					if part.Content.Text != "" {
-						p.add("Output", part.Content.Text, true)
-					}
-				}
-			}
+			p.handleACPTool(acpToolUpdate{
+				ToolCallID: v.ToolCallID, Title: v.Title, Kind: v.Kind, Status: v.Status,
+				Content: v.Content, Locations: v.Locations,
+				RawInput: v.RawInput, RawOutput: v.RawOutput,
+			})
 		}
 	case "session/request_permission":
 		// Only one-shot choices may be selected. Never turn a one-time decision

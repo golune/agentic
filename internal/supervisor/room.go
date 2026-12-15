@@ -25,6 +25,7 @@ type room struct {
 	votes            map[string]string
 	members, queue   []*process
 	history          []session.Message
+	toolIndex        transcriptIndex
 	prefix, question string
 }
 
@@ -146,6 +147,7 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 			return s.editRoom(c, r, q)
 		case "clear":
 			r.history = nil
+			r.toolIndex.reset()
 			for _, p := range r.members {
 				p.lastContext = ""
 				p.answer = ""

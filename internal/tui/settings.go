@@ -101,6 +101,7 @@ func (m *Model) changeSetting(id string) {
 	case "tools":
 		toggle = &c.ExpandTools
 		m.expanded = map[string]bool{m.Active: !c.ExpandTools}
+		m.toolExpanded = map[string]bool{}
 		m.chat = chatCache{}
 	case "rows", "wheel", "buffer":
 		title := map[string]string{"rows": "Composer height · 1–10", "wheel": "Chat wheel lines · 1–12", "buffer": "Scrollback · 1–10000 · next supervisor start"}[id]

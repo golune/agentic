@@ -278,6 +278,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 			}
 			if p.rpc != nil {
 				p.rpc.history = nil
+				p.rpc.toolIndex.reset()
 			}
 			*c.position(p.ID) = position{}
 		case "model", "cwd", "restart", "resume", "stop":

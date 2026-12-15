@@ -66,6 +66,17 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				c.blocks = append(c.blocks, block)
 				continue
 			}
+			if isToolCall(msg) {
+				block.toggle = true
+				key := m.Active + "\x00" + messageToolKey(msg)
+				block.toolKey = key
+				m.renderToolCall(&block, msg, m.toolOpen(key), r.Dx())
+				if !m.cfg.Config().Compact {
+					block.addLine("", sourceRow{header: true})
+				}
+				c.blocks = append(c.blocks, block)
+				continue
+			}
 			if msg.Role == "Assistant" && !m.cfg.Config().PlainText && c.renderer != nil {
 				// A single plain paragraph needs wrapping only. Switch to the
 				// Markdown renderer as soon as a formatting construct arrives.

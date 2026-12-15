@@ -63,6 +63,17 @@ type Message struct {
 	ID                                 uint64
 	Role, Text, Speaker, Avatar, Color string
 	Cycle, Turn                        int
+	// ACP tool call lifecycle. All fields are value types so messages stay
+	// comparable and cache-friendly. Identity is the triple below; tool call
+	// IDs are never assumed to be globally unique.
+	ToolCallID, ToolOwner, ToolSession        string
+	ToolTitle, ToolName, ToolKind, ToolStatus string
+	ToolInput, ToolOutput, ToolError          string
+	ToolContent, ToolLocations, ToolRawOutput string
+	ToolCWD                                   string
+	ToolStartedMs, ToolEndedMs                int64
+	ToolExitCode                              int
+	ToolHasExit                               bool
 }
 type Snapshot struct {
 	Terminal                                     *Session
