@@ -64,3 +64,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | Codewhale | `codewhale` | `codewhale` | PTY, `codewhale-acp` (`acp`) | `resume ID` | Model switching is documented primarily through `/model`; PTY does not assume `--model`. |
 | Reasonix | `reasonix` | `reasonix` | PTY, `reasonix-acp` (`acp`) | `--resume ID [--model M]` | Verify installed release for ACP and resume flags. |
 | jcode | `jcode` | `jcode` | PTY, `jcode-acp` (`acp`) | `--resume ID [--model M]` | Follow https://jcode.sh/docs for the current installer. |
+| ForgeCode | `forgecode` | `forge`, `forgecode` | PTY | `--conversation-id ID` (also `conversation resume ID`) | No ACP mode was verified. No documented `--model` flag was found; ForgeCode uses its `:model` selector. |
