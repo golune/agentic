@@ -76,4 +76,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g @openai/codex",
 		Docs:         "https://github.com/openai/codex",
 	},
+	{
+		ID: "kilo", Name: "Kilo Code", Description: "Kilo Code autonomous coding agent.",
+		Executables:  []string{"kilo"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("kilo", true), acp("kilo-acp", "acp")},
+		Resume:       &Resume{Args: []string{"--session", "{session}", "--model", "{model}"}, Flags: [][]string{{"-s"}}},
+		Install:      "npm install -g @kilocode/cli",
+		Docs:         "https://kilo.ai/docs/cli",
+	},
 }
