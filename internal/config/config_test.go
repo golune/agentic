@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -101,9 +102,32 @@ func TestOrchestrationConfigMigration(t *testing.T) {
 	}
 	for _, bad := range []string{`{"room_defaults":{"mode":"random"}}`, `{"room_defaults":{"context":-1}}`, `{"room_defaults":{"turns":0}}`, `{"motion_ms":-5}`} {
 		write(bad)
-		if s.Load() == nil || *s.Config() != before {
+		if s.Load() == nil || !reflect.DeepEqual(*s.Config(), before) {
 			t.Fatalf("accepted or partially applied %s", bad)
 		}
+	}
+}
+
+func TestLearnedResumeTemplatesRoundTripAndFilterInvalid(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	valid := `"learned_resumes":[{"executable":"/bin/custom","agent_id":"custom","args":["--resume","{session}"],"extract_pattern":"(sess-[a-z0-9]+)"},{"executable":"relative","args":["--resume","{session}"],"extract_pattern":"(sess-[a-z0-9]+)"}]`
+	if err := os.WriteFile(path, []byte(`{`+valid+`}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := NewService(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := s.Config().LearnedResumes
+	if len(list) != 1 || list[0].Executable != "/bin/custom" || len(list[0].Args) != 2 {
+		t.Fatalf("invalid learned templates not filtered: %+v", list)
+	}
+	if err := s.Save(); err != nil {
+		t.Fatal(err)
+	}
+	again, err := NewService(path)
+	if err != nil || len(again.Config().LearnedResumes) != 1 || !reflect.DeepEqual(again.Config().LearnedResumes, list) {
+		t.Fatalf("learned templates round trip: %v %+v", err, again)
 	}
 }
 

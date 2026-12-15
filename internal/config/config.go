@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/kilocode/agentic/internal/adapters"
 	"github.com/kilocode/agentic/internal/session"
 	"github.com/kilocode/agentic/internal/theme"
 	"github.com/kilocode/agentic/internal/utility"
@@ -44,26 +45,29 @@ func AllThemes() []Theme {
 
 // Config is the Agentic configuration.
 type Config struct {
-	Utility       utility.Config `json:"utility_inference"`
-	Selection     Selection      `json:"selection"`
-	Defaults      session.Policy `json:"room_defaults"`
-	Compact       bool           `json:"compact"`
-	Duration      int            `json:"motion_ms"`
-	GlobalPrompt  string         `json:"global_prompt,omitempty"`
-	Rounds        int            `json:"rounds"`
-	ComposerRows  int            `json:"composer_rows"`
-	WheelLines    int            `json:"wheel_lines"`
-	SkipIntro     bool           `json:"skip_intro"`
-	QuietEffects  bool           `json:"quiet_effects"`
-	HideParticles bool           `json:"hide_particles"`
-	HideArt       bool           `json:"hide_art"`
-	ExpandTools   bool           `json:"expand_tools"`
-	PlainText     bool           `json:"plain_text"`
-	NerdFont      bool           `json:"nerd_font"`
-	HideUsage     bool           `json:"hide_usage"`
-	Animations    string         `json:"animations"`
-	FPS           int            `json:"fps"`
-	ReducedMotion bool           `json:"reduced_motion"`
+	Utility utility.Config `json:"utility_inference"`
+	// LearnedResumes holds user-confirmed PTY resume templates without literal
+	// session identifiers. Entries are keyed by executable and invocation.
+	LearnedResumes []adapters.ResumeTemplate `json:"learned_resumes,omitempty"`
+	Selection      Selection                 `json:"selection"`
+	Defaults       session.Policy            `json:"room_defaults"`
+	Compact        bool                      `json:"compact"`
+	Duration       int                       `json:"motion_ms"`
+	GlobalPrompt   string                    `json:"global_prompt,omitempty"`
+	Rounds         int                       `json:"rounds"`
+	ComposerRows   int                       `json:"composer_rows"`
+	WheelLines     int                       `json:"wheel_lines"`
+	SkipIntro      bool                      `json:"skip_intro"`
+	QuietEffects   bool                      `json:"quiet_effects"`
+	HideParticles  bool                      `json:"hide_particles"`
+	HideArt        bool                      `json:"hide_art"`
+	ExpandTools    bool                      `json:"expand_tools"`
+	PlainText      bool                      `json:"plain_text"`
+	NerdFont       bool                      `json:"nerd_font"`
+	HideUsage      bool                      `json:"hide_usage"`
+	Animations     string                    `json:"animations"`
+	FPS            int                       `json:"fps"`
+	ReducedMotion  bool                      `json:"reduced_motion"`
 
 	Collapsed bool `json:"collapsed"`
 	// Version is the config schema version.
@@ -145,6 +149,28 @@ func (s *Service) load() error {
 	if cfg.FPS < 1 || cfg.FPS > 60 {
 		cfg.FPS = 24
 	}
+	validResumes := make([]adapters.ResumeTemplate, 0, len(cfg.LearnedResumes))
+	for _, t := range cfg.LearnedResumes {
+		t = adapters.CloneResumeTemplate(t)
+		if !t.Validate() {
+			continue
+		}
+		replaced := false
+		for i := range validResumes {
+			if validResumes[i].SameTarget(t.Executable, t.AgentID, t.Invocation) {
+				validResumes[i] = t
+				replaced = true
+				break
+			}
+		}
+		if !replaced {
+			validResumes = append(validResumes, t)
+		}
+	}
+	if len(validResumes) == 0 {
+		validResumes = nil
+	}
+	cfg.LearnedResumes = validResumes
 	legacyState := filepath.Join(xdg.StateDir(), "run")
 	legacyHome := ""
 	if home, err := os.UserHomeDir(); err == nil {

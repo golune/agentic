@@ -61,7 +61,12 @@ func (r *room) snapshot() session.Session {
 	}
 	v.Busy = r.busy()
 	for _, p := range r.members {
-		v.Members = append(v.Members, session.Member{ID: p.ID, AgentID: p.AgentID, Name: p.Title, Agent: p.AgentName, Model: p.modelName(), State: p.State(), CWD: p.CWD, Profile: p.profile, Tokens: p.Tokens, Used: p.Used, PID: p.PID, Models: p.Models})
+		member := session.Member{ID: p.ID, AgentID: p.AgentID, Name: p.Title, Agent: p.AgentName, Model: p.modelName(), State: p.State(), CWD: p.CWD, Profile: p.profile, Tokens: p.Tokens, Used: p.Used, PID: p.PID, Models: p.Models}
+		if p.PID != 0 && p.resumeConfirm != nil {
+			cp := adapters.CloneResumeTemplate(*p.resumeConfirm)
+			member.ResumeProposal = &cp
+		}
+		v.Members = append(v.Members, member)
 		if r.active[p] {
 			v.Running = append(v.Running, p.Title)
 			v.Speaker = strings.Join(v.Running, ", ")

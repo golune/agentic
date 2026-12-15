@@ -27,6 +27,7 @@ func (m *Model) settings() {
 	}
 	add("prompt", "Prompts", "Global prefix", on(c.GlobalPrompt != ""))
 	add("utility", "Inference", "Agentic Utility", "Configure")
+	add("resumes", "Terminal", "Learned PTY resumes", len(c.LearnedResumes))
 	add("selection", "Terminal", "Selection / clipboard", on(c.Selection.Enabled))
 	add("instructions", "Prompts", "Project instructions", "Preview")
 	add("rtk", "Terminal", "RTK integration", "Setup")

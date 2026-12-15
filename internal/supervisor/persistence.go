@@ -166,6 +166,9 @@ func (p *process) setAgentSession(id string) {
 }
 
 func (p *process) setPTYSession(id string) {
+	if id == "" {
+		p.ptyProposal, p.ptyInferred, p.resumeConfirm = nil, false, nil
+	}
 	if p.ptySession == id {
 		return
 	}
@@ -201,6 +204,7 @@ func (h *hub) resetConversation(p *process) {
 	}
 	p.historyLoaded = true
 	p.agentSession, p.ptySession = "", ""
+	p.ptyProposal, p.ptyInferred, p.ptyTranscript, p.resumeConfirm = nil, false, "", nil
 	if p.room != nil {
 		h.saveRoomHistory(p.room)
 	} else {

@@ -49,6 +49,43 @@ func TestExtractSessionStrictJSON(t *testing.T) {
 	}
 }
 
+func TestExtractSessionPlanFieldsValidated(t *testing.T) {
+	valid := `{"session_id":"valid-session-123","resume_args":["--resume","{session}"],"extract_pattern":"session-([a-z0-9-]+)"}`
+	for _, tc := range []struct {
+		content string
+		ok      bool
+		args    int
+		pattern string
+	}{
+		{valid, true, 2, "session-([a-z0-9-]+)"},
+		{`{"session_id":"valid-session-123"}`, true, 0, ""},
+		{`{"session_id":"valid-session-123","resume_args":["--resume","{session};rm"]}`, false, 0, ""},
+		{`{"session_id":"valid-session-123","resume_args":["--resume"]}`, false, 0, ""},
+		{`{"session_id":"valid-session-123","extract_pattern":"(a)(b)"}`, false, 0, ""},
+	} {
+		s := fixture(t, func(w http.ResponseWriter, r *http.Request) {
+			if strings.HasSuffix(r.URL.Path, "/models") {
+				io.WriteString(w, candidates)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"choices": []map[string]any{{
+					"message":       map[string]string{"content": tc.content},
+					"finish_reason": "stop",
+				}},
+			})
+		})
+		plan, err := s.ExtractSessionPlan(t.Context(), Defaults(), "Session ID: valid-session-123\n", "/tmp/project")
+		if tc.ok {
+			if err != nil || plan.SessionID != "valid-session-123" || len(plan.ResumeArgs) != tc.args || plan.ExtractPattern != tc.pattern {
+				t.Fatalf("%s: plan=%+v err=%v", tc.content, plan, err)
+			}
+		} else if err == nil {
+			t.Fatalf("%s: accepted unsafe plan %+v", tc.content, plan)
+		}
+	}
+}
+
 func TestExtractSessionRejectsOversizedOrEmptyOutput(t *testing.T) {
 	var s Service
 	if _, err := s.ExtractSession(t.Context(), Defaults(), "", ""); err == nil {

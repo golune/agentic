@@ -12,22 +12,24 @@ import (
 
 // Session is a value snapshot, never a pointer to mutable process state.
 type Session struct {
-	Untitled, Naming                                      bool
-	Policy                                                Policy
-	Archived, Paused                                      bool
-	Pending, Running                                      []string
-	Spent, Cost                                           int64
-	Shared                                                bool
-	Members                                               []Member
-	Speaker                                               string
-	Phase                                                 string
-	Tokens, Used, Window                                  int64
-	Models                                                []string
+	Untitled, Naming                                            bool
+	Policy                                                      Policy
+	Archived, Paused                                            bool
+	Pending, Running                                            []string
+	Spent, Cost                                                 int64
+	Shared                                                      bool
+	Members                                                     []Member
+	Speaker                                                     string
+	Phase                                                       string
+	Tokens, Used, Window                                        int64
+	Models                                                      []string
 	ID, UUID, Title, AgentID, AgentName, Executable, CWD, Model string
-	Status, Detail, Draft, Permission, RequestID          string
-	PID                                                   int
-	Activity                                              time.Time
-	Busy, Initializing                                    bool
+	Status, Detail, Draft, Permission, RequestID                string
+	PID                                                         int
+	Activity                                                    time.Time
+	Busy, Initializing                                          bool
+	// ResumeProposal asks the user to confirm an inferred PTY resume.
+	ResumeProposal *adapters.ResumeTemplate `json:"resume_proposal,omitempty"`
 }
 
 func (s Session) Structured() bool {
@@ -42,10 +44,13 @@ type Member struct {
 	Tokens, Used                   int64
 	PID                            int
 	Models                         []string
+	// ResumeProposal asks the user to confirm an inferred PTY resume.
+	ResumeProposal *adapters.ResumeTemplate `json:"resume_proposal,omitempty"`
 }
 
 type Request struct {
-	Utility                    *utility.Config `json:",omitempty"`
+	Utility                    *utility.Config            `json:",omitempty"`
+	LearnedResumes             *[]adapters.ResumeTemplate `json:",omitempty"`
 	Defaults                   *Policy
 	Mode                       string
 	Relay                      bool

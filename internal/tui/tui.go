@@ -59,6 +59,8 @@ type Model struct {
 	folded             map[string]map[int]bool
 	argument           string
 	workdir            string
+	resumeAsked        string
+	resumeDefer        bool
 }
 
 type discovered []discovery.Agent
@@ -133,6 +135,11 @@ func (m *Model) request(r session.Request) bool {
 		r.Rounds = m.cfg.Config().Rounds
 	}
 	r.Utility = &cfg
+	templates := adapters.CloneResumeTemplates(m.cfg.Config().LearnedResumes)
+	if templates == nil {
+		templates = []adapters.ResumeTemplate{}
+	}
+	r.LearnedResumes = &templates
 	select {
 	case m.out <- r:
 		return true
@@ -402,6 +409,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.clearSelection()
 	}
 	m.checkDraft()
+	m.promptResume()
 	m.resize()
 	if motion := m.animate(); motion != nil {
 		cmd = tea.Batch(cmd, motion)

@@ -34,6 +34,7 @@ var commands = append([]choice{
 	{"rename", "Edit session title"},
 	{"stop", "Cancel room cycle or stop standalone"},
 	{"restart", "Start a fresh process"},
+	{"resumes", "Learned PTY resume templates"},
 	{"detach", "Return to dashboard"},
 	{"resume", "Attach or relaunch"},
 	{"status", "Inspect processes"},
@@ -169,6 +170,10 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 	key := k.String()
 	switch key {
 	case "esc", "ctrl+c":
+		if d.name == "resumeConfirm" {
+			m.resumeAsked = ""
+			m.resumeDefer = true
+		}
 		m.dialog = nil
 		return nil
 	case "up", "down":
@@ -262,6 +267,9 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 func (m *Model) command(name, arg string) tea.Cmd {
 	m.sidebar = false
 	switch name {
+	case "resumes":
+		m.resumeCommand(arg)
+		return nil
 	case "utility":
 		return m.utilityPicker(utility.Provider{})
 	case "enhance":

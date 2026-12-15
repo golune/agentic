@@ -38,6 +38,7 @@ type hub struct {
 	historyErr error
 	store      *store.Store
 	stateDir   string
+	learned    []adapters.ResumeTemplate
 	mu         sync.Mutex
 	sessions   []*process
 	rooms      []*room
@@ -58,6 +59,10 @@ type process struct {
 	hub           *hub
 	agentSession  string
 	ptySession    string
+	ptyProposal   *adapters.ResumeTemplate
+	ptyInferred   bool
+	ptyTranscript string
+	resumeConfirm *adapters.ResumeTemplate
 	historyLoaded bool
 	terminal
 	file          *os.File
@@ -142,6 +147,10 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 		for _, p := range room.members {
 			if p.ID == v.active && !p.Structured() {
 				view := p.Session
+				if p.PID != 0 && p.resumeConfirm != nil {
+					cp := adapters.CloneResumeTemplate(*p.resumeConfirm)
+					view.ResumeProposal = &cp
+				}
 				f.Terminal, f.RoomID, f.TurnToken, f.PendingPrompt = &view, room.ID, p.ticket, p.preview()
 				if p.vt != nil {
 					p.frame(&f, v.position(p.ID))
@@ -153,7 +162,12 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 		}
 	}
 	for _, p := range s.sessions {
-		f.Sessions = append(f.Sessions, p.Session)
+		view := p.Session
+		if p.PID != 0 && p.resumeConfirm != nil {
+			cp := adapters.CloneResumeTemplate(*p.resumeConfirm)
+			view.ResumeProposal = &cp
+		}
+		f.Sessions = append(f.Sessions, view)
 		if p.ID != v.active {
 			continue
 		}
@@ -177,6 +191,15 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 func (s *hub) handle(c *client, r session.Request) error {
 	if r.Utility != nil {
 		s.utility, s.hasUtility = *r.Utility, true
+	}
+	if r.LearnedResumes != nil {
+		s.learned = adapters.CloneResumeTemplates(*r.LearnedResumes)
+	}
+	if r.Op == "resume_templates" {
+		return nil
+	}
+	if r.Op == "resume_confirm" {
+		return s.confirmResume(r)
 	}
 	if (r.Op == "new" || r.Op == "select") && r.Width > 0 && r.Height > 0 {
 		c.w, c.h = min(r.Width, 500), min(r.Height, 200)
@@ -318,7 +341,8 @@ func (s *hub) handle(c *client, r session.Request) error {
 				}
 				p.CWD = r.Text
 				if !p.Structured() {
-					p.ptySession = ""
+					p.setPTYSession("")
+					p.ptyTranscript = ""
 				}
 			}
 			s.save()
@@ -454,13 +478,16 @@ func (s *hub) launch(p *process) (err error) {
 			p.Status, p.Detail = "error", err.Error()
 		}
 	}()
+	p.resumeConfirm = nil
 	args, err := adapters.Args(p.AgentID, p.Model)
 	if err != nil {
 		return err
 	}
+	var resumeTemplate *adapters.ResumeTemplate
+	inferredResume := false
 	if !p.Structured() && p.ptySession != "" {
-		if resumeArgs, ok := adapters.ResumeArgs(p.AgentID, p.ptySession, p.Model); ok {
-			args = resumeArgs
+		if resumeArgs, tpl, inferred, ok := s.resumeArgsFor(p); ok {
+			args, resumeTemplate, inferredResume = resumeArgs, tpl, inferred
 		}
 	}
 	cmd := exec.Command(p.Executable, args...)
@@ -499,6 +526,15 @@ func (s *hub) launch(p *process) (err error) {
 		}
 	}
 	p.cmd, p.PID, p.Status = cmd, cmd.Process.Pid, "running"
+	if !p.Structured() && inferredResume && resumeTemplate != nil {
+		proposal := adapters.CloneResumeTemplate(*resumeTemplate)
+		confirm := adapters.CloneResumeTemplate(*resumeTemplate)
+		p.ptyProposal = &proposal
+		p.ptyInferred = true
+		p.resumeConfirm = &confirm
+	} else if !p.Structured() && p.ptyInferred && !inferredResume {
+		p.ptyInferred = false
+	}
 	p.in, p.done = make(chan string, 128), make(chan struct{})
 	go writeInput(input, p.in, p.done)
 	if p.rpc != nil {
@@ -606,12 +642,20 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 	}
 	p.Initializing = false
 	p.PID, p.Busy, p.Permission, p.RequestID = 0, false, "", ""
+	p.resumeConfirm = nil
 	if p.room != nil {
 		p.clearTurn()
 		p.room.advance(p)
 	}
-	if !p.restart && !p.Structured() && transcript != "" {
-		s.capturePTYSession(p, transcript)
+	if !p.restart && !p.Structured() {
+		if transcript == "" || !adapters.HasResumeHint(transcript) {
+			if p.ptyTranscript != "" {
+				transcript = p.ptyTranscript
+			}
+		}
+		if transcript != "" {
+			s.capturePTYSession(p, transcript)
+		}
 	}
 	if p.restart {
 		p.restart = false
