@@ -1,5 +1,12 @@
 package adapters
 
+import (
+	"errors"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
 // CustomProtocol is one protocol selected for a custom integration. Args, when
 // non-nil (including an explicit empty slice), overrides the integration's
 // shared launch arguments for this protocol.
@@ -83,4 +90,72 @@ func CustomAgentModes(c CustomAgent) []string {
 		out = append(out, id)
 	}
 	return out
+}
+
+// ParseArgs splits a conservative argv string without invoking a shell.
+// Single quotes, double quotes and backslash escapes are supported.
+func ParseArgs(input string) ([]string, error) {
+	if len(input) > 4096 || strings.IndexFunc(input, func(r rune) bool { return unicode.IsControl(r) }) >= 0 {
+		return nil, errors.New("launch arguments contain control characters or are too long")
+	}
+	var out []string
+	var cur strings.Builder
+	inToken := false
+	quote := rune(0)
+	escaped := false
+	flush := func() {
+		if inToken {
+			out = append(out, cur.String())
+			cur.Reset()
+			inToken = false
+		}
+	}
+	for _, r := range input {
+		if escaped {
+			cur.WriteRune(r)
+			inToken = true
+			escaped = false
+			continue
+		}
+		if quote != 0 {
+			if r == '\\' && quote == '"' {
+				escaped = true
+				continue
+			}
+			if r == quote {
+				quote = 0
+				inToken = true
+				continue
+			}
+			cur.WriteRune(r)
+			inToken = true
+			continue
+		}
+		switch {
+		case r == '\\':
+			escaped = true
+			inToken = true
+		case r == '\'' || r == '"':
+			quote = r
+			inToken = true
+		case unicode.IsSpace(r):
+			flush()
+		default:
+			cur.WriteRune(r)
+			inToken = true
+		}
+	}
+	if escaped || quote != 0 {
+		return nil, errors.New("unterminated quote or escape in launch arguments")
+	}
+	flush()
+	if len(out) > 64 {
+		return nil, errors.New("too many launch arguments")
+	}
+	for _, a := range out {
+		if a == "" || len(a) > 1024 || !utf8.ValidString(a) {
+			return nil, errors.New("launch arguments must be non-empty valid UTF-8 values")
+		}
+	}
+	return out, nil
 }
