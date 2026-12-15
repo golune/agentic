@@ -12,3 +12,8 @@ The columns below are deliberately separate:
 
 - **Implemented**: launch metadata, executable discovery, protocol mode
   selection, room participation and cleanup use the shared PTY/ACP/RPC adapters.
+- **Auto-tested**: the repository tests exercise catalogue completeness, mode
+  resolution, launch arguments, deterministic resume templates and extraction,
+  custom registration/validation/config persistence and the `/agent` workflow.
+  These tests do not start upstream CLIs. They are not a claim that a vendor's
+  current release implements a protocol exactly as documented.
