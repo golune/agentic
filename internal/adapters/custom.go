@@ -415,6 +415,20 @@ func customIDTaken(id string, existing []CustomAgent) bool {
 	return false
 }
 
+// ValidateCustomAgent validates an integration before registration, including
+// current executable availability. When editingID is non-empty, that existing
+// entry is ignored for uniqueness checks.
+func ValidateCustomAgent(c CustomAgent, existing []CustomAgent, editingID string) error {
+	return validateCustomAgent(c, existing, editingID, true)
+}
+
+// ValidateStoredCustomAgent validates the persisted shape without requiring the
+// executable to be present. This keeps an integration configurable when its
+// binary is temporarily unavailable.
+func ValidateStoredCustomAgent(c CustomAgent, existing []CustomAgent, editingID string) error {
+	return validateCustomAgent(c, existing, editingID, false)
+}
+
 func validateCustomAgent(c CustomAgent, existing []CustomAgent, editingID string, checkExecutable bool) error {
 	if len(c.Protocols) > 3 {
 		return errors.New("at most three protocols can be selected")
