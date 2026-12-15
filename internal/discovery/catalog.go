@@ -112,4 +112,13 @@ var builtinList = []Builtin{
 		Install:      "npm install -g @charmland/crush",
 		Docs:         "https://crush.charm.land",
 	},
+	{
+		ID: "opencode", Name: "OpenCode", Description: "OpenCode terminal coding agent.",
+		Executables:  []string{"opencode"},
+		Capabilities: caps(CapChat, CapPTY, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("opencode", true), acp("opencode-acp", "acp")},
+		Resume:       &Resume{Args: []string{"--session", "{session}", "--model", "{model}"}, Flags: [][]string{{"-s"}}},
+		Install:      "curl -fsSL https://opencode.ai/install | bash",
+		Docs:         "https://opencode.ai/docs",
+	},
 }
