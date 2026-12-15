@@ -3,6 +3,7 @@ package adapters
 import (
 	"regexp"
 	"strings"
+	"unicode"
 
 	"github.com/kilocode/agentic/internal/discovery"
 )
@@ -66,6 +67,18 @@ func builtinMeta(id string) (discovery.Builtin, bool) {
 func ResumeSupported(id string) bool {
 	b, ok := builtinMeta(id)
 	return ok && b.Resume != nil && len(b.Resume.Args) > 0
+}
+
+func validModel(model string) bool {
+	if model == "" || len(model) > 256 || strings.IndexFunc(model, unicode.IsControl) >= 0 {
+		return false
+	}
+	for _, r := range model {
+		if !validArgChar(r) {
+			return false
+		}
+	}
+	return true
 }
 
 // ResumeArgs builds argv for a native agent resume invocation. The executable
