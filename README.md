@@ -273,7 +273,8 @@ a still frame, with Rin shown for Kagamine.
 New configurations use the Hatsune Miku theme and maximal motion at up to 24 fps.
 The intro runs alongside discovery and connection. A single animation clock
 drives the character, wordmark, notes, particles, focus accents and activity
-indicators. The clock sleeps after the interface settles. Approval review pauses decorative motion. The active terminal
+indicators. Normal and maximal motion loop continuously on the dashboard.
+Approval review pauses decorative motion. The active terminal
 pane belongs to its CLI, whose animations have independent settings.
 
 Use `/animations` for presets and frame rates, or `/animations fps 30`
