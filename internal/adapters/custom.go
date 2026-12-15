@@ -305,3 +305,16 @@ func ResolveExecutable(input string) (string, error) {
 	}
 	return "", fmt.Errorf("executable not found: %s", input)
 }
+
+func validCustomID(id string) bool {
+	if id == "" || len(id) > 64 || id[0] == '-' {
+		return false
+	}
+	for _, r := range id {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' {
+			continue
+		}
+		return false
+	}
+	return true
+}
