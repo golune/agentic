@@ -340,6 +340,19 @@ func slug(name string) string {
 	return out
 }
 
+func reservedID(id string) bool {
+	if id == "" {
+		return true
+	}
+	if _, ok := builtinProfiles[id]; ok {
+		return true
+	}
+	if discoveryBuiltinIDs[id] || discoveryKnownAliases[id] {
+		return true
+	}
+	return false
+}
+
 var (
 	discoveryBuiltinIDs   = map[string]bool{}
 	discoveryKnownAliases = map[string]bool{}
