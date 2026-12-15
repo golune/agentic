@@ -50,3 +50,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | Aider | `aider` | `aider` | PTY | none (learned/inferred PTY fallback) | Aider restores the latest chat history; no specific session-ID resume flag was documented. Supports `--model`. |
 | Goose | `goose` | `goose` | PTY, `goose-acp` (`acp`) | `session --resume --session-id ID` | `goose acp` is documented; verify installed Goose version. |
 | Cline CLI | `cline` | `cline` | PTY, `cline-acp` (`--acp`) | `--id ID [--model M]` | Verification depends on Cline CLI version; provider is normally chosen in Cline config or `-P/--provider`, which is not a separate Agentic field. |
+| Qwen Code | `qwen-code` | `qwen` | PTY, `qwen-code-acp` (`--acp`) | `--resume ID [--model M]` | Verify `qwen acp`/`--acp` in your version. |
