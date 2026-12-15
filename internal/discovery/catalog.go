@@ -54,3 +54,7 @@ type Builtin struct {
 	Docs         string
 }
 
+func mode(id string, protocol Protocol, model bool, args ...string) Mode {
+	return Mode{ID: id, Protocol: protocol, Args: args, Model: model, ModelFlag: "--model"}
+}
+
