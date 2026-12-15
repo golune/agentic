@@ -51,3 +51,4 @@ binary. ACP/RPC modes select models over the protocol where advertised.
 | Goose | `goose` | `goose` | PTY, `goose-acp` (`acp`) | `session --resume --session-id ID` | `goose acp` is documented; verify installed Goose version. |
 | Cline CLI | `cline` | `cline` | PTY, `cline-acp` (`--acp`) | `--id ID [--model M]` | Verification depends on Cline CLI version; provider is normally chosen in Cline config or `-P/--provider`, which is not a separate Agentic field. |
 | Qwen Code | `qwen-code` | `qwen` | PTY, `qwen-code-acp` (`--acp`) | `--resume ID [--model M]` | Verify `qwen acp`/`--acp` in your version. |
+| Kimi CLI | `kimi-cli` | `kimi` | PTY, `kimi-cli-acp` (`acp`) | `--session ID [--model M]` | Install method changes upstream; follow the linked Kimi Code CLI documentation. |
