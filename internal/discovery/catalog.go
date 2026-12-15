@@ -103,4 +103,13 @@ var builtinList = []Builtin{
 		Install:      "Install Free-Pi-CLI from its project release page.",
 		Docs:         "https://github.com/Free-Pi-CLI",
 	},
+	{
+		ID: "crush", Name: "Crush", Description: "Charm's terminal AI coding assistant.",
+		Executables:  []string{"crush"},
+		Capabilities: caps(CapChat, CapPTY, CapSockets, CapModels, CapPermissions, CapProjects),
+		Modes:        []Mode{pty("crush", false)},
+		Resume:       &Resume{Args: []string{"--session", "{session}"}, Flags: [][]string{{"-s"}}},
+		Install:      "npm install -g @charmland/crush",
+		Docs:         "https://crush.charm.land",
+	},
 }
