@@ -1,5 +1,21 @@
 # Agentic
 
+> **NOTICE REGARDING PROJECT SCOPE, INTENDED PURPOSE, AND INTEROPERABILITY**
+>
+> Agentic is an independent, general-purpose orchestration and integration environment designed to facilitate the concurrent operation, coordination, management, and interoperability of independently developed artificial intelligence coding agents, language-model interfaces, and associated development tools.
+>
+> **Agentic is not itself intended to constitute, represent, or operate as a substitute for any underlying coding agent, nor is it developed for the purpose of displacing, superseding, or rendering redundant the independently developed software with which it interoperates.** Its functionality is principally concerned with providing an extensible environment through which such software may be invoked, operated, coordinated, and managed, without requiring the underlying tools to surrender their respective identities, implementations, execution models, or independent functionality.
+>
+> The project is expressly designed to be complementary to, rather than inherently substitutive of, the software it integrates with. Its integrations are intended to facilitate interoperability and coexistence, including the concurrent use of Agentic alongside supported third-party applications. The availability of an integration, adapter, protocol implementation, or execution interface shall not, in and of itself, be construed as an assertion that Agentic replaces, incorporates, supersedes, or assumes ownership of the independently developed software exposed through such functionality.
+>
+> All integrated third-party applications, agents, services, protocols, and associated intellectual property remain subject to their respective ownership, licensing arrangements, terms of use, and applicable restrictions. Agentic does not purport to relicense, acquire ownership of, or independently grant rights to third-party software merely by providing mechanisms for its integration or operation.
+>
+> Unless expressly stated otherwise, references to third-party products, projects, organizations, trademarks, or services are provided solely for identification, compatibility, attribution, and interoperability purposes. Such references do not imply sponsorship, endorsement, authorization, partnership, or affiliation.
+>
+> Nothing in this notice shall be interpreted as modifying, superseding, waiving, or expanding the terms of any applicable software license, third-party agreement, or intellectual property right. The licensing terms governing Agentic and its respective components remain controlling and independently applicable.
+>
+> **In summary, Agentic is intended to provide an environment for coding agents, not to become another coding agent at their expense.**
+
 Agentic runs multiple coding CLIs in one full-screen terminal dashboard.
 Each session has an independent process, directory, model setting, draft
 and output. You can leave the dashboard and reconnect from another terminal
@@ -31,7 +47,16 @@ It exits automatically after all agents and dashboards close.
 
 Hatsune Miku, Kagamine Rin and Kagamine Len © Crypton Future Media, Inc.
 2007. Character use under the [Piapro Character License](https://piapro.jp/license/pcl).
-GUMI © INTERNET Co., Ltd. See [artwork terms and credits](ARTWORK.md).
+GUMI © INTERNET Co., Ltd. Character use under
+[INTERNET's character guidelines](https://www.ssw.co.jp/products/vocal/character_guideline.html).
+See [artwork terms and credits](ARTWORK.md).
+
+Kasane Teto © 線, 小山乃舞世 and TWINDRILL. Character use under the
+[Kasane Teto character terms](https://kasaneteto.jp/guideline/character.html),
+which adapt the [Piapro Character License](https://piapro.jp/license/pcl)
+with Teto-specific amendments. See the
+[official guidance](https://kasaneteto.jp/guideline/) and
+[artwork terms and credits](ARTWORK.md).
 
 ## Dashboard
 
