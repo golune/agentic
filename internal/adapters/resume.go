@@ -96,32 +96,36 @@ func ResumeArgs(id, sessionID, model string) ([]string, bool) {
 	if !ResumeSupported(id) || !ValidSessionID(sessionID) {
 		return nil, false
 	}
-	modelArgs := func() []string {
-		if model == "" || !For(id).Model {
-			return nil
+	b, _ := builtinMeta(id)
+	tpl := b.Resume.Args
+	includeModel := usesModelTemplate(tpl) && For(id).Model && model != ""
+	if includeModel && !validModel(model) {
+		return nil, false
+	}
+	out := make([]string, 0, len(tpl))
+	for _, arg := range tpl {
+		if !strings.Contains(arg, ModelPlaceholder) {
+			value := strings.ReplaceAll(arg, SessionPlaceholder, sessionID)
+			if !validExpandedArg(value) {
+				return nil, false
+			}
+			out = append(out, value)
+			continue
 		}
-		return []string{"--model", model}
+		if includeModel {
+			value := strings.ReplaceAll(strings.ReplaceAll(arg, SessionPlaceholder, sessionID), ModelPlaceholder, model)
+			if !validExpandedArg(value) {
+				return nil, false
+			}
+			out = append(out, value)
+			continue
+		}
+		// Drop the model flag that belongs to the skipped model placeholder.
+		if len(out) > 0 && strings.HasPrefix(out[len(out)-1], "-") && !strings.Contains(out[len(out)-1], sessionID) {
+			out = out[:len(out)-1]
+		}
 	}
-	switch resumeBase(id) {
-	case "codex":
-		args := []string{"resume"}
-		args = append(args, modelArgs()...)
-		return append(args, sessionID), true
-	case "kilo", "opencode":
-		args := []string{"--session", sessionID}
-		return append(args, modelArgs()...), true
-	case "freebuff":
-		return []string{"--continue", sessionID}, true
-	case "free-pi-cli":
-		args := []string{"--session", sessionID}
-		return append(args, modelArgs()...), true
-	case "claude-code", "gemini-cli":
-		args := []string{"--resume", sessionID}
-		return append(args, modelArgs()...), true
-	case "crush":
-		return []string{"--session", sessionID}, true
-	}
-	return nil, false
+	return out, true
 }
 
 func validExpandedArg(value string) bool {
