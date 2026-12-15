@@ -4,6 +4,8 @@ package adapters
 
 import (
 	"fmt"
+	"sync"
+
 	"github.com/kilocode/agentic/internal/discovery"
 )
 
@@ -16,39 +18,110 @@ const (
 )
 
 type Profile struct {
-	Base     string
-	Protocol Protocol
-	Model    bool
+	Base      string
+	Protocol  Protocol
+	Model     bool
+	ModelFlag string
+	Args      []string
+	// Builtin and Custom distinguish the two integration categories.
+	Builtin bool
+	Custom  bool
+	// Companion marks a profile backed by a separate bridge executable.
+	Companion bool
 }
 
-var profiles = map[string]Profile{
-	"codex-rpc":    {"codex", RPC, true},
-	"kilo-acp":     {"kilo", ACP, true},
-	"opencode-acp": {"opencode", ACP, true},
+var (
+	registryMu      sync.RWMutex
+	builtinProfiles = map[string]Profile{}
+)
+
+func init() {
+	for _, b := range discovery.BuiltinList {
+		base := b.Base
+		if base == "" {
+			base = b.ID
+		}
+		for _, m := range b.Modes {
+			flag := m.ModelFlag
+			if flag == "" {
+				flag = "--model"
+			}
+			builtinProfiles[m.ID] = Profile{
+				Base:      base,
+				Protocol:  m.Protocol,
+				Model:     m.Model,
+				ModelFlag: flag,
+				Args:      append([]string(nil), m.Args...),
+				Builtin:   true,
+				Companion: b.Base != "",
+			}
+		}
+	}
 }
 
-func For(id string) Profile {
-	if p, ok := profiles[id]; ok {
-		return p
-	}
-	p := Profile{Base: id, Protocol: Native}
-	switch id {
-	case "codex", "kilo", "free-pi-cli", "opencode", "claude-code", "gemini-cli", "aider", "pi":
-		p.Model = true
-	}
+func lookupProfile(id string) (Profile, bool) {
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	p, ok := builtinProfiles[id]
+	return cloneProfile(p), ok
+}
+
+func cloneProfile(p Profile) Profile {
+	p.Args = append([]string(nil), p.Args...)
 	return p
 }
 
+func For(id string) Profile {
+	if p, ok := lookupProfile(id); ok {
+		return p
+	}
+	return Profile{Base: id, Protocol: Native}
+}
+
+// Modes expands discovered installed agents into their selectable protocol
+// modes. Extra modes for built-in and custom integrations are included only
+// when their executable was discovered; companion binaries are discovered as
+// their own agents and are never synthesized from another executable.
 func Modes(agents []discovery.Agent) []discovery.Agent {
-	var out []discovery.Agent
+	seen := make(map[string]bool, len(agents))
+	out := make([]discovery.Agent, 0, len(agents))
 	for _, a := range agents {
+		if seen[a.ID] {
+			continue
+		}
+		seen[a.ID] = true
 		out = append(out, a)
-		for id, p := range profiles {
-			if p.Base == a.ID {
-				v := a
-				v.ID = id
-				out = append(out, v)
+	}
+	registryMu.RLock()
+	defer registryMu.RUnlock()
+	// Built-in extra protocol modes share the primary executable.
+	for _, b := range discovery.BuiltinList {
+		if b.Base != "" {
+			continue
+		}
+		var primary *discovery.Agent
+		for i := range agents {
+			if agents[i].ID == b.ID {
+				primary = &agents[i]
+				break
 			}
+		}
+		if primary == nil {
+			continue
+		}
+		for _, m := range b.Modes {
+			if m.ID == b.ID || seen[m.ID] {
+				continue
+			}
+			p, ok := builtinProfiles[m.ID]
+			if !ok || p.Companion {
+				continue
+			}
+			v := *primary
+			v.ID = m.ID
+			v.Custom = false
+			seen[m.ID] = true
+			out = append(out, v)
 		}
 	}
 	return out
