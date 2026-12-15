@@ -109,7 +109,7 @@ func (p *process) receiveACP(b []byte) {
 				}
 			}
 			if m.Result.Usage.TotalTokens > 0 {
-				p.Tokens = m.Result.Usage.TotalTokens
+				p.Tokens = min(m.Result.Usage.TotalTokens, 1000000000)
 				p.usage = p.Tokens
 			}
 			p.Initializing = false

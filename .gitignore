@@ -29,6 +29,8 @@ agentic.json
 *.log.*
 *.jsonl
 recent.json
+rooms.json
+.rooms-*
 *.db
 *.db-*
 *.sqlite*

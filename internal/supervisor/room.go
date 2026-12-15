@@ -22,7 +22,6 @@ type room struct {
 	relay            bool
 	lead             *process
 	votes            map[string]string
-	total            int
 	members, queue   []*process
 	history          []session.Message
 	prefix, question string
@@ -68,10 +67,10 @@ func (r *room) snapshot() session.Session {
 			v.Used += p.Used
 			v.Window += p.Window
 		}
-		if !v.Busy && (p.PID == 0 || p.Status == "error") {
-			v.Phase = "failed"
+		if !v.Busy && !p.profile.Muted && (p.PID == 0 || p.Status == "error") {
+			v.Phase = p.State()
 		}
-		if p.Initializing {
+		if p.Initializing && !p.profile.Muted {
 			v.Initializing = true
 		}
 		if p.Permission != "" && v.Permission == "" {
@@ -82,7 +81,7 @@ func (r *room) snapshot() session.Session {
 	return v
 }
 func (s *hub) newRoom(c *client, q session.Request) error {
-	if len(s.rooms) >= 16 || strings.TrimSpace(q.Text) == "" {
+	if len(s.rooms) >= 16 || len(q.Text) > 128 || strings.TrimSpace(q.Text) == "" {
 		return errors.New("name required · maximum 16 rooms")
 	}
 	for _, r := range s.rooms {
@@ -142,10 +141,14 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 			return errors.New("finish or cancel the discussion first")
 		}
 		switch q.Op {
-		case "policy", "profile", "rename", "duplicate", "archive", "restore", "relaunch":
+		case "policy", "profile", "rename", "duplicate", "archive", "restore":
 			return s.editRoom(c, r, q)
 		case "clear":
 			r.history = nil
+			for _, p := range r.members {
+				p.lastContext = ""
+				p.answer = ""
+			}
 		case "add":
 			if r.Archived {
 				return errors.New("restore the room first")

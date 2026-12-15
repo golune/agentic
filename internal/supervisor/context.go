@@ -50,11 +50,19 @@ func (r *room) context(p *process) string {
 			retained++
 		}
 		text := msg.Text
-		if credential.MatchString(msg.Speaker + " " + text) {
+		if strings.HasPrefix(text, "…") || credential.MatchString(msg.Speaker+" "+text) {
 			if r.relay {
 				return ""
 			}
 			continue
+		}
+		if r.lead != nil && p != r.lead && msg.Speaker == r.lead.identity() {
+			for _, line := range strings.Split(text, "\n") {
+				if v, ok := strings.CutPrefix(line, "@"+p.Title+":"); ok {
+					text = "@" + p.Title + ":" + v
+					break
+				}
+			}
 		}
 		if r.Policy.Summary > 0 && len(text) > r.Policy.Summary {
 			// An extractive summary keeps the opening and conclusion.
@@ -123,7 +131,7 @@ func (r *room) prompt(p *process) string {
 		if p == r.lead {
 			instruction = "Evaluate the workers' answers, resolve disagreements and provide your final review."
 			if len(r.queue) > 0 && r.queue[0] != p {
-				instruction = "Propose a division of the user's task. Give a specific assignment to each worker by name."
+				instruction = "Propose a division of the user's task. Give one line per worker in the form @name: proposed assignment."
 			}
 		}
 	}

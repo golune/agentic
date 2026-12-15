@@ -2,9 +2,11 @@ package supervisor
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kilocode/agentic/internal/session"
 )
@@ -184,4 +186,106 @@ func TestMeteredCycle(t *testing.T) {
 		t.Fatal("turn limit")
 	}
 
+}
+
+func TestWorkspaceWaitAndTimeout(t *testing.T) {
+	r, a, b := studio(t)
+	h := r.hub
+	c := &client{wake: make(chan struct{}, 1)}
+	h.clients[c] = true
+	h.mu.Lock()
+	if err := r.start(session.Request{Text: "test"}); err != nil {
+		h.mu.Unlock()
+		t.Fatal(err)
+	}
+	// Simulate an active RPC without launching a process or signalling a PID.
+	a.cmd = &exec.Cmd{}
+	a.PID = 0
+	r.arm(a, 20*time.Millisecond, false)
+	h.mu.Unlock()
+	select {
+	case <-c.wake:
+	case <-time.After(time.Second):
+		t.Fatal("missing timeout")
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if r.stopReason != "timeout" || len(r.queue) > 0 || b.Busy {
+		t.Fatal("timeout did not cancel queue")
+	}
+	complete(a, "")
+	if r.busy() || r.Phase != "timeout" {
+		t.Fatal("timer not released")
+	}
+}
+
+func TestContextRetentionAndSummary(t *testing.T) {
+	r, _, b := studio(t)
+	r.cycle = 3
+	r.mode = "collaborative"
+	r.history = []session.Message{
+		{Role: "Assistant", Speaker: "old", Text: "discard", Cycle: 1},
+		{Role: "Assistant", Speaker: "recent", Text: "keep", Cycle: 2},
+		{Role: "Assistant", Speaker: "now", Text: "begin" + strings.Repeat("x", 300) + "end", Cycle: 3},
+		{Role: "Tool", Text: "raw", Cycle: 3},
+		{Role: "Reasoning", Text: "private", Cycle: 3},
+	}
+	r.Policy.Retain = 1
+	r.Policy.Summary = 100
+	got := r.context(b)
+	for _, want := range []string{"recent", "keep", "begin", "end"} {
+		if !strings.Contains(got, want) {
+			t.Fatal(got)
+		}
+	}
+	for _, bad := range []string{"discard", "private", "raw", strings.Repeat("x", 100)} {
+		if strings.Contains(got, bad) {
+			t.Fatal(got)
+		}
+	}
+	r.mode = "parallel"
+	if r.context(b) != "" {
+		t.Fatal("parallel handoff")
+	}
+}
+
+func TestPriceAndPermissionBoundaries(t *testing.T) {
+	r, a, b := studio(t)
+	r.Policy.Cents = 1
+	q := session.Request{Text: "question"}
+	if err := r.start(q); err == nil {
+		t.Fatal("missing prices")
+	}
+	a.profile.Rate = 10
+	b.profile.Rate = 10
+	if err := r.start(q); err != nil {
+		t.Fatal(err)
+	}
+	a.usage = 1100
+	complete(a, "ok")
+	if b.Busy || r.Cost != 11000 || r.Phase != "budget reached" {
+		t.Fatal("cost ceiling")
+	}
+	a.receive([]byte(`{"id":"x","method":"session/request_permission","params":{"sessionId":"A","toolCall":{"title":"A"},"options":[{"kind":"allow_once","optionId":"once"}]}}`))
+	if a.RequestID == "" || b.decide(a.RequestID, true) == nil {
+		t.Fatal("cross-member approval")
+	}
+}
+
+func TestRoomRecipeOperations(t *testing.T) {
+	r, _, _ := studio(t)
+	h := r.hub
+	c := &client{}
+	if err := h.handle(c, session.Request{ID: r.ID, Op: "duplicate", Text: "copy"}); err != nil {
+		t.Fatal(err)
+	}
+	clone := h.rooms[1]
+	for _, op := range []string{"archive", "rename", "disband"} {
+		if err := h.handle(c, session.Request{Op: op, ID: clone.ID, Text: "renamed"}); err != nil {
+			t.Fatal(op, err)
+		}
+	}
+	if len(h.rooms) != 1 || r.Title != "lab" || !clone.Archived || clone.Title != "renamed" {
+		t.Fatal("room editing affected original")
+	}
 }

@@ -65,14 +65,22 @@ func (s *hub) loadRooms() {
 		s.roomErr = errors.New("cannot load rooms.json · check configuration")
 		return
 	}
+	var loaded []*room
 	for _, v := range entries {
+		for _, other := range loaded {
+			if other.ID == v.ID || strings.EqualFold(other.Title, v.Title) {
+				s.roomErr = errors.New("duplicate room in rooms.json")
+				return
+			}
+		}
 		r, err := s.offline(v)
 		if err != nil {
 			s.roomErr = fmt.Errorf("rooms.json: %w", err)
 			return
 		}
-		s.rooms = append(s.rooms, r)
+		loaded = append(loaded, r)
 	}
+	s.rooms = loaded
 }
 func (s *hub) saveRooms() error {
 	if s.recent == "" {
@@ -140,6 +148,7 @@ func (s *hub) editRoom(c *client, r *room, q session.Request) error {
 	case "archive":
 		r.Archived = true
 		for _, p := range r.members {
+			p.restart = false
 			s.terminate(p)
 		}
 	case "restore":
@@ -153,7 +162,7 @@ func (s *hub) editRoom(c *client, r *room, q session.Request) error {
 				r.note("Still stopping · retry /restore")
 			}
 		}
-	case "profile", "relaunch":
+	case "profile":
 		p := r.member(q.Target)
 		if p == nil {
 			return errors.New("member not found")

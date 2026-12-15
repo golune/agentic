@@ -3,6 +3,7 @@ package supervisor
 import (
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -65,11 +66,12 @@ func (r *room) start(q session.Request) error {
 		return errors.New("relay requires a previous answer and a recipient")
 	}
 	rounds := min(r.Policy.Iterations, max(1, q.Rounds))
-	if len(team) == 1 {
-		rounds = 1
-	}
+
 	if mode == "consensus" || mode == "adversarial" {
 		rounds = min(r.Policy.Iterations, max(rounds, 2))
+	}
+	if len(team) == 1 || q.Mode == "sequential" {
+		rounds = 1
 	}
 	r.lead = nil
 	if mode == "supervisor" {
@@ -89,7 +91,6 @@ func (r *room) start(q session.Request) error {
 		r.queue = append(r.queue, team...)
 	}
 	r.queue = r.queue[:min(len(r.queue), r.Policy.Turns)]
-	r.total = len(r.queue)
 	r.cycle++
 	r.votes = map[string]string{}
 	r.issued, r.Spent, r.Cost = 0, 0, 0
@@ -135,6 +136,9 @@ func (r *room) conflict(p *process) bool {
 
 func (r *room) dispatch() error {
 	if !r.busy() {
+		if r.mode == "" {
+			return nil
+		}
 		r.finish("completed")
 		return nil
 	}
@@ -161,6 +165,12 @@ func (r *room) dispatch() error {
 				return r.fail("working directory no longer accessible")
 			}
 			p.workspace = filepath.Clean(path)
+			for dir := p.workspace; dir != "/"; dir = filepath.Dir(dir) {
+				if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
+					p.workspace = dir
+					break
+				}
+			}
 		}
 		if r.conflict(p) {
 			if len(r.active) == 0 {
@@ -179,6 +189,13 @@ func (r *room) dispatch() error {
 		r.issued++
 		p.turn, p.usage, p.answer = r.issued, 0, ""
 		p.lastContext = r.context(p)
+		if r.relay && p.lastContext == "" {
+			return r.fail("relay blocked · sensitive or oversized content")
+		}
+		if p.lastContext != "" {
+			r.history = appendMessage(r.history, session.Message{Role: "Transfer", Cycle: r.cycle, Text: fmt.Sprintf("→ %s  ·  %d B peer context", p.Title, len(p.lastContext))}, false)
+		}
+
 		if err := p.submit("", r.prompt(p)); err != nil {
 			return r.fail(err.Error())
 		}
@@ -215,6 +232,9 @@ func (r *room) arm(p *process, d time.Duration, kill bool) {
 }
 func (r *room) fail(why string) error { r.note(why); r.cancel("failed"); return errors.New(why) }
 func (r *room) cancel(reason string) error {
+	if !r.busy() && r.mode == "" {
+		return errors.New("room idle")
+	}
 	r.queue = nil
 	if r.stopReason != "" {
 		return nil
@@ -234,7 +254,9 @@ func (r *room) cancel(reason string) error {
 func (r *room) finish(phase string) {
 	r.queue = nil
 	r.Phase = phase
-	if phase != "completed" {
+	if phase == "consensus" {
+		r.note("Consensus reached")
+	} else if phase != "completed" {
 		r.note("Cycle stopped · " + phase)
 	} else if r.mode == "consensus" {
 		r.note("Round limit reached without unanimous agreement")
@@ -294,9 +316,9 @@ func (r *room) advance(p *process) {
 	}
 	if r.lead == p {
 		if len(r.queue) > 0 && r.queue[0] != p {
-			r.note("Delegation · " + p.Title + " → team")
+			r.history = appendMessage(r.history, session.Message{Role: "Decision", Cycle: r.cycle, Text: "Delegation · " + p.Title + " → team"}, false)
 		} else {
-			r.note("Review · " + p.Title)
+			r.history = appendMessage(r.history, session.Message{Role: "Decision", Cycle: r.cycle, Text: "Review · " + p.Title}, false)
 		}
 	}
 	r.dispatch()

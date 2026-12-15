@@ -161,7 +161,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 			err := s.handleRoom(c, i, r)
 			if err == nil {
 				switch r.Op {
-				case "room", "add", "remove", "lead", "profile", "policy", "archive", "rename", "duplicate", "disband", "restore", "relaunch":
+				case "room", "add", "remove", "lead", "profile", "policy", "archive", "rename", "duplicate", "disband", "restore":
 					err = s.saveRooms()
 				}
 			}
