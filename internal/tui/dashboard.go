@@ -228,6 +228,9 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 				status = "live"
 			}
 			detail = string(adapters.For(s.AgentID).Protocol) + " · " + clean(s.AgentName)
+			if adapters.IsCustom(s.AgentID) {
+				detail = string(adapters.For(s.AgentID).Protocol) + " · Custom · " + clean(s.AgentName)
+			}
 			path = clean(shortPath(s.CWD))
 		}
 		sw := min(len(status), w/2)
