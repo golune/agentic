@@ -4,7 +4,13 @@
 
 These SVGs export the terminal cell colors and text from deterministic Go fixtures. Font metrics depend on the viewer. [Plain dashboard](frames/dashboard.txt) · [Room](frames/room.txt) · [Compact](frames/compact.txt)
 
-![Dashboard](frames/dashboard.svg)
+![Workspace overview](frames/overview.svg)
+
+![AgenticChat](frames/chat.svg)
+
+![Request review](frames/inbox.svg)
+
+![New workspace](frames/dashboard.svg)
 
 ![Structured session](frames/session.svg)
 
@@ -14,7 +20,9 @@ These SVGs export the terminal cell colors and text from deterministic Go fixtur
 
 ![Usage dashboard](frames/usage.svg)
 
-![System theme with Ubuntu selected](frames/system.svg)
+![Saved sessions](frames/library.svg)
+
+![Workspace activity](frames/stats.svg)
 
 ![Compact](frames/compact.svg)
 

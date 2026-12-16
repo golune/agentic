@@ -7,11 +7,13 @@ work in shared rooms. Each agent runs in its own process. Keep native CLIs
 interactive or use structured conversations with tool results and approvals.
 
 Maintained by [golune](https://github.com/golune/agentic) ·
-[Build](#build-and-run) · [Room guide](docs/rooms.md) ·
+[Workspace guide](docs/desktop.md) · [Build](#build-and-run) · [Room guide](docs/rooms.md) ·
 [Terminal gallery](docs/frames.md) · [Architecture and measurements](docs/overhaul.md) ·
 [Contributing](CONTRIBUTING.md) · [License guide](docs/rights.md)
 
-![A room in the matte theme with three participating agents](docs/frames/room.svg)
+![Matte Graphite workspace](docs/frames/overview.svg)
+
+Open **AgenticChat** with Alt+J. Choose a standalone workspace or a project and select an installed ACP or Codex RPC agent. Use Shift+Right to review pending questions without switching sessions. [See the chat and inbox](docs/frames.md).
 
 Agentic is independent. Integrations are optional and retain their own
 identities, terms and authentication. Compatibility implies no affiliation.
@@ -38,14 +40,14 @@ See [licensing and acknowledgments](#licensing-and-acknowledgments).
 - **Git integration.** Every action uses the focused session's working directory. `/git status` opens an animated dashboard that refreshes only while visible. Use the `/git` namespace for inspection, staging, commits, branches, remotes, stashes, tags and recovery, with confirmations for destructive actions.
 - **Native prompts and RTK.** Press **F8** to compose a reviewed prompt, or to insert a configured global prefix into an idle CLI. Use `/instructions` to create project-local `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` snapshots. Preview and manage RTK setup, detection and removal per project.
 - **Conversation selection and scrolling.** Select structured messages with mouse drag, double-click or triple-click. Copy soft-wrap-aware text locally or through OSC 52. Scroll structured and PTY history, with **Alt+wheel** for primary history during mouse capture.
-- **Appearance and theming.** Start with matte black or choose character themes, a terminal-adaptive System theme with an animated 3D distribution icon, or simple dark, light and charm themes. Create shareable JSON themes with animation, effects, particle and artwork definitions. Control motion presets, frame rate and reduced motion.
+- **Appearance and theming.** Start with Matte Graphite or choose a character theme. Create shareable JSON themes with animation, effects, particle and artwork definitions. Control motion presets, frame rate and reduced motion.
 - **Searchable settings and global prompts.** Edit preferences through `/settings`, including display, motion, composer, scrollback and room defaults. Set a global prompt prefix with `/prompt`.
 - **Local single-binary architecture.** Run one Go binary with no browser or JavaScript runtime dependency. A detached supervisor owns processes over a private Unix socket, so dashboards can disconnect and reconnect.
 - **Documentation and verification.** Read the [manual](man/agentic.1), [captured frames](docs/frames.md), [integration catalogue](docs/integrations.md), [theming guide](docs/themes.md) and [Git guide](docs/git.md). Build and test locally with the included checks and benchmark harness.
 
 ## Build and run
 
-**Upgrading from an earlier build** — This build uses supervisor socket v6.
+**Upgrading from an earlier build** — This build uses supervisor socket v7.
 Finish work and stop previous agents before reusing the same state directory.
 Ctrl+Q only closes the dashboard. Use separate XDG directories for a parallel trial.
 
@@ -120,7 +122,7 @@ For protocol-specific launch arguments use `NAME=arguments`, for example `PTY, A
 
 Structured sessions use protocol events for reasoning, generation, tool execution, completion and errors. Model lists and token or context usage appear when reported by the integration. Context percentage uses the last reported turn usage for Codex. The composer sends `//help` as literal prompt text beginning with `/help`. CLI command interpreters live in PTY mode.
 
-In structured sessions, **Ctrl+P** opens the pending permission request. Inspect the scope with ↑/↓, then choose y to approve or n to decline. Codex command and file-change requests are supported. The [ACP permission handler](https://agentclientprotocol.com/protocol/v1/tool-calls) uses one-time options and cancels requests without a one-time allow choice. Unsupported client requests return an error. Use native mode for other interactions, including authentication. No automatic approval or sandbox override flags are added.
+In structured sessions, **Ctrl+P** opens the pending permission request. Inspect the scope with ↑/↓ and press Enter for responses. Esc defers. Shift+Right opens the oldest request across sessions. Codex command and file-change requests are supported. The [ACP permission handler](https://agentclientprotocol.com/protocol/v1/tool-calls) uses one-time options and cancels requests without a one-time allow choice. Unsupported client requests return an error. Use native mode for other interactions, including authentication. No automatic approval or sandbox override flags are added.
 
 ## Controls
 
@@ -189,14 +191,11 @@ All visual styling flows through [internal/theme](internal/theme): built-in and 
 
 | Command | Palette and animation |
 |---|---|
-| `/theme matte` | Default matte black, neutral surfaces and semantic status colors |
+| `/theme matte` | Default Matte Graphite, neutral surfaces and semantic status colors |
 | `/theme miku` | Hatsune Miku in cyan and pink, with a wink and peace sign. |
 | `/theme teto` | Crimson and brass, bouncing curls and thumbs-down gesture |
 | `/theme kagamine` | Yellow, gold, amber and white. Rin and Len take turns every 5.6 seconds through a spinning portal |
 | `/theme gumi` | Green, lime and orange. GUMI winks, sings into a microphone and opens her arms |
-| `/theme system` | Polls the terminal colorscheme, adapts its palette and renders a gradient, block-shaded 3D fetch icon of the detected Linux distribution |
-| `/theme dark`, `/theme light`, `/theme charm` | Animated waveform |
-
 | Rin | Portal | Len |
 |---|---|---|
 | ![Rin](docs/frames/rin.png) | ![Golden portal](docs/frames/portal.png) | ![Len](docs/frames/len.png) |
@@ -207,7 +206,7 @@ Character art appears on the dashboard at 72 × 17 or larger. Smaller layouts ke
 
 ### Animations and motion
 
-New configurations use matte black and normal motion at up to 24 fps. The intro runs alongside discovery and connection. A single animation clock drives the character, artwork, wordmark, notes, particles, focus accents and activity indicators. The matte dashboard sleeps after transitions. Other themes retain their animated dashboards. Approval review pauses decorative motion. The active terminal pane belongs to its CLI, whose animations have independent settings.
+New configurations use Matte Graphite and normal motion at up to 24 fps. The intro runs alongside discovery and connection. A single animation clock drives the character, artwork, wordmark, notes, particles, focus accents and activity indicators. The matte dashboard sleeps after transitions. Other themes retain their animated dashboards. Approval review pauses decorative motion. The active terminal pane belongs to its CLI, whose animations have independent settings.
 
 Use `/animations` for presets and frame rates, or `/animations fps 30` for a custom ceiling from 1 to 60. `normal` reduces ambient density and frame rate, `minimal` animates activity only, and `off` or `reduced` stops the clock and skips startup art in motion. Choosing a preset clears reduced motion. The corresponding JSON fields are `theme`, `animations`, `fps` and `reduced_motion`. Preferences are saved on clean exit.
 
@@ -219,16 +218,16 @@ Hatsune Miku remains available as a character theme. The standalone, copyable [e
 
 Character themes use indexed color tables and 64 × 48 sprite functions in `internal/theme`. See [Teto](internal/theme/teto.go) for an example. The shared clock and half-block renderer handle motion preferences and terminal sizing.
 
-### System theme
-
-The System theme polls the terminal colorscheme (background, foreground and cursor), derives its palette from those colors with distribution-brand accents detected in `/etc/os-release`, and renders a gradient-colored, block-shaded 3D fetch icon based on [areofyl/fetch](https://github.com/areofyl/fetch). Fetch icons scale with the terminal in the same centered art slot as character artwork. Unknown or unavailable identities use a neutral Linux logo and palette.
-
 ## Commands
 
 The table below describes standalone sessions. Shared room commands are listed separately below. Omit arguments to open pickers or input dialogs where applicable. Session selectors accept the ID shown in `/sessions` or a title. Use IDs when titles repeat. Paths can contain spaces and may start with `~/`.
 
 | Command | Effect |
 |---|---|
+| `/chat`, `/attach`, `/edit`, `/retry`, `/code` | Browse conversations, add a local file, revise or repeat a request, copy fenced code |
+| `/coordinate` | Inspect status, prepare a new session or review and schedule a delegation |
+| `/inbox`, `/access` | Review requests and decisions or change this session’s policy |
+| `/library`, `/stats`, `/ideas` | Search the workspace, inspect measured usage or request suggestions |
 | `/new [id [directory]]`, `/agents` | Start a fresh process or browse installed agents |
 | `/agent [list, add, edit, remove, inspect]` | Manage Built-in and Custom agent integrations |
 | `/sessions`, `/switch [session]` | Inspect or select a session |
@@ -248,7 +247,7 @@ The table below describes standalone sessions. Shared room commands are listed s
 | `/rtk [install, status, remove]` | Preview setup, inspect RTK detection or undo project setup |
 | `/git [status, init, log, …]` | Open the animated Git dashboard or run a repository action for the focused session |
 | `/refresh` | Rescan executable directories |
-| `/theme [matte, miku, teto, kagamine, gumi, system, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
+| `/theme [matte, miku, teto, kagamine, gumi]`, `/settings` | Change colors or dashboard preferences |
 | `/utility`, `/enhance` | Pick a utility model or enhance the current draft via F2 |
 | `/selection` | Configure conversation selection and clipboard |
 | `/animations [preset]` | Set motion intensity or choose a frame rate |
@@ -436,7 +435,7 @@ Each covered version receives an additional MIT grant on the second anniversary 
 
 Agentic adapts parts of [Charm's Crush](https://github.com/charmbracelet/crush/tree/46995314c5553e96f72e73a48e8d2ab1cc8feb34/internal/ui), including the frame renderer, list and completion components and gradients. See the [design history](docs/rights.md#design-history) for the transition to Agentic’s own workspace and motion scheduling. [NOTICE](NOTICE) also records the retired spinner and synchronization helpers. Crush also informed the editor, input routing, Markdown rendering and dialog layout. We thank Charmbracelet, Inc., Kujtim Hoxha and the Crush contributors. The [pinned upstream license](third_party/crush/LICENSE.md) is preserved with this repository.
 
-The System theme's animated, gradient-colored, block-shaded 3D distribution icon adapts the renderer from [areofyl/fetch](https://github.com/areofyl/fetch), copyright (c) 2026 areofyl and licensed under ISC. The full ISC text is retained in [LICENSE](LICENSE) and [third_party/fetch/LICENSE](third_party/fetch/LICENSE), and the provenance is recorded in [NOTICE](NOTICE). The original project uses the same heightmap relief, extruded point cloud, perspective projection, z-buffer, Blinn-Phong lighting and sub-cell shading approach.
+Custom fetch artwork uses a renderer adapted from [areofyl/fetch](https://github.com/areofyl/fetch), copyright (c) 2026 areofyl and licensed under ISC. The full ISC text is retained in [LICENSE](LICENSE) and [third_party/fetch/LICENSE](third_party/fetch/LICENSE), and the provenance is recorded in [NOTICE](NOTICE). The original project uses the same heightmap relief, extruded point cloud, perspective projection, z-buffer, Blinn-Phong lighting and sub-cell shading approach.
 
 Agentic adds independent multi-agent supervision, reconnectable sessions, agent discovery, PTY routing and structured ACP and Codex integrations. Crush's coding-agent loop, tools, LSP/MCP and permissions remain in Crush; Agentic uses its `crush` executable only as an optional PTY integration. There is frontend and chat-presentation overlap, so this is a technical distinction rather than a legal ruling on Competing Use. Agentic is unaffiliated with the upstream projects and CLI providers; no endorsement or partnership is claimed.
 

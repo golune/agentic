@@ -65,16 +65,18 @@ and stop the default clock when settled. Off and reduced motion remain static.
   selects a requested terminal after successful staging.
 - The [room protocol](rooms.md) is split between internal/collab for
   publication and recovery and internal/supervisor for scheduling and
-  transport. Private history stays in SQLite. The socket version is now 6.
+  transport. Private history stays in SQLite. The socket version is now 7.
   Finish live work and exit the previous supervisor before reusing its state.
   For a parallel trial give the new build independent XDG directories.
+
+See the [desktop workspace record](desktop.md) for later design, transport and measurement changes.
 
 ## Session control and usage
 
 - [x] Stable-ID actions, process termination and persistent removal
 - [x] Snapshot-driven usage, context and rate-limit display
 - [x] First-request naming for blank rooms and reviewed PTY requests
-- [x] Grouped navigation, theme-aware terminal cells and distro art
+- [x] Grouped navigation, theme-aware terminal cells and custom artwork
 - [x] Retire the old clock and record the [design history](rights.md#design-history)
 
 The native prompt ticket belongs to a process generation. A confirmed

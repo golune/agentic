@@ -160,14 +160,21 @@ switches immediately without a restart.
 rescans the user theme directory.
 .Ic /theme Cm validate Ar file
 checks one JSON theme file.
-.It Ic /theme Ar system
-Poll the terminal colorscheme with OSC color queries, detect the Linux
-distribution from
-.Pa /etc/os-release
-and derive a palette with distribution-brand accents and a gradient,
-block-shaded animated 3D fetch icon.
-Falls back to distro branding when terminal colors are unavailable and to a
-neutral Linux identity when detection or assets are missing.
+.It Ic /chat
+Browse AgenticChat or start a structured conversation with Alt+J.
+.It Ic /attach , /edit , /retry , /code
+Stage a project file, revise or repeat the last request, or copy fenced code.
+.It Ic /coordinate
+Review a task for a structured session, inspect status or cancel queued work.
+.It Ic /inbox
+Review questions and permission requests.
+Shift+Right opens the oldest request outside focused terminals.
+Enter shows responses and Escape defers.
+.It Ic /access
+Select manual review, an exact operation grant or confirmed full access.
+These modes govern only requests the agent sends to Agentic.
+.It Ic /library , /stats , /ideas
+Search sessions, inspect activity or request ideas from the utility model.
 .It Ic /prompt Op Ar text
 Edit the prefix for structured prompts and reviewed room PTY deliveries.
 Use
@@ -469,8 +476,8 @@ Other processes and writes outside the workspace remain uncoordinated.
 Review and remove worktrees manually.
 .El
 .Sh THEMES
-Built-in themes include matte (default), miku, teto, kagamine, gumi,
-system, dark, light and charm.
+Built-in themes include matte (default), miku, teto, kagamine and gumi.
+Removed presets fall back to Matte Graphite.
 User themes are plain JSON files in
 .Pa ~/.config/agentic/themes/ .
 Each file can define semantic palette colors, per-component styles, visual
@@ -491,15 +498,6 @@ See
 .Pa docs/themes.md
 for the complete schema and the copyable example theme at
 .Pa docs/examples/example-theme.json .
-The System theme polls terminal background, foreground and cursor colors,
-reads
-.Pa /etc/os-release ,
-looks for a known branding identity and applies a palette derived from the
-terminal colorscheme with brand accents.
-Its logo is colorized with a gradient, rendered with blocks and scaled with
-the terminal like character artwork.
-Terminal colors that are unavailable fall back to distro branding; an
-unknown or missing identification uses the generic Linux fallback.
 .Sh MOTION
 Use
 .Ic /animations

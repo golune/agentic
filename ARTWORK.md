@@ -323,8 +323,7 @@ procedural and contain no third-party character art. User themes may supply
 their own plain-text frames. Users are solely responsible for obtaining any
 rights required for artwork they add, share or distribute.
 
-7.2. The System theme's animated, gradient-colored, block-shaded 3D
-distribution icon is produced by `internal/theme/fetch.go`, a Go adaptation of
+7.2. User-defined fetch artwork is rendered by `internal/theme/fetch.go`, a Go adaptation of
 the relief renderer in [areofyl/fetch](https://github.com/areofyl/fetch),
 copyright (c) 2026 areofyl, licensed under the ISC license.
 

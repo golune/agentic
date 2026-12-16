@@ -597,8 +597,7 @@ private history pending that decision.
 
 ## Fetch artwork license review
 
-The System theme renders its animated, gradient-colored, block-shaded 3D
-distribution icon with `internal/theme/fetch.go`, adapted from
+Custom themes can render fetch artwork with `internal/theme/fetch.go`, adapted from
 [areofyl/fetch](https://github.com/areofyl/fetch), copyright (c) 2026
 areofyl. Upstream is ISC-licensed; the full ISC text and copyright notice
 are retained in `LICENSE` and `third_party/fetch/LICENSE`, with provenance

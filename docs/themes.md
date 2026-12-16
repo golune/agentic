@@ -7,8 +7,11 @@ share themes as plain JSON files without editing Agentic.
 
 ## Default appearance
 
-`/theme matte` selects the default near-black palette. Previously selected
-theme IDs continue to load. The branching symbol has a plain ASCII variant
+`/theme matte` selects Matte Graphite. See [migration](#migration) for retired IDs.
+The standard navigation uses Unicode. To use the optional icon set, choose
+JetBrainsMono Nerd Font Mono in your terminal profile and enable Nerd Font
+icons in `/settings`. Agentic cannot select the terminal font. The branching
+symbol on other themes and toolbar icons have a plain ASCII variant
 for TERM=dumb or AGENTIC_ASCII=1. Other interface glyphs still require UTF-8.
 Use `/animations off` for static rendering. The default matte dashboard clock
 sleeps when idle. Input and tab transitions use a 160 ms default.
@@ -35,7 +38,7 @@ AGENTIC_THEME_DIR="$HOME/dotfiles/agentic-themes" agentic
 
 Files with `.json` or `.theme` extensions are read. Invalid files are skipped
 with an explanatory notice; valid files still load. A configured theme that
-cannot be found or its artwork is unavailable falls back to `dark`.
+cannot be found or its artwork is unavailable falls back to `matte`.
 
 ## Runtime commands
 
@@ -43,7 +46,6 @@ cannot be found or its artwork is unavailable falls back to `dark`.
 | --- | --- |
 | `/theme` | Reload the user directory, then show all built-in and user themes |
 | `/theme <id>` | Switch immediately and record the selection |
-| `/theme system` | Detect the current Linux distribution and apply its adaptive theme |
 | `/theme reload` | Rescan the user theme directory and report loaded themes/errors |
 | `/theme validate <file>` | Validate one JSON theme file and report its id and label |
 
@@ -280,54 +282,14 @@ into your theme directory to use or customize it. It demonstrates:
 
 `/theme example-theme` works after copying the file into your theme directory.
 
-## System theme and distribution detection
+## Migration
 
-`/theme system` detects the distribution and builds a palette and 3D logo
-automatically.
-
-Detection order:
-
-1. `AGENTIC_DISTRO` environment variable (useful for previews/tests).
-2. `/etc/os-release` fields `ID`, `NAME`, `ID_LIKE`; then
-   `/usr/lib/os-release` if the first file is missing or unreadable.
-3. `AGENTIC_OS_RELEASE` can point to a specific os-release file instead.
-
-Recognized identities include Ubuntu, Debian, Fedora, Arch Linux, Gentoo,
-NixOS, openSUSE (including Tumbleweed/Leap), Alpine, Void Linux, Manjaro,
-Linux Mint, Pop!_OS, elementary OS, Kali Linux, CentOS/RHEL, Rocky Linux,
-AlmaLinux, Solus, EndeavourOS and Chimera Linux.
-
-The System theme polls the terminal's colorscheme with OSC 11/10/12 queries
-for background, foreground and cursor colors. It requests them when System is
-selected and re-polls every two seconds while it stays active. Background
-and foreground become the base surface and text colors; the cursor color is
-used as the accent when it remains readable. The distribution's primary and
-secondary brand colors are contrast-adjusted for the terminal background and
-provide remaining accents, selection, border and muted roles. When the
-terminal does not report colors, the palette falls back to the existing
-brand-derived dark/light scheme.
-
-The System artwork is an animated 3D fetch icon using the distribution's
-built-in plain-text logo, rendered with quadrant blocks (`"shading_mode":
-"blocks"`). The logo is colorized with a gradient built from the polled
-terminal colorscheme (foreground, cursor/accent and distro primary), with
-distro accent/primary as fallback. The renderer trims empty margins and centers each
-distribution silhouette in the character artwork slot. A small rocking
-motion around the x and y axes keeps the face visible. On taller screens
-a fixed caption identifies the distribution. Custom fetch art keeps its
-configured rotation. The System palette also applies to embedded terminals.
-
-Fallbacks:
-
-- Unknown distribution: uses its reported name (or `Linux`) and ID with a
-  neutral blue/violet palette and generic Linux icon.
-- Unknown hex brand colors: derived primary/secondary fallback.
-- Missing os-release, missing logo, or invalid branding: generic Linux
-  identity and built-in icon; startup is not blocked.
-- Terminal does not answer OSC color queries: the System palette and logo
-  fall back to distro branding instead of blocking or showing errors.
-- No runtime asset downloads are needed. Set `AGENTIC_DISTRO=ubuntu` (or
-  another id) to preview a distribution's System theme.
+Matte Graphite (`matte`) replaces the retired Candy, Midnight, Daylight and
+System presets. Configurations referencing `charm`, `dark`, `light` or
+`system` fall back to Graphite with a notice unless a valid custom theme
+provides that ID. The loader keeps custom JSON files. Terminal color queries
+and distribution detection have been removed. Existing fetch artwork in
+custom themes remains supported.
 
 ### Native terminal colors
 
@@ -345,10 +307,10 @@ Share the JSON file directly; it has no external references. For a theme
 collection, publish a directory of `*.json` files and tell users to place
 them in `~/.config/agentic/themes/` and run `/theme reload`. Keep the `id`
 unique across the collection. Built-in IDs (`matte`, `miku`, `teto`, `kagamine`,
-`gumi`, `system`, `dark`, `light`, `charm`) are reserved.
+`gumi`) are reserved.
 
 If a theme includes artwork you did not create, include its attribution and
-license with the theme. The built-in System theme's fetch renderer is
+license with the theme. The custom artwork fetch renderer is
 adapted from [areofyl/fetch](https://github.com/areofyl/fetch), copyright
 (c) 2026 areofyl, ISC license; see [LICENSE](../LICENSE),
 [third_party/fetch/LICENSE](../third_party/fetch/LICENSE) and
@@ -361,11 +323,8 @@ adapted from [areofyl/fetch](https://github.com/areofyl/fetch), copyright
   characters in artwork, and out-of-range artwork/effect values are rejected.
 - A valid theme in a directory with an invalid sibling still loads; the error
   is reported by `/theme reload` and startup continues.
-- If a selected custom theme is deleted, Agentic falls back to `dark` and
+- If a selected custom theme is deleted, Agentic falls back to `matte` and
   keeps running.
 - Artwork runs through the existing clock and motion presets. In reduced/off
   motion it stays static; this is expected.
-- `AGENTIC_THEME_DIR` affects discovery; `AGENTIC_DISTRO` and
-  `AGENTIC_OS_RELEASE` affect distribution detection for the System theme.
-- The System theme refreshes automatically when the terminal colorscheme
-  changes. If colors do not change, the polled palette stays cached.
+- Set `AGENTIC_THEME_DIR` to change theme discovery.
