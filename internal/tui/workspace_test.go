@@ -1,0 +1,116 @@
+package tui
+
+import (
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"github.com/golune/agentic/internal/session"
+)
+
+func workspace() session.Snapshot {
+	return session.Snapshot{Active: "room", Rooms: []session.Session{{ID: "room", Title: "Launch", Shared: true, Status: "running", Policy: session.DefaultPolicy(), Members: []session.Member{
+		{Name: "Nova", ID: "a", AgentID: "kilo-acp", State: "idle", PID: 1, Profile: session.Profile{Role: "Architect"}},
+		{Name: "North", ID: "b", AgentID: "codex-rpc", State: "working", PID: 2, Profile: session.Profile{Role: "Reviewer"}},
+		{Name: "Shell", ID: "c", AgentID: "freebuff", State: "PTY", PID: 3, Profile: session.Profile{Role: "Tester"}},
+	}}}}
+}
+func TestParticipantNavigation(t *testing.T) {
+	m, out := model(t)
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 25})
+	v := workspace()
+	m.Update(v)
+	press(m, tea.KeyF9)
+	if !m.inRail || !strings.Contains(frame(t, m), "Architect") {
+		t.Fatal(frame(t, m))
+	}
+	press(m, tea.KeyDown)
+	press(m, tea.KeyEnter)
+	if m.dialog == nil || m.dialog.token != "North" {
+		t.Fatal("structured target")
+	}
+	press(m, tea.KeyEsc)
+	typeText(m, "/ask @No")
+	press(m, tea.KeyEnter)
+	if !strings.Contains(m.notice, "ambiguous") || len(out) != 0 {
+		t.Fatal(m.notice)
+	}
+	typeText(m, "/ask @Nov")
+	press(m, tea.KeyTab)
+	if m.editor.Value() != "/ask @Nova " {
+		t.Fatal(m.editor.Value())
+	}
+	typeText(m, "review")
+	press(m, tea.KeyEnter)
+	if len(out) != 1 {
+		t.Fatal(len(out))
+	}
+	if q := <-out; q.Target != "Nova" || q.Text != "review" || q.Op != "send" {
+		t.Fatal(q)
+	}
+	typeText(m, "/ask @Shell")
+	press(m, tea.KeyEnter)
+	if len(out) != 2 {
+		t.Fatal(len(out))
+	}
+	<-out
+	if q := <-out; q.Op != "select" || q.ID != "c" || q.Width != 93 {
+		t.Fatal(q)
+	}
+	v.Active, v.RoomID = "c", "room"
+	v.Terminal = &session.Session{Title: "Shell", ID: "c", AgentID: "freebuff", PID: 3}
+	m.Update(v)
+	if s := frame(t, m); !strings.Contains(s, "F7 detach") || !strings.Contains(s, "Shell / Launch") {
+		t.Fatal(s)
+	}
+	press(m, tea.KeyF7)
+	found := false
+	for len(out) > 0 {
+		q := <-out
+		if q.Op == "select" && q.ID == "room" {
+			found = true
+		} else if q.Op != "resize" {
+			t.Fatal(q)
+		}
+	}
+	if !found {
+		t.Fatal("no return")
+	}
+	m.Update(workspace())
+	m.Update(tea.WindowSizeMsg{Width: 48, Height: 16})
+	press(m, tea.KeyF9)
+	if m.dialog == nil || m.dialog.name != "members" {
+		t.Fatal("narrow roster")
+	}
+}
+func TestWorkspaceFrames(t *testing.T) {
+	t.Setenv("TERM", "xterm-256color")
+	m, _ := model(t)
+	m.motion.t = 10
+	if m.animate() != nil {
+		t.Fatal("idle dashboard clock")
+	}
+	v := workspace()
+	stamp := time.Date(2026, 1, 1, 14, 7, 23, 0, time.Local).UnixMilli()
+	v.Messages = []session.Message{{CreatedMs: stamp, Role: "You", Text: "@North Check the release build"}, {CreatedMs: stamp + 1000, Role: "Assistant", Speaker: "North", Text: "I’ll check the build and run the tests."}, {CreatedMs: stamp + 2000, Role: "Command", Text: "go test ./..."}, {CreatedMs: stamp + 4000, Role: "Result", Text: "ok   example.org/workspace"}, {CreatedMs: stamp + 5000, Role: "Tool", ToolTitle: "Inspect", ToolStatus: "failed", ToolError: "fixture error"}}
+	for _, dim := range []struct {
+		name string
+		w, h int
+	}{{"dashboard", 92, 21}, {"room", 121, 26}, {"compact", 52, 19}} {
+		m.Update(tea.WindowSizeMsg{Width: dim.w, Height: dim.h})
+		if dim.name != "dashboard" {
+			m.Update(v)
+		}
+		s := frame(t, m)
+		if dim.name == "room" && (!strings.Contains(s, "14:07:23") || !strings.Contains(s, "fixture error")) {
+			t.Fatal(s)
+		}
+		if os.Getenv("AGENTIC_CAPTURE") == "1" {
+			if err := os.WriteFile("../../docs/frames/"+dim.name+".txt", []byte(s+"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}

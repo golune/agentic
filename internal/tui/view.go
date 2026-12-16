@@ -19,6 +19,7 @@ import (
 )
 
 type layout struct {
+	rail                                         image.Rectangle
 	side, chat, editor, menu, modal, items, home image.Rectangle
 	tabs                                         [tabCount]image.Rectangle
 	stride, first, sideFirst                     int
@@ -44,8 +45,16 @@ func (m *Model) resize() {
 		l.side = image.Rect(0, 1, sw, h-1)
 		l.sideFirst = max(0, m.index-max(1, (h-5)/2)+1)
 		x = sw + 1
+		if s := m.current(); s != nil && s.Shared && w >= 98 && h >= 10 && len(s.Members) > 0 {
+			l.rail = image.Rect(sw, 1, sw+min(30, w/4), h-1)
+			x = l.rail.Max.X + 1
+			m.participant = min(m.participant, len(s.Members)-1)
+		}
 	} else {
 		m.sidebar = false
+	}
+	if l.rail.Empty() || !m.sidebar {
+		m.inRail = false
 	}
 	m.editor.MaxHeight = min(m.cfg.Config().ComposerRows, max(1, h-7))
 	m.editor.SetWidth(w - x - 3)
@@ -261,17 +270,17 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 			}
 		}
 		if s.Shared {
-			footer = "/add   @mention   /mode   /queue   /groups   ^C stop   F5 manage"
+			footer = "F9 participants   /ask @name   /add   ^C stop   F5 manage"
 			if m.width < 64 {
-				footer = "/add  @name  /mode  /queue  ^C stop"
+				footer = "F9 agents  /ask  /add  ^C stop"
 			}
 		}
 		if m.Terminal != nil {
-			footer = "F7 room  F2 menu  F4 live"
+			footer = "F7 detach  F2 menu  F4 live"
 			if m.PendingPrompt != "" {
-				footer = "F8 deliver   F7 room   F4 live"
+				footer = "F8 deliver   F7 detach   F4 live"
 			} else if m.TurnToken != "" {
-				footer = "F8 share reply   F7 room   " + s.Phase
+				footer = "F8 share reply   F7 detach   " + s.Phase
 			}
 		} else if s.Shared {
 			for _, a := range s.Members {
@@ -285,7 +294,13 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 			footer = "F8 prefix  " + footer
 		}
 		if m.sidebar {
-			footer = "Agentic   ↑↓ navigate   Enter select   Esc return"
+			footer = "↑↓ navigate   Enter select   Esc return"
+			if !l.rail.Empty() {
+				footer = "→ participants   " + footer
+			}
+			if m.inRail {
+				footer = "← sessions   ↑↓ participants   Enter ask / attach   Esc return"
+			}
 		}
 		if s.Permission != "" {
 			footer = bold(c.Warning, "Approval pending   Ctrl+P review")
@@ -400,7 +415,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 		w := l.side.Dx()
 		for i, label := range []string{"⌂ Dashboard", m.gear() + " Settings"} {
 			fg := m.compFG(theme.ComponentSidebar, c.FG)
-			if m.sidebar && m.index == i-2 {
+			if m.sidebar && !m.inRail && m.index == i-2 {
 				fg = m.compFG(theme.ComponentSelected, c.Primary)
 				label = "› " + label
 			}
@@ -432,7 +447,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 				}
 			}
 			prefix := " "
-			if m.sidebar && i == m.index {
+			if m.sidebar && !m.inRail && i == m.index {
 				prefix = bold(c.Primary, "›")
 			}
 			row(scr, 0, y, w-1, prefix+icon+" "+clean(session.Short(v.Title)))
@@ -447,7 +462,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 				tint(scr, image.Rect(0, y, w, min(y+2, l.side.Max.Y)), m.compBG(theme.ComponentSelected, c.Selected), c.FG)
 			}
 		}
-		if s.Shared {
+		if !l.rail.Empty() {
 			m.drawMembers(scr, s)
 		}
 		tint(scr, l.side, m.compBG(theme.ComponentSidebar, c.Surface), c.FG)
@@ -463,7 +478,24 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 			title += m.styled(theme.ComponentMuted, c.Muted, false, fmt.Sprintf("  %s · %d queued", s.Policy.Mode, len(s.Pending)))
 		}
 	}
-	status := m.styled(theme.ComponentStatus, c.Success, false, s.State())
+	if m.Terminal != nil {
+		room := m.RoomID
+		for _, v := range m.Rooms {
+			if v.ID == m.RoomID {
+				room = v.Title
+				break
+			}
+		}
+		title = bold(c.Primary, clean(s.Title+" / "+room)) + paint(c.Muted, "  "+clean(s.AgentName+" · "+s.ID))
+	}
+	status := m.styled(theme.ComponentStatus, c.Muted, false, s.State())
+	if s.State() == "failed" {
+		status = bold(c.Error, "! failed")
+	} else if s.State() == "approval" {
+		status = bold(c.Warning, "! approval")
+	} else if s.State() == "completed" {
+		status = paint(c.Success, "✓ completed")
+	}
 	if m.native() && s.PID > 0 {
 		status = m.styled(theme.ComponentStatus, c.Primary, true, "◆ PTY")
 		if !m.direct() {
@@ -653,12 +685,14 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 	if pt.In(l.side) && y == 2 {
 		return m.command("settings", "")
 	}
-	if s := m.current(); s != nil && s.Shared && pt.In(l.side) && y >= m.rosterTop() {
-		i := (y - m.rosterTop() - 1) / 2
-		if y == m.rosterTop() {
+	if pt.In(l.rail) {
+		s := m.current()
+		if y < 3 {
 			return m.command("members", "")
 		}
+		i := m.railFirst() + (y-3)/3
 		if i < len(s.Members) {
+			m.participant = i
 			return m.command("ask", s.Members[i].Name)
 		}
 		return nil

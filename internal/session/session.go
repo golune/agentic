@@ -38,6 +38,7 @@ func (s Session) Structured() bool {
 func (s Session) ACP() bool { return adapters.For(s.AgentID).Protocol == adapters.ACP }
 
 type Member struct {
+	Assignment                     string
 	ID, AgentID                    string
 	Name, Agent, Model, State, CWD string
 	Profile                        Profile
@@ -49,6 +50,7 @@ type Member struct {
 }
 
 type Request struct {
+	Attach                     bool
 	Utility                    *utility.Config            `json:",omitempty"`
 	LearnedResumes             *[]adapters.ResumeTemplate `json:",omitempty"`
 	CustomAgents               *[]adapters.CustomAgent    `json:",omitempty"`

@@ -39,7 +39,7 @@ func (m *Model) roomCommand(name, arg string) {
 		}
 		m.SaveDraft()
 		defaults := m.cfg.Config().Defaults
-		m.request(session.Request{Op: "room", Text: arg, Defaults: &defaults})
+		m.request(session.Request{Op: "room", Text: arg, CWD: m.cwd, Defaults: &defaults})
 		return
 	case "rooms":
 		if arg == "" {
@@ -123,7 +123,32 @@ func (m *Model) roomCommand(name, arg string) {
 			return
 		}
 		who, body, _ := strings.Cut(arg, " ")
+		who = strings.TrimPrefix(who, "@")
+		var matches []session.Member
+		for _, a := range r.Members {
+			if strings.EqualFold(a.Name, who) {
+				matches = []session.Member{a}
+				break
+			}
+			if who != "" && strings.HasPrefix(strings.ToLower(a.Name), strings.ToLower(who)) {
+				matches = append(matches, a)
+			}
+		}
+		if len(matches) != 1 {
+			m.notice = "Unknown or ambiguous participant · /members"
+			return
+		}
+		member := matches[0]
+		who = member.Name
 		if strings.TrimSpace(body) == "" {
+			if name != "relay" && nativeMember(member) {
+				if member.PID == 0 {
+					m.notice = "Terminal offline · /restore"
+					return
+				}
+				m.openTerminal(who)
+				return
+			}
 			if name == "relay" {
 				m.show("relaytext", "Relay last answer to "+who+" · add instructions", nil)
 			} else {
@@ -136,7 +161,13 @@ func (m *Model) roomCommand(name, arg string) {
 			m.notice = "Discussion already running"
 			return
 		}
-		m.request(session.Request{Op: "send", ID: r.ID, Target: who, Text: body, Relay: name == "relay"})
+		q := session.Request{Op: "send", ID: r.ID, Target: who, Text: body, Relay: name == "relay"}
+		if nativeMember(member) && name == "ask" {
+			m.SaveDraft()
+			q.Attach = true
+			q.Width, q.Height = m.nativeSize()
+		}
+		m.request(q)
 	case "cancel":
 		m.op("interrupt", "")
 	case "disband":
@@ -148,62 +179,61 @@ func (m *Model) roomCommand(name, arg string) {
 	}
 }
 
-func (m *Model) rosterTop() int {
-	return 6 + 2*(len(m.Sessions)+len(m.Rooms)-m.layout.sideFirst)
+func (m *Model) moveParticipant(delta int) {
+	m.participant = max(0, min(m.participant+delta, len(m.current().Members)-1))
 }
+func (m *Model) railFirst() int { return max(0, m.participant-max(1, (m.layout.rail.Dy()-2)/3)+1) }
 
-// Keep the speaking order visible without reserving transcript space.
 func (m *Model) drawMembers(scr uv.Screen, s *session.Session) {
-	y := m.rosterTop()
-	side, c := m.layout.side, m.colors
-	if len(s.Members) == 0 || y+1 >= side.Max.Y {
-		return
-	}
-	row(scr, 2, y, side.Dx()-3, m.styled(theme.ComponentSidebar, c.Muted, true, "MEMBERS  ·  /ask"))
-	for i, a := range s.Members {
-		y = m.rosterTop() + 1 + 2*i
-		if y >= side.Max.Y {
+	r, c := m.layout.rail, m.colors
+	x, w := r.Min.X+1, r.Dx()-2
+	row(scr, x, 1, w, m.section("Participants · F9", w, nil))
+	for i := m.railFirst(); i < len(s.Members); i++ {
+		y := 3 + 3*(i-m.railFirst())
+		if y >= r.Max.Y {
 			break
 		}
-		mark, fg := "○", c.FG
-		if a.Profile.Avatar != "" {
-			mark = a.Profile.Avatar
-		}
-		if a.Profile.Color != "" {
-			fg = accent(a.Profile.Color, fg)
-		}
+		a := s.Members[i]
+		state, fg := a.State, c.Muted
 		if a.Profile.Muted {
-			mark, fg = "×", c.Muted
+			state = "muted"
+		} else if slices.Contains(s.Pending, a.Name) && !slices.Contains(s.Running, a.Name) {
+			state = "queued"
 		}
-		if slices.Contains(s.Pending, a.Name) && !a.Profile.Muted {
-			mark, fg = "◌", c.Muted
+		if state == "approval" || state == "deliver" || state == "review" {
+			fg = c.Warning
+			state = "! " + state
 		}
-		if slices.Contains(s.Running, a.Name) {
-			mark, fg = "◉", m.glow(float64(i))
-			if m.level() > 0 && !m.cfg.Config().QuietEffects {
-				seq, tone := m.signalStyle(a.State)
-				frames := []rune(seq)
-				mark, fg = string(frames[int(m.motion.t*9)%len(frames)]), tone
-			}
+		if state == "failed" {
+			fg = c.Error
 		}
-		if a.State == "failed" || a.State == "offline" || a.State == "approval" {
-			mark, fg = "!", c.Warning
+		if state == "completed" {
+			fg = c.Success
 		}
-		row(scr, 1, y, side.Dx()-2, m.styled(theme.ComponentSidebar, fg, true, mark+" "+clean(a.Name))+m.styled(theme.ComponentMuted, c.Muted, false, "  "+a.State))
-		if y+1 < side.Max.Y {
-			row(scr, 3, y+1, side.Dx()-4, m.styled(theme.ComponentMuted, c.Muted, false, clean(memberStats(a, m.cfg.Config().HideUsage))))
+		mark := " "
+		if m.inRail && m.participant == i {
+			mark = "›"
+		} else if slices.Contains(s.Running, a.Name) {
+			mark = "●"
+		}
+		role := a.Profile.Role
+		if role == "" {
+			role = a.Agent
+		}
+		if a.Assignment != "" {
+			role += " · " + a.Assignment
+		}
+		sw := min(w-4, ansi.StringWidth(state))
+		row(scr, x, y, w-sw-1, bold(c.Primary, mark+" "+clean(a.Name)))
+		row(scr, x+w-sw, y, sw, paint(fg, state))
+		if y+1 < r.Max.Y {
+			row(scr, x+2, y+1, w-2, paint(c.Muted, clean(string(adapters.For(a.AgentID).Protocol)+" · "+role)))
+		}
+		if m.inRail && m.participant == i {
+			tint(scr, image.Rect(x-1, y, r.Max.X, min(r.Max.Y, y+2)), c.Selected, c.FG)
 		}
 	}
-}
-
-func memberStats(a session.Member, hidden bool) string {
-	label := string(adapters.For(a.AgentID).Protocol) + " · " + a.Model
-	if !hidden && a.Used > 0 {
-		label = fmt.Sprintf("%d ctx · %s", a.Used, label)
-	} else if !hidden && a.Tokens > 0 {
-		label = fmt.Sprintf("%dt · %s", a.Tokens, label)
-	}
-	return label
+	tint(scr, r, m.raised(), c.FG)
 }
 
 // A narrow lane for active workers and upcoming turns. Animation stays

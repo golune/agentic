@@ -66,6 +66,9 @@ func (r *room) snapshot() session.Session {
 			cp := adapters.CloneResumeTemplate(*p.resumeConfirm)
 			member.ResumeProposal = &cp
 		}
+		if r.active[p] || slices.Contains(r.queue, p) {
+			member.Assignment = clip(r.question, 80)
+		}
 		v.Members = append(v.Members, member)
 		if r.active[p] {
 			v.Running = append(v.Running, p.Title)
@@ -148,7 +151,13 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 		r.queue = r.queue[1:]
 		return r.dispatch()
 	case "send":
-		return r.start(q)
+		if err := r.start(q); err != nil {
+			return err
+		}
+		if p := r.member(q.Target); q.Attach && p != nil && !p.Structured() && p.pending != "" {
+			return s.handle(c, session.Request{Op: "select", ID: p.ID, Width: q.Width, Height: q.Height})
+		}
+		return nil
 	default:
 		if r.busy() && q.Op != "disband" {
 			return errors.New("finish or cancel the discussion first")

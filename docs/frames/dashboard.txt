@@ -1,0 +1,21 @@
+  ╭┬╮ Agentic                                                      F5 Manage    ⚙ Settings  
+                                                                                            
+          ●                                                                                 
+        ╭─┼─╮  A G E N T I C                                                                
+        ● ● ●                                                                               
+        /work/猫                                                                            
+        ━━━━━━━━━━━━━━━━━━━━━━━━━                                                           
+             Start a session         Resume a session          Shared sessions              
+        › OpenAI Codex                                                          PTY         
+          OpenAI Codex                                                          RPC         
+                                                                                            
+                                                                                            
+                                                                                            
+                                                                                            
+                                                                                            
+                                                                                            
+                                                                                            
+ ▌                                                                                          
+ ▌› Enter to launch  ·  / for commands                                                      
+ ▌                                                                                          
+  Tab switch   ↑↓ choose   Enter open   / commands   ^N new   ^Q quit                       

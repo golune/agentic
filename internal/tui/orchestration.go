@@ -360,6 +360,9 @@ func (m *Model) suggest(text string) {
 	} else if !ok || strings.ContainsAny(query, " \n") {
 		return
 	}
+	if prefix == "/ask" {
+		query = strings.TrimPrefix(query, "@")
+	}
 	switch {
 	case prefix == "/mode":
 		opts = modeChoices()
@@ -370,7 +373,11 @@ func (m *Model) suggest(text string) {
 		slices.SortFunc(opts, func(a, b choice) int { return strings.Compare(a.value, b.value) })
 	case prefix == "@" || slices.Contains(memberFields, strings.TrimPrefix(prefix, "/")) || slices.Contains([]string{"/terminal", "/mention", "/delegate", "/ask", "/relay", "/remove", "/lead", "/context"}, prefix):
 		for _, a := range r.Members {
-			opts = append(opts, choice{a.Name, a.Name + "   " + a.Model + "   " + a.State})
+			target := a.Name
+			if prefix == "/ask" {
+				target = "@" + target
+			}
+			opts = append(opts, choice{target, target + "   " + a.Model + "   " + a.State})
 		}
 	default:
 		return

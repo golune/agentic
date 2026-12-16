@@ -50,7 +50,7 @@ var commands = append([]choice{
 	{"members", "Inspect shared agents"},
 	{"lead", "Move a member to the first turn"},
 	{"relay", "Send last reply to a member"},
-	{"ask", "Address one member"},
+	{"ask", "@name [message] · F9 participants"},
 	{"remove", "Stop a room member"},
 	{"rounds", "Rounds per discussion"},
 	{"cancel", "Cancel shared turn queue"},

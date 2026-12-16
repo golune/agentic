@@ -53,6 +53,8 @@ type Model struct {
 	Connect            func() (*json.Decoder, error)
 	scanned, linked    bool
 	sidebar, collapsed bool
+	inRail             bool
+	participant        int
 	positions          map[string]int
 	expanded           map[string]bool
 	toolExpanded       map[string]bool
@@ -329,6 +331,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.dialog = nil
 		}
 		if changed {
+			m.inRail = false
+			m.participant = 0
 			m.sidebar, m.menu, m.dialog, m.scroll = false, nil, nil, m.positions[v.Active]
 			m.chat = chatCache{}
 			m.editor.Reset()
@@ -413,6 +417,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.dialog.move(-d)
 		} else if m.menu != nil {
 			move(m.menu, -d)
+		} else if image.Pt(v.X, v.Y).In(m.layout.rail) {
+			m.sidebar, m.inRail = true, true
+			m.moveParticipant(-d)
 		} else if m.Active == "" {
 			if d > 0 {
 				m.moveHome(-1)
@@ -611,6 +618,16 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		}
 	}
 	switch key {
+	case "f9":
+		if s := m.current(); s != nil && s.Shared {
+			if m.layout.rail.Empty() {
+				return m.command("members", "")
+			}
+			m.menu = nil
+			m.inRail = !m.inRail
+			m.sidebar = m.inRail
+			return nil
+		}
 	case "f7":
 		if m.Terminal != nil || m.current() != nil && m.current().Shared {
 			m.openTerminal("")
@@ -705,6 +722,13 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	if m.menu != nil {
+		if key == "enter" && m.argument == "/ask " {
+			target := strings.TrimSpace(strings.TrimPrefix(m.editor.Value(), "/ask "))
+			m.menu = nil
+			m.argument = ""
+			m.editor.Reset()
+			return m.command("ask", target)
+		}
 		switch key {
 		case "esc":
 			m.menu = nil
@@ -775,7 +799,22 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	if m.sidebar {
+		if m.inRail {
+			switch key {
+			case "left":
+				m.inRail = false
+			case "esc":
+				m.sidebar = false
+			case "up", "down":
+				m.moveParticipant(direction(key))
+			case "enter":
+				return m.command("ask", m.current().Members[m.participant].Name)
+			}
+			return nil
+		}
 		switch key {
+		case "right":
+			m.inRail = !m.layout.rail.Empty()
 		case "up", "down":
 			m.index = min(max(-2, m.index+direction(key)), len(m.sideRows())-1)
 		case "esc":
