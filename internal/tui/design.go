@@ -51,7 +51,7 @@ func (m *Model) overview(d *dialog) string {
 		return ""
 	}
 	switch d.name {
-	case "manage", "sessions", "switch", "status":
+	case "manage", "sessions", "switch", "processes":
 		return fmt.Sprintf("%d sessions   ·   %d rooms   ·   %d detected integrations", len(m.Sessions), len(m.Rooms), m.installed)
 	case "settings":
 		c := m.cfg.Config()

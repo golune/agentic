@@ -321,6 +321,15 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.dialog = nil
 		}
 		m.Snapshot = v
+		if d := m.dialog; d != nil && d.name == "inspect" && d.token != "" {
+			d.review = "Session removed"
+			for _, s := range m.sideRows() {
+				if s.ID == d.token {
+					d.review = usageText(s)
+					break
+				}
+			}
+		}
 		if m.git != nil {
 			cur := m.current()
 			if m.Active != m.git.sessionID || cur == nil || cur.CWD != m.git.dir {
@@ -397,6 +406,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmd = m.edit(v)
 		}
 	case tea.MouseClickMsg:
+		if v.Button == tea.MouseRight {
+			m.contextAt(image.Pt(v.X, v.Y))
+		}
 		if v.Button == tea.MouseLeft {
 			if !m.beginSelection(image.Pt(v.X, v.Y)) {
 				m.react("open")
@@ -615,6 +627,11 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		}
 	}
 	switch key {
+	case "f10":
+		if !m.direct() {
+			m.activeActions()
+			return nil
+		}
 	case "f9":
 		if s := m.current(); s != nil && s.Shared {
 			if m.layout.rail.Empty() {

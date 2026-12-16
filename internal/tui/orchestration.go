@@ -75,7 +75,7 @@ func modeChoices() []choice {
 }
 
 func (m *Model) manage() {
-	opts := []choice{{"new", "Launch  ·  available agents"}, {"sessions", "Activity  ·  sessions and rooms"}, {"room", "Create shared session"}, {"rooms", "Browse shared sessions"}, {"resources", "CPU and memory  ·  live processes"}, {"globals", "Global prompt"}, {"defaults", "Default orchestration policy"}, {"settings", "Display and behavior"}}
+	opts := []choice{{"new", "Launch  ·  available agents"}, {"sessions", "Activity  ·  sessions and rooms"}, {"room", "Create shared session"}, {"rooms", "Browse shared sessions"}, {"status", "Usage  ·  tokens and limits"}, {"resources", "CPU and memory  ·  live processes"}, {"globals", "Global prompt"}, {"defaults", "Default orchestration policy"}, {"settings", "Display and behavior"}}
 	if r := m.selectedRoom(); r != nil {
 		opts = append([]choice{{"profile", "Members  ·  provider / model / roles"}, {"mode", "Orchestration  ·  " + r.Policy.Mode}, {"budget", "Limits and context"}, {"rename", "Rename " + session.Short(r.Title)}, {"duplicate", "Duplicate settings"}, {"archive", "Archive and stop"}, {"restore", "Restore offline members"}, {"delete", "Delete " + session.Short(r.Title)}}, opts...)
 	}

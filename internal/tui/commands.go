@@ -37,7 +37,7 @@ var commands = append([]choice{
 	{"resumes", "Learned PTY resume templates"},
 	{"detach", "Return to dashboard"},
 	{"resume", "Attach or relaunch"},
-	{"status", "Inspect processes"},
+	{"status", "Usage dashboard · tokens, context and limits"}, {"processes", "Inspect processes"}, {"actions", "Session actions · F10"},
 	{"resources", "Sample CPU and memory"},
 	{"broadcast", "All room members or standalone agents"},
 	{"refresh", "Scan for agents"},
@@ -271,7 +271,7 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 		}
 	case "help", "manage":
 		return m.command(value, "")
-	case "sessions", "switch", "status", "resources":
+	case "sessions", "switch", "processes", "resources":
 		m.selectSession(value)
 	default:
 		return m.command(d.name, value)
@@ -282,6 +282,36 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 func (m *Model) command(name, arg string) tea.Cmd {
 	m.sidebar = false
 	switch name {
+	case "actions":
+		m.activeActions()
+		return nil
+	case "status":
+		if arg != "" {
+			for _, s := range m.sideRows() {
+				if s.ID == arg || strings.EqualFold(session.Short(s.Title), arg) {
+					m.usage(s.ID)
+					return nil
+				}
+			}
+			m.notice = "Session not found"
+			return nil
+		}
+		if m.RoomID != "" {
+			m.usage(m.RoomID)
+		} else if m.Active != "" {
+			m.usage(m.Active)
+		} else {
+			var opts []choice
+			for _, s := range m.sideRows() {
+				opts = append(opts, choice{s.ID, session.Short(s.Title) + " · " + s.State()})
+			}
+			if len(opts) == 0 {
+				m.notice = "No sessions"
+				return nil
+			}
+			m.choose("Usage   /   Select session or room", opts, m.usage)
+		}
+		return nil
 	case "git":
 		return m.gitCommand(arg)
 	case "resumes":
@@ -393,7 +423,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 			}
 		}
 		m.notice = "Agent unavailable · /refresh"
-	case "sessions", "switch", "resume", "status", "resources":
+	case "sessions", "switch", "resume", "processes", "resources":
 		if name == "resume" && arg == "" {
 			if s := m.current(); s != nil && !s.Shared {
 				if s.PID == 0 {
@@ -426,7 +456,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 				continue
 			}
 			label := fmt.Sprintf("%s  %s  %s  %s", session.Short(s.Title), s.State(), s.ID, shortPath(s.CWD))
-			if name == "status" {
+			if name == "processes" {
 				label = fmt.Sprintf("%s  %s  PID %d  %s  %s", session.Short(s.Title), s.State(), s.PID, s.Model, s.Detail)
 			}
 			opts = append(opts, choice{s.ID, label})

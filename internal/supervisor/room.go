@@ -63,7 +63,7 @@ func (r *room) snapshot() session.Session {
 	}
 	v.Busy = r.busy()
 	for _, p := range r.members {
-		member := session.Member{ID: p.ID, AgentID: p.AgentID, Name: p.Title, Agent: p.AgentName, Model: p.modelName(), State: p.State(), CWD: p.CWD, Profile: p.profile, Tokens: p.Tokens, Used: p.Used, PID: p.PID, Models: p.Models}
+		member := session.Member{Limits: p.Limits, ID: p.ID, AgentID: p.AgentID, Name: p.Title, Agent: p.AgentName, Model: p.modelName(), State: p.State(), CWD: p.CWD, Profile: p.profile, Tokens: p.Tokens, Used: p.Used, Window: p.Window, PID: p.PID, Models: p.Models}
 		if p.PID != 0 && p.resumeConfirm != nil {
 			cp := adapters.CloneResumeTemplate(*p.resumeConfirm)
 			member.ResumeProposal = &cp
@@ -256,12 +256,15 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 				s.terminate(p)
 			}
 			s.rooms = slices.Delete(s.rooms, i, i+1)
+			s.deleteHistory("room", r.ID)
 			for v := range s.clients {
 				if v.active == r.ID {
 					v.active = ""
 				}
 			}
-			c.active = ""
+			if c.active == r.ID {
+				c.active = ""
+			}
 		default:
 			return errors.New("use /members, /remove or /disband in a shared session")
 		}

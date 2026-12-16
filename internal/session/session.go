@@ -12,6 +12,8 @@ import (
 
 // Session is a value snapshot, never a pointer to mutable process state.
 type Session struct {
+	NameNote                                                    string
+	Limits                                                      LimitsSnapshot
 	Untitled, Naming                                            bool
 	Policy                                                      Policy
 	Archived, Paused                                            bool
@@ -37,12 +39,19 @@ func (s Session) Structured() bool {
 }
 func (s Session) ACP() bool { return adapters.For(s.AgentID).Protocol == adapters.ACP }
 
+type LimitWindow struct {
+	UsedPercent                  *float64
+	WindowDurationMins, ResetsAt int64
+}
+type LimitsSnapshot struct{ Primary, Secondary LimitWindow }
+
 type Member struct {
+	Limits                         LimitsSnapshot
 	Assignment                     string
 	ID, AgentID                    string
 	Name, Agent, Model, State, CWD string
 	Profile                        Profile
-	Tokens, Used                   int64
+	Tokens, Used, Window           int64
 	PID                            int
 	Models                         []string
 	// ResumeProposal asks the user to confirm an inferred PTY resume.

@@ -270,6 +270,7 @@ func (p *process) receive(b []byte) {
 			Data                 []struct{ ID, Model string }
 		}
 		Params struct {
+			RateLimits                               session.LimitsSnapshot
 			Delta, Message, ThreadID, TurnID, ItemID string
 			TokenUsage                               struct {
 				Last, Total        struct{ TotalTokens int64 }
@@ -392,6 +393,10 @@ func (p *process) receive(b []byte) {
 		return
 	}
 	v := m.Params
+	if m.Method == "account/rateLimits/updated" {
+		p.Limits = v.RateLimits
+		return
+	}
 	if p.room != nil {
 		turn := v.TurnID
 		if turn == "" {

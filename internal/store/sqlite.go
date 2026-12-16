@@ -406,3 +406,13 @@ func (s *Store) DeleteHistory(kind, id string) error {
 	_, err := s.History.Exec(`DELETE FROM histories WHERE kind = ? AND id = ?`, kind, id)
 	return err
 }
+
+// DeleteSession removes the transcript first. The separate metadata database
+// retains the session for a retry if either operation fails.
+func (s *Store) DeleteSession(id string) error {
+	if err := s.DeleteHistory("session", id); err != nil {
+		return err
+	}
+	_, err := s.Sessions.Exec("DELETE FROM sessions WHERE id = ?", id)
+	return err
+}

@@ -48,6 +48,7 @@ type hub struct {
 	limit      int
 }
 type process struct {
+	removing                       bool
 	cancelName                     context.CancelFunc
 	pending, ticket                string
 	quiet                          *time.Timer
@@ -148,6 +149,9 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 		for _, p := range room.members {
 			if p.ID == v.active && !p.Structured() {
 				view := p.Session
+				if view.Model == "" {
+					view.Model = p.reportedModel
+				}
 				if p.PID != 0 && p.resumeConfirm != nil {
 					cp := adapters.CloneResumeTemplate(*p.resumeConfirm)
 					view.ResumeProposal = &cp
@@ -164,6 +168,9 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 	}
 	for _, p := range s.sessions {
 		view := p.Session
+		if view.Model == "" {
+			view.Model = p.reportedModel
+		}
 		if p.PID != 0 && p.resumeConfirm != nil {
 			cp := adapters.CloneResumeTemplate(*p.resumeConfirm)
 			view.ResumeProposal = &cp
@@ -293,6 +300,24 @@ func (s *hub) handle(c *client, r session.Request) error {
 	for _, p := range rows {
 		if p.ID != r.ID {
 			continue
+		}
+		if p.removing {
+			return errors.New("session removal in progress")
+		}
+		if r.Op == "forget" {
+			if p.room != nil {
+				return errors.New("remove participants from their room")
+			}
+			if p.cancelName != nil {
+				p.cancelName()
+				p.cancelName = nil
+			}
+			p.restart, p.Naming, p.removing = false, false, true
+			if p.PID == 0 {
+				return s.forget(p)
+			}
+			s.terminate(p)
+			return nil
 		}
 		switch r.Op {
 		case "select", "resize":
@@ -489,6 +514,8 @@ func (s *hub) launch(p *process) (err error) {
 	if p.hub == nil {
 		p.hub = s
 	}
+	p.Limits = session.LimitsSnapshot{}
+	p.reportedModel = ""
 	p.Phase, p.Models, p.Tokens, p.Used, p.Window = "", nil, 0, 0, 0
 	p.Status, p.Detail, p.Permission, p.RequestID, p.Busy = "starting", "", "", "", false
 	defer func() {
@@ -679,6 +706,16 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 		p.clearTurn()
 		p.room.advance(p)
 	}
+	if p.removing {
+		if err := s.forget(p); err != nil {
+			for c := range s.clients {
+				c.notice = err.Error()
+			}
+		}
+		s.notify()
+		s.checkIdle()
+		return
+	}
 	if !p.restart && !p.Structured() {
 		if transcript == "" || !adapters.HasResumeHint(transcript) {
 			if p.ptyTranscript != "" {
@@ -713,4 +750,27 @@ func (s *hub) terminate(p *process) {
 			_ = syscall.Kill(-p.PID, syscall.SIGKILL)
 		}
 	})
+}
+
+// Finish removal only after Wait has reaped the process and drained its output.
+// Keeping the process registered also keeps the supervisor alive during SIGTERM.
+func (s *hub) forget(p *process) error {
+	i := slices.Index(s.sessions, p)
+	if i < 0 || p.PID != 0 {
+		return errors.New("session still active or already removed")
+	}
+	if s.store != nil {
+		if err := s.store.DeleteSession(p.ID); err != nil {
+			p.removing = false
+			return fmt.Errorf("session stopped, retry removal: %w", err)
+		}
+	}
+	s.sessions = slices.Delete(s.sessions, i, i+1)
+	for c := range s.clients {
+		delete(c.views, p.ID)
+		if c.active == p.ID {
+			c.active = ""
+		}
+	}
+	return nil
 }

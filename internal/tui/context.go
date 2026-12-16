@@ -1,0 +1,189 @@
+package tui
+
+import (
+	"fmt"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/session"
+	"image"
+	"strings"
+	"time"
+)
+
+func (m *Model) contextAt(pt image.Point) {
+	l := m.layout
+	if m.dialog != nil || m.git != nil || m.menu != nil {
+		return
+	}
+	switch {
+	case pt.In(l.side) && pt.Y >= 5:
+		i := l.sideFirst + (pt.Y-5)/2
+		if rows := m.sideRows(); i < len(rows) {
+			m.actions(rows[i])
+		}
+	case m.Active == "" && pt.In(l.home) && l.stride > 0 && dashboardTab((pt.X-l.home.Min.X+m.slideOffset())/l.home.Dx()) == m.dashboard.tab:
+		n := (pt.Y - l.home.Min.Y) / l.stride
+		i := l.first + n
+		if n >= l.home.Dy()/l.stride || i >= m.homeCount(m.dashboard.tab) {
+			return
+		}
+		switch m.dashboard.tab {
+		case resumeTab:
+			m.actions(m.Sessions[i])
+		case sharedTab:
+			if i > 0 {
+				m.actions(m.Rooms[i-1])
+			}
+		}
+	case pt.Y == 1 && m.current() != nil:
+		m.activeActions()
+	}
+}
+
+func (m *Model) activeActions() {
+	if m.sidebar && !m.inRail && m.index >= 0 && m.index < len(m.sideRows()) {
+		m.actions(m.sideRows()[m.index])
+		return
+	}
+	if m.RoomID != "" {
+		for _, r := range m.Rooms {
+			if r.ID == m.RoomID {
+				m.actions(r)
+				return
+			}
+		}
+	}
+	if s := m.current(); s != nil {
+		m.actions(*s)
+		return
+	}
+	m.notice = "Right-click a saved session or room"
+}
+
+// Bind every callback to the original immutable ID, even if rows reorder.
+func (m *Model) actions(s session.Session) {
+	title := clean(session.Short(s.Title))
+	kind := "Session"
+	opts := []choice{{"open", "Open"}, {"usage", "Usage and process details"}, {"rename", "Rename"}}
+	if s.Shared {
+		kind = "Room"
+		opts = append(opts, choice{"activity", "Inspect collaboration timeline"}, choice{"duplicate", "Duplicate settings"}, choice{"restore", "Start offline members"}, choice{"archive", "Archive and stop members"}, choice{"disband", "Remove room and stop members…"})
+	} else {
+		if s.PID == 0 {
+			opts = append(opts, choice{"resume", "Resume session"})
+		} else {
+			opts = append(opts, choice{"stop", "Stop process · keep session"})
+		}
+		opts = append(opts, choice{"restart", "Restart with fresh history…"}, choice{"clear", "Clear transcript…"}, choice{"forget", "Remove session and stop process…"})
+	}
+	m.choose(kind+"   /   "+title, opts, func(op string) {
+		send := func(text string) { m.request(session.Request{ID: s.ID, Op: op, Text: text}) }
+		switch op {
+		case "open":
+			m.selectSession(s.ID)
+		case "usage":
+			m.usage(s.ID)
+		case "rename", "duplicate":
+			initial := title
+			if op == "duplicate" {
+				initial += " copy"
+			}
+			m.inputValue(kind+"   /   "+op, initial, func(text string) {
+				if strings.TrimSpace(text) != "" {
+					send(text)
+				}
+			})
+		case "resume":
+			m.selectSession(s.ID)
+			send("")
+		case "activity", "restore":
+			send("")
+		default:
+			warning := map[string]string{"forget": "Stop and permanently remove session and local transcript", "disband": "Stop all members and remove room and local transcript", "clear": "Erase local transcript", "restart": "Discard history and start a new process", "archive": "Stop all members and archive room", "stop": "Stop process and keep session"}[op]
+			m.choose(warning+" · "+title, []choice{{"back", "Cancel"}, {"yes", "Confirm · " + warning}}, func(answer string) {
+				if answer == "yes" {
+					send("")
+				}
+			})
+		}
+	})
+}
+
+func usageText(s session.Session) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s   ·   %s\n%s\n", clean(session.Short(s.Title)), s.State(), clean(shortPath(s.CWD)))
+	if s.Naming {
+		b.WriteString("Generating title…\n")
+	} else if s.NameNote != "" {
+		b.WriteString(clean(s.NameNote) + "\n")
+	}
+	report := func(name, id, model, state string, pid int, tokens, used, window int64, limits session.LimitsSnapshot) {
+		if model == "" {
+			model = "agent default"
+		}
+		fmt.Fprintf(&b, "\n%s   ·   %s   ·   %s\n%s", clean(name), adapters.For(id).Protocol, clean(model), state)
+		if pid > 0 {
+			fmt.Fprintf(&b, "   PID %d", pid)
+		}
+		b.WriteString("\n")
+		if adapters.For(id).Protocol == adapters.Native {
+			b.WriteString("Usage unavailable · native terminal\n")
+			return
+		}
+		if tokens > 0 {
+			scope := "Thread"
+			if adapters.For(id).Protocol == adapters.ACP {
+				scope = "Last turn"
+			}
+			fmt.Fprintf(&b, "%s tokens   %d\n", scope, tokens)
+		} else {
+			b.WriteString("Tokens   not reported\n")
+		}
+		if window > 0 && used >= 0 {
+			ratio := float64(used) / float64(window)
+			n := min(16, int(min(1.0, ratio)*16))
+			fmt.Fprintf(&b, "Context   %s%s  %.0f%%   %d / %d\n", strings.Repeat("━", n), strings.Repeat("·", 16-n), ratio*100, used, window)
+		} else {
+			b.WriteString("Context   not reported\n")
+		}
+		for _, v := range []session.LimitWindow{limits.Primary, limits.Secondary} {
+			if v.UsedPercent == nil || *v.UsedPercent < 0 || *v.UsedPercent > 100 {
+				continue
+			}
+			fmt.Fprintf(&b, "Limit   %.0f%% left", 100-*v.UsedPercent)
+			if v.WindowDurationMins > 0 {
+				fmt.Fprintf(&b, "   %d min", v.WindowDurationMins)
+			}
+			if v.ResetsAt > 0 {
+				fmt.Fprintf(&b, "   resets %s", time.Unix(v.ResetsAt, 0).Local().Format("Jan 2 15:04"))
+			}
+			b.WriteString("\n")
+		}
+	}
+	if s.Shared {
+		fmt.Fprintf(&b, "Room   %s   ·   %d active   ·   %d queued\nCycle   %d reported tokens", s.Policy.Mode, len(s.Running), len(s.Pending), s.Spent)
+		if s.Policy.Tokens > 0 {
+			fmt.Fprintf(&b, " / %d", s.Policy.Tokens)
+		}
+		if s.Cost > 0 {
+			fmt.Fprintf(&b, "   ~$%.4f", float64(s.Cost)/1e6)
+		}
+		b.WriteString("\n")
+		for _, a := range s.Members {
+			report(a.Name, a.AgentID, a.Model, a.State, a.PID, a.Tokens, a.Used, a.Window, a.Limits)
+		}
+	} else {
+		report(s.AgentName, s.AgentID, s.Model, s.State(), s.PID, s.Tokens, s.Used, s.Window, s.Limits)
+	}
+	return b.String()
+}
+func (m *Model) usage(id string) {
+	for _, s := range m.sideRows() {
+		if s.ID == id {
+			m.inspect(usageText(s))
+			m.dialog.title = "Usage   /   Last reported"
+			m.dialog.token = id
+			return
+		}
+	}
+	m.notice = "Session unavailable"
+}
