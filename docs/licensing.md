@@ -1,3 +1,5 @@
+> This audit describes a specific historical revision. Start with the [license guide](rights.md) for the current source tree.
+
 # Publication, licensing and interoperability audit
 
 Reviewed 2026-12-16 against Agentic HEAD `6fb19de`, the current tree, the

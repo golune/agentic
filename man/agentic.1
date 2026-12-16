@@ -1,4 +1,4 @@
-.Dd December 15, 2026
+.Dd December 16, 2026
 .Dt AGENTIC 1
 .Os
 .Sh NAME
@@ -319,6 +319,12 @@ Use Tab to complete commands and member names.
 .Bl -tag -width "/permissions"
 .It Ic /room Op Ar name
 Create an empty room.
+With a name, use the launch directory.
+Without a name, choose the session directory interactively.
+.It Ic /activity Op Ar filter
+Inspect ordered metadata filtered by nickname, event type or request ID.
+.It Ic /about
+Display project identity and license references.
 .It Ic /rooms Op Ar name
 Browse or select a room.
 .It Ic /manage , /rename , /duplicate
@@ -330,7 +336,8 @@ Choose an integration, nickname, directory and optional model.
 Base names prefer structured integrations.
 Use codex-rpc or codex-pty to select explicitly.
 .It Ic /terminal Op Ar name
-Open a native member with F7 and use F7 again to return.
+Open a native member with F7 and use F7 again to detach without stopping it.
+F9 focuses the room participants or opens a picker in compact layouts.
 F2 opens Agentic commands inside a terminal.
 .It Ic /deliver
 At a ready, empty CLI prompt use F8 to review and send the queued prompt,
@@ -358,6 +365,8 @@ Provider authentication and routing remain with the CLI.
 Move a member first, suspend participation or enable it again.
 .It Ic /mention , /ask , /delegate
 Address one member by nickname followed by the task.
+Use /ask @name to open an input or attach to a native terminal.
+Use /ask @name message to submit or stage for human review.
 The shortcut is
 .Sy @name message .
 All replies remain visible in the room.
@@ -448,7 +457,7 @@ Other processes and writes outside the workspace remain uncoordinated.
 Review and remove worktrees manually.
 .El
 .Sh THEMES
-Built-in themes include miku (default showcase), teto, kagamine, gumi,
+Built-in themes include matte (default), miku, teto, kagamine, gumi,
 system, dark, light and charm.
 User themes are plain JSON files in
 .Pa ~/.config/agentic/themes/ .
@@ -484,7 +493,7 @@ Use
 .Ic /animations
 for intensity, reduced motion or frame rate.
 Settings include effect duration from 100 to 3000 milliseconds.
-Normal and maximal motion loop continuously on the dashboard.
+The matte dashboard stops animating after transitions.
 The clock sleeps in idle sessions once effects settle.
 .Sh FILES
 .Bl -tag -width Ds
@@ -496,11 +505,14 @@ overrides the base configuration directory.
 .It Pa ~/.config/agentic/themes/
 User theme JSON files, loaded on startup and by
 .Ic /theme Cm reload .
+.It Pa .agentic/rooms/<room-id>/
+Session-local protocol.json and generated AGENTS.md with public names and roles.
+The root instruction file remains untouched.
+.It Pa ~/.local/state/agentic/
+Private sessions.db, rooms.db and history.db under the XDG state directory.
+Approval requests and queues reside in memory.
 .It Pa ~/.local/state/agentic/run/
-Private supervisor socket and recent standalone launch metadata.
-Room definitions and profiles live in
-.Pa rooms.json .
-Transcripts, approval requests and queues reside in memory.
+Fallback socket directory when XDG_RUNTIME_DIR is unset.
 Restored definitions stay offline until explicitly launched.
 Once no clients or live processes remain, the supervisor exits after
 approximately five seconds.

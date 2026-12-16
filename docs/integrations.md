@@ -6,6 +6,14 @@ central catalogue in `internal/discovery/catalog.go`; custom integrations are
 registered by the user through `/agent add` and stored in `agentic.json` under
 `custom_agents`.
 
+## Rooms
+
+All room-capable integrations use the [same protocol](rooms.md). ACP and RPC
+receive structured prompts. Native terminals require reviewed interaction.
+The mixed-room tests exercise simulated transports. The binary test attaches
+to an actual Linux PTY running a local shell fixture. Neither requires
+credentials or proves compatibility with every version of an external CLI.
+
 ## Verification status
 
 The columns below are deliberately separate:

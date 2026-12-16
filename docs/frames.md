@@ -1,5 +1,17 @@
 # Terminal captures
 
+## Matte workspace
+
+These SVGs export the terminal cell colors and text from deterministic Go fixtures. Font metrics depend on the viewer. [Plain dashboard](frames/dashboard.txt) · [Room](frames/room.txt) · [Compact](frames/compact.txt)
+
+![Dashboard](frames/dashboard.svg)
+
+![Room](frames/room.svg)
+
+![Compact](frames/compact.svg)
+
+## Earlier releases and optional artwork
+
 The production binary ran in Linux PTYs with isolated homes and fixture
 agents. Charm CVT decoded the emitted terminal stream. These images render
 the resulting cells in DejaVu Sans Mono, without the hardware cursor.

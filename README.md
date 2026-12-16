@@ -1,29 +1,22 @@
 # Agentic
 
-<details>
-<summary><strong>NOTICE REGARDING PROJECT SCOPE, INTENDED PURPOSE, AND INTEROPERABILITY</strong></summary>
+![Agentic branching mark](docs/agentic.svg)
 
-> Agentic is an independent, general-purpose orchestration and integration environment designed to facilitate the concurrent operation, coordination, management, and interoperability of independently developed artificial intelligence coding agents, language-model interfaces, and associated development tools.
->
-> **Agentic is not itself intended to constitute, represent, or operate as a substitute for any underlying coding agent, nor is it developed for the purpose of displacing, superseding, or rendering redundant the independently developed software with which it interoperates.** Its functionality is principally concerned with providing an extensible environment through which such software may be invoked, operated, coordinated, and managed, without requiring the underlying tools to surrender their respective identities, implementations, execution models, or independent functionality.
->
-> The project is expressly designed to be complementary to, rather than inherently substitutive of, the software it integrates with. Its integrations are intended to facilitate interoperability and coexistence, including the concurrent use of Agentic alongside supported third-party applications. The availability of an integration, adapter, protocol implementation, or execution interface shall not, in and of itself, be construed as an assertion that Agentic replaces, incorporates, supersedes, or assumes ownership of the independently developed software exposed through such functionality.
->
-> All integrated third-party applications, agents, services, protocols, and associated intellectual property remain subject to their respective ownership, licensing arrangements, terms of use, and applicable restrictions. Agentic does not purport to relicense, acquire ownership of, or independently grant rights to third-party software merely by providing mechanisms for its integration or operation.
->
-> Unless expressly stated otherwise, references to third-party products, projects, organizations, trademarks, or services are provided solely for identification, compatibility, attribution, and interoperability purposes. Such references do not imply sponsorship, endorsement, authorization, partnership, or affiliation.
->
-> Nothing in this notice shall be interpreted as modifying, superseding, waiving, or expanding the terms of any applicable software license, third-party agreement, or intellectual property right. The licensing terms governing Agentic and its respective components remain controlling and independently applicable.
->
-> **In summary, Agentic is intended to provide an environment for coding agents, not to become another coding agent at their expense.**
+Run coding agents in one terminal, move between sessions, and coordinate
+work in shared rooms. Each agent runs in its own process. Keep native CLIs
+interactive or use structured conversations with tool results and approvals.
 
-</details>
+Maintained by [golune](https://github.com/golune/agentic) ·
+[Build](#build-and-run) · [Room guide](docs/rooms.md) ·
+[Terminal gallery](docs/frames.md) · [Architecture and measurements](docs/overhaul.md) ·
+[Contributing](CONTRIBUTING.md) · [License guide](docs/rights.md)
 
-Agentic runs multiple coding CLIs in one full-screen terminal dashboard. Each session has an independent process, directory, model setting, draft and output. You can leave the dashboard and reconnect from another terminal on the same machine.
+![A room in the matte theme with three participating agents](docs/frames/room.svg)
 
-Agentic is an independent project maintained at [github.com/golune/agentic](https://github.com/golune/agentic). Its Go module is `github.com/golune/agentic`. Kilo Code and Kilo Gateway are optional third-party integrations, not the project's identity or owner.
-
-[Captured terminal frames](docs/frames.md) · [Git integration](docs/git.md) · [Architecture audit](docs/audit.md) · [License and credits](#licensing-and-acknowledgments)
+Agentic is independent. Integrations are optional and retain their own
+identities, terms and authentication. Compatibility implies no affiliation.
+The source-available distribution includes attributed UI adaptations.
+See [licensing and acknowledgments](#licensing-and-acknowledgments).
 
 ## Contents
 
@@ -45,7 +38,7 @@ Agentic is an independent project maintained at [github.com/golune/agentic](http
 - **Git integration.** Every action uses the focused session's working directory. `/git status` opens an animated dashboard that refreshes only while visible. Use the `/git` namespace for inspection, staging, commits, branches, remotes, stashes, tags and recovery, with confirmations for destructive actions.
 - **Native prompts and RTK.** Press **F8** to insert the global prompt prefix into an idle CLI. Use `/instructions` to create project-local `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` snapshots. Preview and manage RTK setup, detection and removal per project.
 - **Conversation selection and scrolling.** Select structured messages with mouse drag, double-click or triple-click. Copy soft-wrap-aware text locally or through OSC 52. Scroll structured and PTY history, with **Alt+wheel** for primary history during mouse capture.
-- **Appearance and theming.** Choose character themes, a terminal-adaptive System theme with an animated 3D distribution icon, or simple dark, light and charm themes. Create shareable JSON themes with animation, effects, particle and artwork definitions. Control motion presets, frame rate and reduced motion.
+- **Appearance and theming.** Start with matte black or choose character themes, a terminal-adaptive System theme with an animated 3D distribution icon, or simple dark, light and charm themes. Create shareable JSON themes with animation, effects, particle and artwork definitions. Control motion presets, frame rate and reduced motion.
 - **Searchable settings and global prompts.** Edit preferences through `/settings`, including display, motion, composer, scrollback and room defaults. Set a global prompt prefix with `/prompt`.
 - **Local single-binary architecture.** Run one Go binary with no browser or JavaScript runtime dependency. A detached supervisor owns processes over a private Unix socket, so dashboards can disconnect and reconnect.
 - **Documentation and verification.** Read the [manual](man/agentic.1), [captured frames](docs/frames.md), [integration catalogue](docs/integrations.md), [theming guide](docs/themes.md) and [Git guide](docs/git.md). Build and test locally with the included checks and benchmark harness.
@@ -59,11 +52,11 @@ CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o agentic ./cmd/agentic
 ./agentic
 ```
 
-For a user-local installation from the canonical repository, run `go install github.com/golune/agentic/cmd/agentic@latest`; from a checkout, `go install ./cmd/agentic` also works. Put `$(go env GOPATH)/bin` on PATH if you haven't set GOBIN. The reference checkout is optional. The application has no browser or JavaScript runtime dependency. Individual agents may have their own requirements.
+For a user-local installation from the canonical repository, run `go install github.com/golune/agentic/cmd/agentic@latest`; from a checkout, `go install ./cmd/agentic` also works. Put `$(go env GOPATH)/bin` on PATH if you haven't set GOBIN. The application has no browser or JavaScript runtime dependency. Individual agents may have their own requirements.
 
 Read the [manual](man/agentic.1) with `man ./man/agentic.1`. Install it with `make install-man PREFIX="$HOME/.local"`. When upgrading, finish any running work and close the old supervisor before using new room commands. It exits automatically after all agents and dashboards close.
 
-![Agentic dashboard with fixture agents](docs/frames/home.png)
+![Agentic dashboard with fixture agents](docs/frames/dashboard.svg)
 
 Hatsune Miku, Kagamine Rin and Kagamine Len © Crypton Future Media, Inc. 2007. These fan animations depict Crypton Future Media, Inc.'s characters under the [Piapro Character License](https://piapro.jp/license/pcl). GUMI (Megpoid) © INTERNET Co., Ltd.; character use under [INTERNET's character guidelines](https://www.ssw.co.jp/products/vocal/character_guideline.html). See [artwork terms and credits](ARTWORK.md).
 
@@ -118,6 +111,11 @@ In structured sessions, **Ctrl+P** opens the pending permission request. Inspect
 
 ## Controls
 
+The footer follows focus. F5 opens workspace management. F2 opens the
+command palette even inside a terminal. Structured events show local time
+at first receipt. Old events without a recorded time stay unmarked. F6
+expands secondary output. Failures stay visible when folding a cycle.
+
 | Key | Action |
 |---|---|
 | F2 | Agentic palette, with optional leading slash and arguments |
@@ -130,6 +128,8 @@ In structured sessions, **Ctrl+P** opens the pending permission request. Inspect
 | Enter / Alt+Enter | Submit / insert newline in the composer |
 | / in the composer | Search commands, ↑/↓ to select, Tab to complete, Enter to run |
 | Tab / Esc | Switch dashboard tabs or toggle the structured sidebar / dismiss a menu |
+| F7 / F8 | Attach or detach a room terminal / review delivery or publish a reply |
+| F9 | Focus participants or open the compact room picker |
 | F6 / Ctrl+P | Expand or collapse structured tool blocks / review approval |
 | Ctrl+C | Clear composer or interrupt when empty. In PTY focus the CLI receives it |
 
@@ -173,7 +173,8 @@ All visual styling flows through [internal/theme](internal/theme): built-in and 
 
 | Command | Palette and animation |
 |---|---|
-| `/theme miku` | Hatsune Miku in cyan and pink, with a wink and peace sign. Default showcase |
+| `/theme matte` | Default matte black, neutral surfaces and semantic status colors |
+| `/theme miku` | Hatsune Miku in cyan and pink, with a wink and peace sign. |
 | `/theme teto` | Crimson and brass, bouncing curls and thumbs-down gesture |
 | `/theme kagamine` | Yellow, gold, amber and white. Rin and Len take turns every 5.6 seconds through a spinning portal |
 | `/theme gumi` | Green, lime and orange. GUMI winks, sings into a microphone and opens her arms |
@@ -190,7 +191,7 @@ Character art appears on the dashboard at 72 × 17 or larger. Smaller layouts ke
 
 ### Animations and motion
 
-New configurations use the Hatsune Miku theme and maximal motion at up to 24 fps. The intro runs alongside discovery and connection. A single animation clock drives the character, artwork, wordmark, notes, particles, focus accents and activity indicators. Normal and maximal motion loop continuously on the dashboard. Approval review pauses decorative motion. The active terminal pane belongs to its CLI, whose animations have independent settings.
+New configurations use matte black and normal motion at up to 24 fps. The intro runs alongside discovery and connection. A single animation clock drives the character, artwork, wordmark, notes, particles, focus accents and activity indicators. The matte dashboard sleeps after transitions. Other themes retain their animated dashboards. Approval review pauses decorative motion. The active terminal pane belongs to its CLI, whose animations have independent settings.
 
 Use `/animations` for presets and frame rates, or `/animations fps 30` for a custom ceiling from 1 to 60. `normal` reduces ambient density and frame rate, `minimal` animates activity only, and `off` or `reduced` stops the clock and skips startup art in motion. Choosing a preset clears reduced motion. The corresponding JSON fields are `theme`, `animations`, `fps` and `reduced_motion`. Preferences are saved on clean exit.
 
@@ -198,7 +199,7 @@ Use `/animations` for presets and frame rates, or `/animations fps 30` for a cus
 
 Create your own themes as plain JSON files in `~/.config/agentic/themes/` (or `AGENTIC_THEME_DIR`). Define semantic palette roles, per-component styles, visual effects, animated frame artwork and/or rotating 3D fetch artwork. Use `/theme reload` to scan new files and `/theme <id>` to switch live without restarting. Invalid files are skipped with a notice; missing themes fall back to `dark`. `/theme validate <file>` checks one file.
 
-Hatsune Miku is the default showcase and reference implementation. The standalone, copyable [example theme](docs/examples/example-theme.json) (`example-theme`) demonstrates frame animation, glow, scanlines, particles, trails and per-component styling without shipping as a built-in theme. Read the complete schema, palette tokens, component names, effect options, artwork formats and authoring guide in [docs/themes.md](docs/themes.md).
+Hatsune Miku remains available as a character theme. The standalone, copyable [example theme](docs/examples/example-theme.json) (`example-theme`) demonstrates frame animation, glow, scanlines, particles, trails and per-component styling without shipping as a built-in theme. Read the complete schema, palette tokens, component names, effect options, artwork formats and authoring guide in [docs/themes.md](docs/themes.md).
 
 Character themes use indexed color tables and 64 × 48 sprite functions in `internal/theme`. See [Teto](internal/theme/teto.go) for an example. The shared clock and half-block renderer handle motion preferences and terminal sizing.
 
@@ -228,7 +229,7 @@ The table below describes standalone sessions. Shared room commands are listed s
 | `/rtk [install, status, remove]` | Preview setup, inspect RTK detection or undo project setup |
 | `/git [status, init, log, …]` | Open the animated Git dashboard or run a repository action for the focused session |
 | `/refresh` | Rescan executable directories |
-| `/theme [miku, teto, kagamine, gumi, system, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
+| `/theme [matte, miku, teto, kagamine, gumi, system, dark, light, charm]`, `/settings` | Change colors or dashboard preferences |
 | `/utility`, `/enhance` | Pick a utility model or enhance the current draft via F2 |
 | `/selection` | Configure conversation selection and clipboard |
 | `/animations [preset]` | Set motion intensity or choose a frame rate |
@@ -272,6 +273,12 @@ In an idle session, open **F2 → /rtk status** to check the executable, project
 
 Choose **Shared sessions → New shared session** or enter `/room Review`. Use `/add` to launch each member with its own directory, one-word nickname and optional model ID. Choose Kilo or OpenCode over ACP, Codex over RPC (`/add codex-rpc`), or an installed native terminal (`/add codex-pty`, `/add freebuff`). Base names prefer structured integrations when available. Existing private sessions remain separate. A room can host six members. The supervisor keeps up to 16 rooms.
 
+Press **F9**, choose a participant and press Enter. Try `/ask @Nova` to
+open an input or attach to a terminal. Use `/ask @Nova review the tests`
+for an addressed request. PTY delivery requires review. `/activity @Nova`
+shows related events. [Room protocol and recovery](docs/rooms.md) explains
+roles, signals and directory boundaries.
+
 ### Native members in a mixed room
 
 ACP and RPC advance automatically on protocol completion. A PTY turn holds its queue slot and workspace until you publish a reply, cancel or time out.
@@ -282,7 +289,7 @@ ACP and RPC advance automatically on protocol completion. A PTY turn holds its q
 
 `/participation Nova assisted` (default) suggests review after 1.5 seconds of quiet following output. Silence can also indicate an approval or a pause. `/participation Nova manual` disables the hint. Neither mode auto-shares. Native members cannot participate in token or cost limited cycles. The room timeout includes review time. Cancelling a delivered native turn interrupts and then stops its process. Use `/restore` to relaunch offline members. Direct terminal input remains outside scheduler controls.
 
-![A shared conversation with two fixture ACP agents](docs/frames/shared.png)
+![Compact room with an expanded error](docs/frames/compact.svg)
 
 For example, name the members `Builder` and `Reviewer`. Run `/role Reviewer Find regressions and suggest tests`, then ask for a migration plan. In the default collaborative mode, Reviewer sees Builder's proposal. Type `@Builder revise the plan` for a single answer or `/relay Builder address the review` to include the last answer explicitly.
 
@@ -342,7 +349,7 @@ The wire prompt orders global, room, role and member instructions before the str
 
 Concurrent room turns in the same Git checkout or nested paths are serialized. A conflicting turn in another room stops the new cycle. Use `/worktree ../review-copy` from an idle room to create a detached Git checkout at HEAD from Agentic's launch directory and prefill the add form. Only committed content is included. Review, merge and remove worktrees yourself. Workspace checks cannot cover unrelated processes, standalone sessions, paths outside the declared workspace or changes made by external tools.
 
-Room definitions, profiles and prompts are stored in private `rooms.json` beside the supervisor socket. The transcript, queue, approvals and last handoffs remain in memory. Reconnect with `/rooms` while the supervisor is alive. After a supervisor restart, use `/restore` to launch fresh processes. Archive stops processes and keeps the definition. Duplicating copies the configuration without launching agents or copying chat.
+Agentic stores room definitions, profiles and structured history in private SQLite databases. Live approvals and queues remain in memory. Each new room also writes a guide and bounded event metadata under `.agentic/rooms/<room-id>/` in the chosen project. The shortcut `/room Review` uses the launch directory. Names and roles are shared. Keep secrets out of them. Reconnect with `/rooms` while the supervisor is alive. After a supervisor restart, use `/restore` to launch fresh processes. Archive stops processes and keeps the definition. Duplicating copies the configuration without launching agents or copying chat.
 
 ### Settings and global prompts
 
@@ -352,7 +359,7 @@ Click **⚙ Settings** on the dashboard or below **Dashboard** in the sidebar, o
 
 * `/prompt` edits the prefix for structured prompts, standalone broadcasts and all room turns including reviewed PTY deliveries. Try `/prompt Always include a test plan`. Clear it with `/prompt off`. Only the original user message appears in the transcript. The prefix is plain text in `global_prompt` in the local settings file. Agents receive it and may repeat or log it. Keep secrets out. Confirm standalone broadcasts when native sessions are running. A leading slash bypasses the prefix in native terminals. Direct typing stays under the CLI's control, including passwords, approval decisions and slash commands.
 * Display options include sidebar visibility, optional Nerd Font gear, character artwork, Markdown, expanded tools, and usage counters.
-* Motion options control the startup sequence, particles and event effects. Set `motion_ms` from 100 to 3000 for trail duration (default 850). Typing, navigation and sends trigger short trails. Reasoning, generation, tool calls, approvals, speaker changes and completion drive the header and sidebar indicators. Reduced motion disables the shared clock.
+* Motion options control the startup sequence, particles and event effects. Set `motion_ms` from 100 to 3000 for trail duration (default 160). Typing, navigation and sends trigger short trails. Reasoning, generation, tool calls, approvals, speaker changes and completion drive the header and sidebar indicators. Reduced motion disables the shared clock.
 * Adjust composer height (1–10 lines), structured wheel scrolling (1–12 lines), discussion rounds, or PTY scrollback (1–10,000 lines, applied when the supervisor next starts).
 
 ## Architecture and storage
@@ -361,8 +368,8 @@ Click **⚙ Settings** on the dashboard or below **Dashboard** in the sidebar, o
 * `internal/adapters` declares protocol and launch capabilities. Supervisor protocol handlers translate ACP and Codex events into session snapshots. The UI selects a presentation by capability. Integrations are compiled in.
 * A detached copy of the same binary owns processes and communicates via a private Unix socket. It inherits the environment of the dashboard that started it. It exits after five seconds with no clients or live agents. All clients viewing a PTY share its dimensions and input.
 * Each PTY has one reader and a Charm CVT terminal emulator. Only the selected grid is transferred, with output bursts coalesced at roughly 32 ms. Alternate-screen agents own their internal scrollback. Structured messages use Glamour and Chroma with cached completed blocks.
-* User settings live in `$XDG_CONFIG_HOME/agentic/agentic.json` (normally `~/.config/agentic/agentic.json`). The old project-local file is ignored. Session metadata, room definitions and structured transcripts persist in private SQLite databases (`sessions.db`, `rooms.db`, `history.db`) under Agentic's XDG data directory; pending approvals and drafts stay in supervisor memory. `socket_dir` defaults to `~/.local/state/agentic/run` and must be private (0700). It holds the socket and launch metadata for up to 20 recent sessions. Configure `output_buffer_max_lines` from 1 to 10,000 (default 10,000) before starting the supervisor. This bounds each PTY history ring. The live emulator is capped at 500 × 200 cells. Structured history retains up to 128 messages, roughly 256 KiB, with 64 KiB per message.
-* **Restarting or relaunching creates a fresh agent process.** Recent metadata and Agentic's saved transcripts do not restore the external agent's underlying thread; agents may keep their own histories. A reboot or logout that terminates user processes ends supervision.
+* User settings live in `$XDG_CONFIG_HOME/agentic/agentic.json` (normally `~/.config/agentic/agentic.json`). The old project-local file is ignored. Session metadata, room definitions and structured transcripts persist in private SQLite databases (`sessions.db`, `rooms.db`, `history.db`) under `$XDG_STATE_HOME/agentic` (normally `~/.local/state/agentic`). Pending approvals and drafts stay in supervisor memory. `socket_dir` defaults to `$XDG_RUNTIME_DIR/agentic` or `~/.local/state/agentic/run` and must be private (0700). It holds the supervisor socket and startup lock. Configure `output_buffer_max_lines` from 1 to 10,000 (default 10,000) before starting the supervisor. This bounds each PTY history ring. The live emulator is capped at 500 × 200 cells. Structured history retains up to 128 messages, roughly 256 KiB, with 64 KiB per message.
+* **Restarting or relaunching creates a fresh agent process.** External thread resumption depends on the integration and the saved session identifier. A reboot or logout that terminates user processes ends supervision.
 
 ## Verification and performance
 
@@ -375,28 +382,8 @@ AGENTIC_BIN="$PWD/agentic" go test -race -count=1 ./...
 
 Set AGENTIC_BIN after building to include the Linux PTY test of the actual binary. It checks termios restoration, alternate-screen transitions, live resize, slash routing, two mock CLIs, output and reconnect without relaunch. Unit tests cover layouts down to 1 × 1, Unicode, filtering, history limits, structured messages and permission handling.
 
-### Orchestration benchmark
-
-<details>
-<summary>Show measurements and methodology</summary>
-
-These measurements predate continuous dashboard animation. Expect higher dashboard CPU usage with normal or maximal motion enabled.
-
-Medians of three alternating runs on Chimera Linux x86-64, Go 1.27.3, CGO disabled, 96 × 24 PTY, default motion. Run `python3 scripts/bench.py ./agentic` with a stripped production build. The optional harness uses Python's standard library and two local ACP fixtures. The application itself needs no Python runtime.
-
-| Measurement | Baseline f0e9caa | Orchestration build |
-|---|---:|---:|
-| First skippable intro frame | 36.4 ms | 33.5 ms |
-| Median key to echoed glyph | 13.14 ms | 13.19 ms |
-| Dashboard idle CPU / RSS | 18.74% / 43.04 MiB | 0% / 43.34 MiB |
-| Room idle CPU / RSS | 3.50% / 43.25 MiB | 0% / 44.59 MiB |
-| Streaming CPU / RSS | 23.99% / 44.60 MiB | 16.49% / 45.20 MiB |
-
-Each CPU sample spans four seconds. Linux `/proc` counters combine the dashboard and supervisor and exclude child agents. RSS includes shared pages. Zero indicates no measurable ticks in the median sample. The input test times 20 distinct Unicode characters from PTY write to terminal output. Each mock streams 60 short plain-text chunks at 50 ms intervals, in sequence. The startup timer ends at the first skip hint, before discovery is necessarily complete. These are local measurements, not estimates of provider latency or rich Markdown rendering costs.
-
-Isolated real CLI checks covered Kilo's mouse-driven command list and Codex's alternate-screen sign-in UI. Protocol fixtures exercised model catalogs, usage, streaming and approvals. Authenticated turns, physical trackpad hardware and all other CLI versions remain unverified.
-
-</details>
+See [performance and validation](docs/overhaul.md#measurements) for before
+and after runs with the Linux PTY and mock transports.
 
 ## Licensing and acknowledgments
 

@@ -5,6 +5,14 @@ through the same renderer: semantic palette roles, per-component styles,
 visual effects, and an artwork slot. You can create, modify, validate and
 share themes as plain JSON files without editing Agentic.
 
+## Default appearance
+
+`/theme matte` selects the default near-black palette. Previously selected
+theme IDs continue to load. The branching symbol has a plain ASCII variant
+for TERM=dumb or AGENTIC_ASCII=1. Other interface glyphs still require UTF-8.
+Use `/animations off` for static rendering. The default matte dashboard clock
+sleeps when idle. Input and tab transitions use a 160 ms default.
+
 ## Quick start
 
 1. Create `~/.config/agentic/themes/` if it does not exist.
@@ -253,7 +261,7 @@ ceiling, so motion settings still control update frequency.
 
 ## Default showcase and example theme
 
-`/theme miku` is the default theme and the built-in showcase. It combines
+`/theme miku` is the character showcase. It combines
 the cyan and sakura palette with the animated Hatsune Miku character, live
 effects and runtime theme switching.
 
@@ -324,7 +332,7 @@ Fallbacks:
 Share the JSON file directly; it has no external references. For a theme
 collection, publish a directory of `*.json` files and tell users to place
 them in `~/.config/agentic/themes/` and run `/theme reload`. Keep the `id`
-unique across the collection. Built-in IDs (`miku`, `teto`, `kagamine`,
+unique across the collection. Built-in IDs (`matte`, `miku`, `teto`, `kagamine`,
 `gumi`, `system`, `dark`, `light`, `charm`) are reserved.
 
 If a theme includes artwork you did not create, include its attribution and

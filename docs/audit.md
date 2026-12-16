@@ -1,3 +1,5 @@
+> Historical assessment. For current architecture and measurements, see [the overhaul work log](overhaul.md).
+
 # Audit of b75f52f
 
 The tracked tree was one Go module, one entry point and six internal packages.

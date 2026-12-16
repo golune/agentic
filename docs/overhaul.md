@@ -39,9 +39,91 @@ and stop the default clock when settled. Off and reduced motion remain static.
 ## Checklist
 
 - [x] Inventory, isolation, design and baseline harness
-- [ ] Matte surfaces, identity, dashboards and motion
-- [ ] Event presentation and timestamps
-- [ ] Room navigation, targeting and PTY return
-- [ ] Local protocol, instructions and lifecycle
-- [ ] Documentation and attribution review
-- [ ] Performance comparison, visual review and validation
+- [x] Matte surfaces, identity, dashboards and motion
+- [x] Event presentation and timestamps
+- [x] Room navigation, targeting and PTY return
+- [x] Local protocol, instructions and lifecycle
+- [x] Documentation and attribution review
+- [x] Performance comparison, visual review and validation
+
+## Implementation
+
+- The theme registry owns the matte palette. The view composes derived
+  surfaces and status text through component overrides. The new mark connects
+  one coordinator to three workers. See [captured frames](frames.md).
+- A common overview and filtered count serve workspace, integration,
+  model, settings, resource and session pickers. Git retains its dedicated
+  inspector. Its 15-second poll remains active only while the dashboard is open.
+- Structured messages keep the timestamp of the first chunk. Older JSON
+  rows read as zero and show no invented timestamp. Tool updates preserve
+  their own start. The Markdown renderer is created only on formatted text.
+- The participant rail shares layout coordinates with keyboard and mouse
+  input. Native panes retain their original size contract. The supervisor
+  selects a requested terminal after successful staging.
+- The [room protocol](rooms.md) is split between internal/collab for
+  publication and recovery and internal/supervisor for scheduling and
+  transport. Private history stays in SQLite. The socket version is now 5.
+  Finish live work and exit the previous supervisor before reusing its state.
+  For a parallel trial give the new build independent XDG directories.
+
+## Measurements
+
+One local comparison on Linux amd64, Intel Core i5-8365U, Go 1.27.3.
+The baseline executable was built from 2cd2d04 before the UI edits.
+Both binaries use CGO_ENABLED=0, -trimpath and -ldflags="-s -w".
+The comparison includes the default-theme change. Timings vary with load.
+
+| Metric | Baseline | Overhaul |
+|---|---:|---:|
+| Binary bytes | 23,728,288 | 23,797,920 |
+| First skip hint, ms | 42.5 | 34.5 |
+| Idle dashboard CPU / RSS MiB | 13.00% / 53.42 | 0.00% / 51.77 |
+| Idle two-agent room CPU / RSS MiB | 0.25% / 55.23 | 0.00% / 56.65 |
+| Streaming room CPU / RSS MiB | 19.99% / 57.13 | 16.99% / 58.50 |
+| Single stream CPU / RSS MiB | 15.74% / 58.08 | 11.24% / 59.23 |
+| Median input echo, ms | 13.23 | 13.11 |
+| Median F7 attach / detach, ms | 12.69 / 13.88 | 13.18 / 13.33 |
+| Cached session frame, µs | 470 | 337 |
+| Allocations per frame | 1,105 | 645 |
+| Session and room pair, ms | 1.69 | 1.33 |
+| Room and PTY pair, ms | 1.44 | 0.97 |
+| Goroutines in render benchmark | 3 | 3 |
+
+```sh
+python3 scripts/bench.py ./agentic
+python3 scripts/bench.py ./agentic --attach
+go test -run '^$' -bench Workspace -benchmem ./internal/tui
+```
+
+The Python harness samples four-second windows in a 96 × 24 Linux PTY,
+combining dashboard and supervisor /proc counters. RSS includes shared pages
+and excludes child agents. Zero means no ticks observed. The single stream
+follows disbanding the room, so its sample includes retained allocations.
+Twenty Unicode keystrokes measure echo. Ten F7 pairs measure real terminal
+attachment using a shell fixture. The Go benchmark renders 120 × 32 snapshots
+in process, excluding I/O. Its goroutine count covers the test process only.
+The modest RSS increases and sub-millisecond F7 variation warrant repeated
+runs before drawing conclusions. The principal measured gains came with
+the sleeping default dashboard and less rendering work.
+
+## Validation and scope
+
+The normal and race suites ran with AGENTIC_BIN pointing to the stripped
+binary. The Linux PTY test covers resize, shell interaction, repeated room
+attachment, reviewed input, session reconnect and terminal restoration.
+The simulated mixed room tests ACP, RPC and a terminal emulator in one
+cycle, duplicate suppression, peer signals and cancellation. Journal tests
+cover concurrent appends, corruption, restart, edited guides and path escape.
+The first race run exposed an unlocked read in the PTY inference test.
+It now samples the value under the hub mutex and waits outside the lock.
+The test and mixed journal cases passed five repeated race runs.
+
+No provider accounts were used. Real authenticated agents, hardware terminals,
+SSH and multiplexer combinations still need testing. Logs contain bounded
+metadata and cannot replay lost work. Agent cooperation and a trusted local
+filesystem are assumed. Locks serialize journal writers and the scheduler
+avoids workspace overlap, but unrelated processes can still edit files.
+Journal publication is synchronous under the supervisor lock. A slow disk
+can delay interactive updates. The clock still runs for selected animated
+themes. The ASCII fallback covers the mark only. See [rights](rights.md)
+for unresolved legal questions and retained upstream material.
