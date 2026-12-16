@@ -134,7 +134,7 @@ func Parse(data []byte, path string) (Definition, error) {
 		}
 	}
 	for _, c := range builtinCatalog {
-		if string(c.ID) == id || id == string(System) {
+		if string(c.ID) == id {
 			return Definition{}, &ValidationError{Source: path, Message: "theme id conflicts with built-in " + id}
 		}
 	}

@@ -298,7 +298,7 @@ func TestCharacterThemeSwitch(t *testing.T) {
 			frame(t, m)
 		}
 	}
-	m.command("theme", "dark")
+	m.command("theme", "matte")
 	if m.character != nil {
 		t.Fatal("stale character")
 	}

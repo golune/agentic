@@ -62,7 +62,7 @@ func TestCustomThemeDiscoveryAndFallback(t *testing.T) {
 	if err := s.SetTheme("second"); err != nil {
 		t.Fatal(err)
 	}
-	// A deleted user theme falls back to Dark on the next start.
+	// A deleted user theme falls back to Matte on the next start.
 	if err := os.RemoveAll(themes); err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestCustomThemeDiscoveryAndFallback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.Config().Theme != ThemeDark {
+	if s.Config().Theme != ThemeMatte {
 		t.Fatalf("missing theme should fall back to dark, got %s", s.Config().Theme)
 	}
 }
@@ -90,6 +90,19 @@ func TestExplicitThemePreserved(t *testing.T) {
 		}
 		if string(s.Config().Theme) != string(d.ID) {
 			t.Fatalf("configured %q, loaded %q", d.ID, s.Config().Theme)
+		}
+	}
+}
+
+func TestRetiredThemes(t *testing.T) {
+	for _, id := range []string{"dark", "light", "charm", "system", "candy", "midnight", "daylight"} {
+		path := filepath.Join(t.TempDir(), "agentic.json")
+		if err := os.WriteFile(path, []byte(`{"version":1,"theme":"`+id+`"}`), 0600); err != nil {
+			t.Fatal(err)
+		}
+		s, err := NewService(path)
+		if err != nil || s.Config().Theme != ThemeMatte || s.MigratedTheme != id {
+			t.Fatalf("%s: %v", id, err)
 		}
 	}
 }

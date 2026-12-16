@@ -111,6 +111,7 @@ func (p *process) submit(visible, text string) error {
 	if err := p.call(method, params); err != nil {
 		return err
 	}
+	p.started = time.Now()
 	a.startID = a.seq
 	a.streamed = nil
 	p.Busy = true
@@ -273,7 +274,7 @@ func (p *process) receive(b []byte) {
 			RateLimits                               session.LimitsSnapshot
 			Delta, Message, ThreadID, TurnID, ItemID string
 			TokenUsage                               struct {
-				Last, Total        struct{ TotalTokens int64 }
+				Last, Total        struct{ TotalTokens, InputTokens, OutputTokens int64 }
 				ModelContextWindow int64
 			}
 			RequestID json.RawMessage
@@ -418,6 +419,11 @@ func (p *process) receive(b []byte) {
 		if p.Busy && v.TokenUsage.Total.TotalTokens > p.Tokens {
 			p.usage += v.TokenUsage.Total.TotalTokens - p.Tokens
 		}
+		if p.room == nil {
+			p.Desk.Input = max(0, v.TokenUsage.Total.InputTokens)
+			p.Desk.Output = max(0, v.TokenUsage.Total.OutputTokens)
+			p.Desk.Reported = max(0, v.TokenUsage.Total.TotalTokens)
+		}
 		p.Tokens = v.TokenUsage.Total.TotalTokens
 		p.Used = v.TokenUsage.Last.TotalTokens
 		p.Window = v.TokenUsage.ModelContextWindow
@@ -445,6 +451,7 @@ func (p *process) receive(b []byte) {
 			p.Phase = "failed"
 		}
 		p.Busy = false
+		p.finishUsage()
 		a.turn = ""
 		a.approvals = nil
 		p.nextApproval()

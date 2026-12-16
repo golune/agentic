@@ -123,8 +123,8 @@ func TestParseRejectsInvalidThemes(t *testing.T) {
 		`{`,
 		`{"label":"No ID"}`,
 		`{"id":"Dark"}`,
-		`{"id":"dark"}`,
-		`{"id":"system"}`,
+		`{"id":"matte"}`,
+		`{"id":"miku"}`,
 		`{"id":"x","palette":{"bg":"not-a-color"}}`,
 		`{"id":"x","palette":{"unknown":"#fff"}}`,
 		`{"id":"x","components":{"no-such-component":{"fg":"primary"}}}`,
@@ -154,7 +154,7 @@ func TestThemeDiscoveryAndReload(t *testing.T) {
 	}
 	write("good.json", `{"id":"good","label":"Good","palette":{"bg":"#101010","fg":"#eeeeee","primary":"#00ffff"}}`)
 	write("broken.json", `{"id":"broken","palette":{"bg":"nope"}}`)
-	write("builtin.json", `{"id":"dark"}`)
+	write("builtin.json", `{"id":"matte"}`)
 	ids, err := Reload(dir)
 	if err == nil || len(ids) != 1 || ids[0] != "good" {
 		t.Fatalf("loaded %v err=%v", ids, err)
@@ -165,8 +165,8 @@ func TestThemeDiscoveryAndReload(t *testing.T) {
 	if _, ok := Resolve("broken"); ok {
 		t.Fatal("invalid theme loaded")
 	}
-	if Lookup("does-not-exist").ID != Dark {
-		t.Fatal("missing theme did not fall back to Dark")
+	if Lookup("does-not-exist").ID != Matte {
+		t.Fatal("missing theme did not fall back to Matte")
 	}
 	if err := os.Remove(filepath.Join(dir, "broken.json")); err != nil {
 		t.Fatal(err)
@@ -269,177 +269,5 @@ func TestFetchArtworkGradientColors(t *testing.T) {
 	}
 	if out, err := MarshalDefinition(def); err != nil || !strings.Contains(string(out), `"colors"`) {
 		t.Fatalf("fetch gradient export: %v %s", err, out)
-	}
-}
-
-func TestSystemThemeFetchLogoGradientAndBlocks(t *testing.T) {
-	t.Cleanup(ResetTerminalScheme)
-	ResetTerminalScheme()
-	t.Setenv("AGENTIC_DISTRO", "arch")
-	fg := color.RGBA{0xe6, 0xf0, 0xff, 255}
-	cursor := color.RGBA{0xff, 0x9a, 0x3c, 255}
-	SetTerminalScheme(TerminalScheme{
-		Background: color.RGBA{0x0c, 0x12, 0x20, 255},
-		Foreground: fg,
-		Cursor:     cursor,
-	})
-	d := SystemDefinition()
-	if d.Artwork == nil || d.Artwork.ShadingMode != "blocks" {
-		t.Fatalf("system artwork shading mode = %+v", d.Artwork)
-	}
-	if len(d.Artwork.Colors) < 2 || hexString(d.Artwork.Colors[0]) != hexString(fg) {
-		t.Fatalf("system logo gradient should start from terminal foreground: %v", d.Artwork.Colors)
-	}
-	cells := d.Artwork.RenderFetch(0, 40, 16)
-	seen := map[string]bool{}
-	blocks := false
-	for _, line := range cells {
-		for _, cell := range line {
-			if cell.Glyph == "" || cell.Glyph == " " {
-				continue
-			}
-			seen[hexString(cell.Color)] = true
-			if strings.ContainsRune("█░▒▓▀▄▌▐▖▗▘▝▚▞▛▜▙▟", []rune(cell.Glyph)[0]) {
-				blocks = true
-			}
-		}
-	}
-	if !blocks || len(seen) < 2 {
-		t.Fatalf("system logo blocks=%v colors=%d", blocks, len(seen))
-	}
-}
-
-func TestFetchArtworkFillsAndScalesWithSlot(t *testing.T) {
-	t.Cleanup(ResetTerminalScheme)
-	ResetTerminalScheme()
-	t.Setenv("AGENTIC_DISTRO", "ubuntu")
-	d := SystemDefinition()
-	if d.Artwork == nil || d.Artwork.Kind != "fetch" {
-		t.Fatal("system fetch artwork missing")
-	}
-	sizes := [][2]int{{16, 6}, {32, 12}, {64, 24}}
-	prevW, prevH := 0, 0
-	for _, sz := range sizes {
-		w, h := sz[0], sz[1]
-		cells := d.Artwork.RenderFetch(0, w, h)
-		minX, maxX, minY, maxY := w, -1, h, -1
-		for y, line := range cells {
-			for x, cell := range line {
-				if cell.Glyph == "" || cell.Glyph == " " {
-					continue
-				}
-				if x < minX {
-					minX = x
-				}
-				if x > maxX {
-					maxX = x
-				}
-				if y < minY {
-					minY = y
-				}
-				if y > maxY {
-					maxY = y
-				}
-			}
-		}
-		inkW, inkH := maxX-minX+1, maxY-minY+1
-		if inkW < 1 || inkH < 1 {
-			t.Fatalf("slot %dx%d rendered no ink", w, h)
-		}
-		if inkW > w || inkH > h {
-			t.Fatalf("slot %dx%d ink %dx%d overflowed", w, h, inkW, inkH)
-		}
-		if float64(inkH) < float64(h)*.5 {
-			t.Fatalf("slot %dx%d ink height %d did not fill the slot", w, h, inkH)
-		}
-		if inkW <= prevW || inkH <= prevH {
-			t.Fatalf("slot %dx%d ink %dx%d did not grow from %dx%d", w, h, inkW, inkH, prevW, prevH)
-		}
-		prevW, prevH = inkW, inkH
-	}
-}
-
-func TestSystemThemeUsesTerminalColorscheme(t *testing.T) {
-	t.Cleanup(ResetTerminalScheme)
-	ResetTerminalScheme()
-	t.Setenv("AGENTIC_DISTRO", "ubuntu")
-	brand := SystemDefinition()
-	if brand.Artwork == nil || brand.Artwork.Inner == nil {
-		t.Fatal("brand fallback missing artwork colors")
-	}
-	darkBG := color.RGBA{0x10, 0x18, 0x28, 255}
-	darkFG := color.RGBA{0xdd, 0xe6, 0xf5, 255}
-	cursor := color.RGBA{0xff, 0xb0, 0x60, 255}
-	SetTerminalScheme(TerminalScheme{Background: darkBG, Foreground: darkFG, Cursor: cursor})
-	dark := SystemDefinition()
-	if dark.Palette.BG != darkBG || dark.Palette.FG != darkFG {
-		t.Fatalf("system palette did not follow terminal scheme: bg=%v fg=%v", dark.Palette.BG, dark.Palette.FG)
-	}
-	if dark.Palette.BG == brand.Palette.BG {
-		t.Fatal("terminal background did not replace brand background")
-	}
-	if dark.IsLight() {
-		t.Fatal("dark terminal scheme marked light")
-	}
-	if hexString(dark.Palette.Accent) != hexString(cursor) {
-		t.Fatalf("cursor accent = %s, want %s", hexString(dark.Palette.Accent), hexString(cursor))
-	}
-	lightBG := color.RGBA{0xf7, 0xf3, 0xe8, 255}
-	lightFG := color.RGBA{0x20, 0x22, 0x2c, 255}
-	SetTerminalScheme(TerminalScheme{Background: lightBG, Foreground: lightFG})
-	light := SystemDefinition()
-	if !light.IsLight() || light.Palette.BG != lightBG || light.Palette.FG != lightFG {
-		t.Fatalf("light terminal scheme not applied: %+v", light.Palette)
-	}
-	if light.Palette.Primary == nil || light.Palette.Border == nil || light.Palette.Selected == nil {
-		t.Fatal("derived light scheme palette incomplete")
-	}
-	// Updating the polled scheme invalidates the cached definition.
-	SetTerminalScheme(TerminalScheme{Background: darkBG, Foreground: darkFG})
-	if again := SystemDefinition(); again.Palette.BG != darkBG || hexString(again.Palette.Accent) == hexString(cursor) {
-		t.Fatal("system theme cache did not refresh after colorscheme change")
-	}
-	ResetTerminalScheme()
-	if restored := SystemDefinition(); restored.Palette.BG != brand.Palette.BG {
-		t.Fatal("reset did not restore distro-brand fallback")
-	}
-}
-
-func TestSystemThemeDetectionAndFallback(t *testing.T) {
-	t.Setenv("AGENTIC_DISTRO", "ubuntu")
-	ubuntu := SystemDefinition()
-	if ubuntu.ID != System || !strings.Contains(ubuntu.Label, "Ubuntu") || ubuntu.Artwork == nil || ubuntu.Artwork.Kind != "fetch" {
-		t.Fatalf("ubuntu system theme = %+v", ubuntu)
-	}
-	if !hasFetchInk(ubuntu.Artwork.RenderFetch(0, 36, 14)) {
-		t.Fatal("ubuntu fetch icon is empty")
-	}
-	if _, ok := ubuntu.Palette.Resolve("primary"); !ok {
-		t.Fatal("system palette missing primary")
-	}
-
-	t.Setenv("AGENTIC_DISTRO", "arch")
-	arch := SystemDefinition()
-	if !strings.Contains(arch.Label, "Arch") {
-		t.Fatalf("arch label = %q", arch.Label)
-	}
-	if arch.Palette.Primary == ubuntu.Palette.Primary {
-		t.Fatal("distribution palettes did not change")
-	}
-
-	t.Setenv("AGENTIC_DISTRO", "mystery-os")
-	unknown := DetectDistro()
-	if unknown.ID != "mystery-os" || unknown.Name == "" || len(unknown.Logo) == 0 {
-		t.Fatalf("unknown fallback = %+v", unknown)
-	}
-	if p := PaletteForDistro(unknown); p.BG == nil || p.FG == nil || p.Primary == nil {
-		t.Fatal("fallback palette incomplete")
-	}
-
-	t.Setenv("AGENTIC_DISTRO", "")
-	t.Setenv("AGENTIC_OS_RELEASE", filepath.Join(t.TempDir(), "missing-os-release"))
-	missing := DetectDistro()
-	if missing.Name != "Linux" || len(missing.Logo) == 0 {
-		t.Fatalf("missing os-release fallback = %+v", missing)
 	}
 }

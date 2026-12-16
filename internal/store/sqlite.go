@@ -177,6 +177,8 @@ func (s *Store) init() error {
 		tables []string
 	}{
 		{s.Sessions, []string{
+			`CREATE TABLE IF NOT EXISTS workspace(id TEXT PRIMARY KEY,data BLOB NOT NULL)`,
+			`CREATE TABLE IF NOT EXISTS decisions(data BLOB NOT NULL)`,
 			`CREATE TABLE IF NOT EXISTS meta (
 				key TEXT PRIMARY KEY,
 				value TEXT NOT NULL
@@ -411,6 +413,9 @@ func (s *Store) DeleteHistory(kind, id string) error {
 // retains the session for a retry if either operation fails.
 func (s *Store) DeleteSession(id string) error {
 	if err := s.DeleteHistory("session", id); err != nil {
+		return err
+	}
+	if _, err := s.Sessions.Exec("DELETE FROM workspace WHERE id=?", id); err != nil {
 		return err
 	}
 	_, err := s.Sessions.Exec("DELETE FROM sessions WHERE id = ?", id)

@@ -27,10 +27,18 @@ func (h *hub) loadSessions() {
 	if h.store == nil {
 		return
 	}
-	records, err := h.store.LoadSessions(20)
+	records, err := h.store.LoadSessions(2147483647)
 	if err != nil {
 		h.storeErr = err
 		return
+	}
+	prefs, e := h.store.Workspaces()
+	if e != nil {
+		h.storeErr = e
+	}
+	h.decisions, e = h.store.Decisions()
+	if e != nil {
+		h.storeErr = e
 	}
 	for _, r := range records {
 		p := &process{
@@ -38,7 +46,7 @@ func (h *hub) loadSessions() {
 			agentSession: r.AgentSession,
 			ptySession:   r.PTYSession,
 			Session: session.Session{
-				ID: r.ID, UUID: r.UUID, Title: r.Title, Untitled: r.Untitled,
+				Desk: prefs[r.ID], ID: r.ID, UUID: r.UUID, Title: r.Title, Untitled: r.Untitled,
 				AgentID: r.AgentID, AgentName: r.AgentName, Executable: r.Executable,
 				CWD: r.CWD, Model: r.Model, Status: "stopped",
 			},

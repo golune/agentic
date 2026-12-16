@@ -54,17 +54,17 @@ func TestLegacySocketDirMigratesAndCustomIsPreserved(t *testing.T) {
 
 func TestSetTheme(t *testing.T) {
 	s := &Service{config: DefaultConfig()}
-	if err := s.SetTheme(ThemeLight); err != nil {
+	if err := s.SetTheme(ThemeTeto); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if s.Config().Theme != ThemeLight {
+	if s.Config().Theme != ThemeTeto {
 		t.Fatalf("expected light theme, got %s", s.Config().Theme)
 	}
 	if err := s.SetTheme("neon"); err == nil {
 		t.Fatal("expected error for unknown theme")
 	}
 	// theme must remain unchanged after a failed set.
-	if s.Config().Theme != ThemeLight {
+	if s.Config().Theme != ThemeTeto {
 		t.Fatalf("theme should be unchanged, got %s", s.Config().Theme)
 	}
 }

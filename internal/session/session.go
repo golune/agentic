@@ -12,6 +12,7 @@ import (
 
 // Session is a value snapshot, never a pointer to mutable process state.
 type Session struct {
+	Desk                                                        Workspace
 	NameNote                                                    string
 	Limits                                                      LimitsSnapshot
 	Untitled, Naming                                            bool
@@ -59,6 +60,9 @@ type Member struct {
 }
 
 type Request struct {
+	Chat                       bool
+	Origin                     string
+	Answers                    map[string]string
 	Attach                     bool
 	Utility                    *utility.Config            `json:",omitempty"`
 	LearnedResumes             *[]adapters.ResumeTemplate `json:",omitempty"`
@@ -95,6 +99,8 @@ type Message struct {
 	ToolHasExit                               bool
 }
 type Snapshot struct {
+	Inbox                                        []Attention
+	Decisions                                    []Decision
 	PromptTicket                                 string
 	Terminal                                     *Session
 	RoomID, TurnToken, PendingPrompt             string

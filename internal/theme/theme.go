@@ -20,10 +20,6 @@ const (
 	Teto     ID = "teto"
 	Kagamine ID = "kagamine"
 	Gumi     ID = "gumi"
-	System   ID = "system"
-	Dark     ID = "dark"
-	Light    ID = "light"
-	Charm    ID = "charm"
 )
 
 // Palette holds semantic color roles. Every component and effect resolves its
@@ -278,24 +274,15 @@ var registry struct {
 }
 
 var builtinCatalog = []Definition{
-	{ID: Matte, Label: "Matte · graphite", Description: "Near-black surfaces and quiet, neutral controls.", Palette: Palette{
-		BG: rgb(0x0b0b0b), Surface: rgb(0x111111), Selected: rgb(0x222222), FG: rgb(0xe8e8e8), Muted: rgb(0xa3a3a3), Primary: rgb(0xf2f2f2), Accent: rgb(0xc2ced5), Success: rgb(0x91ba96), Warning: rgb(0xd4b47a), Error: rgb(0xd98282), Border: rgb(0x2b2b2b), Info: rgb(0xa9bccc)}},
+	{ID: Matte, Label: "Matte Graphite", Description: "Layered graphite surfaces with blue controls and individual session colors.", Palette: Palette{
+		BG: rgb(0x171719), Surface: rgb(0x1e1e20), Selected: rgb(0x39393d), FG: rgb(0xf2f2f7), Muted: rgb(0xaeaeb2), Primary: rgb(0x70b7ff), Accent: rgb(0x64d2ff), Success: rgb(0x57d777), Warning: rgb(0xffb340), Error: rgb(0xff7169), Border: rgb(0x45454a), Info: rgb(0xb5adff)}},
 	{ID: Miku, Label: "Hatsune Miku · cyan / sakura", Description: "Showcase theme: cyan and sakura with an animated wink and peace sign.", Palette: Palette{rgb(0x070e19), rgb(0x0c1c2b), rgb(0x10394a), rgb(0xe2faff), rgb(0x83acc2), rgb(0x38f6e6), rgb(0xff71c3), rgb(0x6af7b4), rgb(0xffafcc), rgb(0xff6183), rgb(0x1b4152), rgb(0x7bdcff)}, Effects: DefaultEffects(), Character: &Character{mikuInks, mikuFrame}},
 	{ID: Teto, Label: "Kasane Teto · crimson / brass", Description: "Crimson and brass with bouncing curls and a thumbs-down gesture.", Palette: Palette{rgb(0x160c13), rgb(0x29151f), rgb(0x611e37), rgb(0xfff2f4), rgb(0xd2a5b3), rgb(0xff6183), rgb(0xffcf72), rgb(0xfadea3), rgb(0xff9eac), rgb(0xff5d7a), rgb(0x5c2b3b), rgb(0xffb3c4)}, Effects: DefaultEffects(), Character: &Character{tetoInks, tetoFrame}},
 	{ID: Kagamine, Label: "Kagamine Rin & Len · gold / amber", Description: "Gold and amber. Rin and Len exchange places through a portal.", Palette: Palette{rgb(0x141007), rgb(0x261d0c), rgb(0x544013), rgb(0xfffcf2), rgb(0xd5bc83), rgb(0xffed47), rgb(0xff9c32), rgb(0xfff8d3), rgb(0xffbb66), rgb(0xff7a59), rgb(0x59471a), rgb(0xffe68a)}, Effects: DefaultEffects(), Character: &Character{kagamineInks, kagamineFrame}},
 	{ID: Gumi, Label: "GUMI · lime / tangerine", Description: "Lime and tangerine. GUMI winks, sings and opens her arms.", Palette: Palette{rgb(0x08140e), rgb(0x11271c), rgb(0x28482b), rgb(0xf3ffef), rgb(0x9fc49c), rgb(0xb2fa42), rgb(0xff9b42), rgb(0x65f6a6), rgb(0xff96ba), rgb(0xff6b7f), rgb(0x2b4a31), rgb(0xd8ff7a)}, Effects: DefaultEffects(), Character: &Character{gumiInks, gumiFrame}},
-	{ID: Dark, Label: "Midnight · dark", Description: "Quiet violet midnight palette with an animated spectrum.", Palette: Palette{rgb(0x14131c), rgb(0x201f2c), rgb(0x393052), rgb(0xeeeaf7), rgb(0xa19ab7), rgb(0xbb99ff), rgb(0xff85c6), rgb(0x62dfbe), rgb(0xffc174), rgb(0xff6f91), rgb(0x342f47), rgb(0x9cc8ff)}, Effects: DefaultEffects()},
-	{ID: Light, Label: "Daylight · light", Description: "Bright violet and rose palette for light terminals.", Palette: Palette{rgb(0xfaf8ff), rgb(0xeeeaf6), rgb(0xe0d7ff), rgb(0x272237), rgb(0x665e7c), rgb(0x6630c1), rgb(0xa52373), rgb(0x087b5a), rgb(0xaa460c), rgb(0xb3263f), rgb(0xc9bfdf), rgb(0x225ea8)}, Effects: DefaultEffects(), Light: true},
-	{ID: Charm, Label: "Candy · charm", Description: "Pink, gold and mint with a sweet terminal glow.", Palette: Palette{rgb(0x13111b), rgb(0x211e2b), rgb(0x423052), rgb(0xf6efff), rgb(0xa89bb9), rgb(0xff80bf), rgb(0xf9dc5c), rgb(0x57e3b0), rgb(0xff9659), rgb(0xff6d8d), rgb(0x493757), rgb(0x86d9ff)}, Effects: DefaultEffects()},
 }
 
-// Builtins returns the immutable built-in themes in display order. System is
-// resolved dynamically and included at the end.
-func Builtins() []Definition {
-	catalog := slices.Clone(builtinCatalog)
-	catalog = append(catalog, SystemDefinition())
-	return catalog
-}
+func Builtins() []Definition { return slices.Clone(builtinCatalog) }
 
 // All returns built-in themes followed by loaded user themes.
 func All() []Definition {
@@ -305,26 +292,17 @@ func All() []Definition {
 	return append(Builtins(), custom...)
 }
 
-// Lookup resolves an ID and falls back to Dark when the theme or its assets are
+// Lookup resolves an ID and falls back to Matte when the theme or its assets are
 // unavailable. Use Resolve when the caller needs to report the fallback.
 func Lookup(id ID) Definition {
 	if d, ok := Resolve(id); ok {
 		return d
-	}
-	for _, d := range builtinCatalog {
-		if d.ID == Dark {
-			return d
-		}
 	}
 	return builtinCatalog[0]
 }
 
 // Resolve returns a theme without fallback.
 func Resolve(id ID) (Definition, bool) {
-	if id == System {
-		d := SystemDefinition()
-		return d, true
-	}
 	for _, d := range builtinCatalog {
 		if d.ID == id {
 			return d, true

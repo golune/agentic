@@ -3,7 +3,7 @@ package theme
 import "testing"
 
 func TestCatalog(t *testing.T) {
-	if Lookup("unknown").ID != Dark || Lookup(Dark).Palette == Lookup(Light).Palette {
+	if Lookup("unknown").ID != Matte || Lookup(Matte).Palette == Lookup(Miku).Palette {
 		t.Fatal("palette fallback")
 	}
 	seen := map[ID]bool{}

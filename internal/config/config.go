@@ -28,12 +28,6 @@ const (
 	ThemeTeto     = theme.Teto
 	ThemeKagamine = theme.Kagamine
 	ThemeGumi     = theme.Gumi
-	ThemeSystem   = theme.System
-	ThemeDark     = theme.Dark
-	// ThemeLight is the light theme variant.
-	ThemeLight = theme.Light
-	// ThemeCharm is the Charmtone-inspired theme.
-	ThemeCharm = theme.Charm
 )
 
 // AllThemes returns every supported built-in and discovered user theme name.
@@ -47,6 +41,9 @@ func AllThemes() []Theme {
 
 // Config is the Agentic configuration.
 type Config struct {
+	ChatKey  string `json:"chat_key"`
+	InboxKey string `json:"inbox_key"`
+
 	Utility utility.Config `json:"utility_inference"`
 	// LearnedResumes holds user-confirmed PTY resume templates without literal
 	// session identifiers. Entries are keyed by executable and invocation.
@@ -88,7 +85,7 @@ type Config struct {
 
 // DefaultConfig returns a config with sensible defaults.
 func DefaultConfig() *Config {
-	return &Config{
+	return &Config{ChatKey: "alt+j", InboxKey: "shift+right",
 		Utility: utility.Defaults(), Selection: Selection{Enabled: true, AutoCopy: true, Backend: "auto", Notify: true, AutoScroll: true},
 		Version: 1, Defaults: session.DefaultPolicy(), Duration: 160, Rounds: 1, ComposerRows: 4, WheelLines: 3,
 		Theme: ThemeMatte, Animations: "normal", FPS: 24,
@@ -99,9 +96,10 @@ func DefaultConfig() *Config {
 
 // Service loads, saves, and provides access to configuration.
 type Service struct {
-	path     string
-	config   *Config
-	themeDir string
+	MigratedTheme string
+	path          string
+	config        *Config
+	themeDir      string
 }
 
 // NewService loads config from path, creating it with defaults if absent.
@@ -111,7 +109,7 @@ func NewService(path string) (*Service, error) {
 	}
 	s := &Service{path: path, config: DefaultConfig(), themeDir: theme.ThemeDirectory(path)}
 	// Invalid user theme files must not prevent Agentic from starting. Valid
-	// siblings still load and unavailable custom themes fall back to Dark.
+	// siblings still load and unavailable custom themes fall back to Matte.
 	_, _ = theme.Reload(s.themeDir)
 	if err := s.load(); err != nil && !errors.Is(err, os.ErrNotExist) {
 		adapters.SetCustomAgents(nil)
@@ -208,7 +206,8 @@ func (s *Service) load() error {
 		cfg.Animations = "maximal"
 	}
 	if _, ok := theme.Resolve(cfg.Theme); !ok {
-		cfg.Theme = theme.Dark
+		s.MigratedTheme = string(cfg.Theme)
+		cfg.Theme = theme.Matte
 	}
 	s.config = cfg
 	return nil

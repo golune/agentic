@@ -109,7 +109,7 @@ func TestWorkspaceFrames(t *testing.T) {
 	for _, dim := range []struct {
 		name string
 		w, h int
-	}{{"dashboard", 92, 21}, {"room", 121, 30}, {"compact", 52, 19}, {"session", 110, 26}, {"usage", 110, 26}, {"context", 110, 26}, {"system", 104, 28}} {
+	}{{"dashboard", 92, 21}, {"room", 121, 30}, {"compact", 52, 19}, {"session", 110, 26}, {"usage", 110, 26}, {"context", 110, 26}} {
 		m.Update(tea.WindowSizeMsg{Width: dim.w, Height: dim.h})
 		switch dim.name {
 		case "dashboard":
@@ -130,13 +130,6 @@ func TestWorkspaceFrames(t *testing.T) {
 			m.dialog = nil
 			m.actions(m.Sessions[0])
 			m.resize()
-		case "system":
-			m.dialog = nil
-			t.Setenv("AGENTIC_DISTRO", "ubuntu")
-			m.Update(session.Snapshot{})
-			m.command("theme", "system")
-			m.motion.t = .5
-			m.notice = ""
 		default:
 			m.Update(v)
 		}

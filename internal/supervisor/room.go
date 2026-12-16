@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/golune/agentic/internal/adapters"
 	"github.com/golune/agentic/internal/session"
@@ -124,6 +125,7 @@ func (s *hub) newRoom(c *client, q session.Request) error {
 		return err
 	}
 	r := &room{hub: s, Session: session.Session{Policy: policy, ID: rand.Text()[:10], CWD: q.CWD, Shared: true, Status: "running"}}
+	r.Desk = s.newDesk()
 	r.Untitled = auto
 	r.Title = s.namedRoom(r, q.Text)
 	if err := r.configure(); err != nil {
@@ -140,6 +142,10 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 	switch q.Op {
 	case "select":
 		c.active = r.ID
+		r.Desk.Opened = time.Now().UnixMilli()
+		if err := s.saveRooms(); err != nil {
+			return err
+		}
 		if !r.configured && r.CWD != "" {
 			if err := r.configure(); err != nil {
 				c.notice = err.Error()

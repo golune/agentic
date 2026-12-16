@@ -57,7 +57,7 @@ func TestThemedTerminalPrompt(t *testing.T) {
 	v.Sessions[0].Untitled = true
 	v.PromptTicket = "ticket"
 	v.Lines = []string{"\x1b[32mready\x1b[0m \x1b[38;2;255;0;0merror\x1b[0m"}
-	for _, id := range []string{"matte", "system", "miku"} {
+	for _, id := range []string{"matte", "teto", "miku"} {
 		m.command("theme", id)
 		m.Update(v)
 		frame(t, m)

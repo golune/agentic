@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"math"
 	"strings"
-	"time"
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
@@ -119,43 +118,6 @@ func (m *Model) textInputStyles() textinput.Styles {
 		Suggestion:  m.applyComponent(theme.ComponentMuted, c.Muted, false),
 	}
 	return textinput.Styles{Focused: state, Blurred: state, Cursor: textinput.CursorStyle{Color: m.compFG(theme.ComponentEditor, c.Accent), Shape: tea.CursorBlock}}
-}
-
-const terminalColorPollInterval = 2 * time.Second
-
-// terminalColorPollMsg schedules the next terminal colorscheme query while the
-// System theme stays active.
-type terminalColorPollMsg struct{}
-
-func (m *Model) systemThemeActive() bool {
-	return m.cfg.Config().Theme == theme.System
-}
-
-// pollTerminalColors requests the terminal's current background, foreground
-// and cursor colors (OSC 11/10/12) and keeps polling while System is selected.
-// Bubble Tea turns the replies into BackgroundColorMsg, ForegroundColorMsg and
-// CursorColorMsg.
-func (m *Model) pollTerminalColors() tea.Cmd {
-	if !m.systemThemeActive() {
-		m.colorPolling = false
-		return nil
-	}
-	m.colorPolling = true
-	return tea.Batch(
-		tea.RequestBackgroundColor,
-		tea.RequestForegroundColor,
-		tea.RequestCursorColor,
-		tea.Tick(terminalColorPollInterval, func(time.Time) tea.Msg { return terminalColorPollMsg{} }),
-	)
-}
-
-// applyTerminalScheme stores the latest polled colors and rebuilds the
-// System theme immediately when it is active.
-func (m *Model) applyTerminalScheme() {
-	theme.SetTerminalScheme(m.terminalScheme)
-	if m.systemThemeActive() {
-		m.theme()
-	}
 }
 
 func hexColor(c color.Color) string {

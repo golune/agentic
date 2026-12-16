@@ -36,18 +36,17 @@ type Model struct {
 	out           chan<- session.Request
 	Err           error
 	session.Snapshot
-	width, height  int
-	layout         layout
-	renderer       frameRenderer
-	colors         theme.Palette
-	styles         [theme.ComponentCount]theme.Style
-	effects        theme.Effects
-	artwork        *theme.Artwork
-	character      *theme.Character
-	terminalScheme theme.TerminalScheme
-	colorPolling   bool
-	light          bool
-	editor         textarea.Model
+	width, height int
+	layout        layout
+	renderer      frameRenderer
+	colors        theme.Palette
+	styles        [theme.ComponentCount]theme.Style
+	effects       theme.Effects
+	artwork       *theme.Artwork
+	character     *theme.Character
+
+	light  bool
+	editor textarea.Model
 
 	motion             motion
 	Connect            func() (*json.Decoder, error)
@@ -92,7 +91,10 @@ func NewModel(cfg *config.Service, agents []discovery.Agent, cwd string, in *jso
 	ta.KeyMap.LineStart = key.NewBinding(key.WithKeys("home", "ctrl+a"))
 	ta.KeyMap.SelectAll = key.NewBinding(key.WithKeys("ctrl+shift+a"))
 	ta.Focus()
-	m := &Model{positions: map[string]int{}, expanded: map[string]bool{}, toolExpanded: map[string]bool{}, cfg: cfg, cwd: cwd, input: in, out: out, editor: ta, collapsed: cfg.Config().Collapsed, terminalScheme: theme.CurrentTerminalScheme()}
+	m := &Model{positions: map[string]int{}, expanded: map[string]bool{}, toolExpanded: map[string]bool{}, cfg: cfg, cwd: cwd, input: in, out: out, editor: ta, collapsed: cfg.Config().Collapsed}
+	if cfg.MigratedTheme != "" {
+		m.notice = "Theme unavailable · switched to Matte Graphite"
+	}
 	m.setAgents(agents)
 	m.theme()
 	return m
@@ -118,14 +120,12 @@ func (m *Model) theme() {
 	m.editor.SetStyles(textarea.Styles{Focused: s, Blurred: s})
 	m.chat = chatCache{}
 	m.resize()
-	if !m.systemThemeActive() {
-		m.colorPolling = false
-	}
+
 }
 func (m *Model) Init() tea.Cmd {
-	poll := m.pollTerminalColors()
+
 	if m.Connect == nil {
-		return tea.Batch(m.read, poll)
+		return tea.Batch(m.read)
 	}
 	m.motion.begin(m.level())
 	if m.cfg.Config().SkipIntro {
@@ -137,7 +137,7 @@ func (m *Model) Init() tea.Cmd {
 			return disconnected{err}
 		}
 		return d
-	}, func() tea.Msg { a, _ := discovery.NewDiscovery().Discover(); return discovered(a) }, m.animate(), poll)
+	}, func() tea.Msg { a, _ := discovery.NewDiscovery().Discover(); return discovered(a) }, m.animate())
 }
 func (m *Model) read() tea.Msg {
 	var f session.Snapshot
@@ -239,17 +239,6 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	switch v := msg.(type) {
-	case tea.BackgroundColorMsg:
-		m.terminalScheme.Background = v.Color
-		m.applyTerminalScheme()
-	case tea.ForegroundColorMsg:
-		m.terminalScheme.Foreground = v.Color
-		m.applyTerminalScheme()
-	case tea.CursorColorMsg:
-		m.terminalScheme.Cursor = v.Color
-		m.applyTerminalScheme()
-	case terminalColorPollMsg:
-		cmd = m.pollTerminalColors()
 	case copied:
 		if v.generation == m.sel.generation {
 			if v.err != nil {
@@ -575,9 +564,6 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if poll := m.gitSchedulePoll(); poll != nil {
 			cmd = tea.Batch(cmd, poll)
 		}
-	}
-	if m.systemThemeActive() && !m.colorPolling {
-		cmd = tea.Batch(cmd, m.pollTerminalColors())
 	}
 	if motion := m.animate(); motion != nil {
 		cmd = tea.Batch(cmd, motion)

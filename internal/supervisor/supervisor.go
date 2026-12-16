@@ -30,6 +30,7 @@ import (
 )
 
 type hub struct {
+	decisions  []session.Decision
 	inference  utility.Service
 	utility    utility.Config
 	hasUtility bool
@@ -48,6 +49,7 @@ type hub struct {
 	limit      int
 }
 type process struct {
+	started                        time.Time
 	promptTicket                   string
 	removing                       bool
 	cancelName                     context.CancelFunc
@@ -139,7 +141,7 @@ func (s *hub) notify() {
 }
 
 func (s *hub) snapshot(v *client) session.Snapshot {
-	f := session.Snapshot{Active: v.active, Notice: v.notice}
+	f := session.Snapshot{Decisions: slices.Clone(s.decisions[:min(24, len(s.decisions))]), Active: v.active, Notice: v.notice}
 	f.Inspection, v.inspection = v.inspection, ""
 	v.notice = ""
 	for _, room := range s.rooms {
@@ -208,6 +210,9 @@ func (s *hub) handle(c *client, r session.Request) error {
 	if r.CustomAgents != nil {
 		adapters.SetCustomAgents(adapters.CloneCustomAgents(*r.CustomAgents))
 	}
+	if ok, err := s.workspaceRequest(c, r); ok {
+		return err
+	}
 	if r.Op == "resume_templates" {
 		return nil
 	}
@@ -258,10 +263,18 @@ func (s *hub) handle(c *client, r session.Request) error {
 			return err
 		}
 		p := &process{hub: s, historyLoaded: true, Session: session.Session{ID: rand.Text()[:10], UUID: s.uniqueUUID(), Untitled: r.Title == "", Model: r.Model, Draft: r.Draft, AgentID: r.Agent.ID, AgentName: r.Agent.Name, Executable: r.Agent.Executable, CWD: r.Text}, w: c.w, h: c.h}
+		p.Desk = s.newDesk()
+		if r.Chat && !p.Structured() {
+			return errors.New("AgenticChat requires ACP or Codex-compatible RPC")
+		}
+		p.Desk.Chat, p.Desk.Origin = r.Chat, r.Origin
 		p.Title = s.named(p, title)
 		s.sessions = append([]*process{p}, s.sessions...)
 		c.active = p.ID
 		s.save()
+		if err := s.persistDesk(p); err != nil {
+			return err
+		}
 		return s.launch(p)
 	}
 	if r.Op == "broadcast" {
@@ -306,6 +319,9 @@ func (s *hub) handle(c *client, r session.Request) error {
 		if p.removing {
 			return errors.New("session removal in progress")
 		}
+		if p.Desk.Archived && (r.Op == "resume" || r.Op == "restart" || r.Op == "send") {
+			return errors.New("unarchive this session first")
+		}
 		if r.Op == "forget" {
 			if p.room != nil {
 				return errors.New("remove participants from their room")
@@ -325,6 +341,12 @@ func (s *hub) handle(c *client, r session.Request) error {
 		case "select", "resize":
 
 			c.active = p.ID
+			if r.Op == "select" && p.room == nil {
+				p.Desk.Opened = time.Now().UnixMilli()
+				if err := s.persistDesk(p); err != nil {
+					return err
+				}
+			}
 			p.w, p.h = c.w, c.h
 			if p.vt != nil && p.PID != 0 && (p.vt.Width() != c.w || p.vt.Height() != c.h) {
 
@@ -381,6 +403,10 @@ func (s *hub) handle(c *client, r session.Request) error {
 			if r.Op == "cwd" {
 				if info, err := os.Stat(r.Text); err != nil || !info.IsDir() {
 					return errors.New("invalid directory")
+				}
+				p.Desk.Grant, p.Desk.Access = "", ""
+				if err := s.persistDesk(p); err != nil {
+					return err
 				}
 				p.CWD = r.Text
 				if !p.Structured() {
@@ -538,6 +564,7 @@ func (s *hub) launch(p *process) (err error) {
 	if p.hub == nil {
 		p.hub = s
 	}
+	p.started = time.Time{}
 	p.Limits = session.LimitsSnapshot{}
 	p.reportedModel = ""
 	p.Phase, p.Models, p.Tokens, p.Used, p.Window = "", nil, 0, 0, 0

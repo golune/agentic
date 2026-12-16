@@ -30,7 +30,7 @@ func (p *process) receiveACP(b []byte) {
 				CurrentValue json.RawMessage
 				Options      []struct{ Value string }
 			}
-			Usage                 struct{ TotalTokens int64 }
+			Usage                 struct{ TotalTokens, InputTokens, OutputTokens int64 }
 			SessionID, StopReason string
 		}
 		Params struct {
@@ -157,7 +157,13 @@ func (p *process) receiveACP(b []byte) {
 			if m.Result.Usage.TotalTokens > 0 {
 				p.Tokens = min(m.Result.Usage.TotalTokens, 1000000000)
 				p.usage = p.Tokens
+				if p.room == nil {
+					p.Desk.Reported += p.Tokens
+					p.Desk.Input += max(0, m.Result.Usage.InputTokens)
+					p.Desk.Output += max(0, m.Result.Usage.OutputTokens)
+				}
 			}
+			p.finishUsage()
 			p.Initializing = false
 			p.Busy = false
 			a.approvals = nil

@@ -153,7 +153,7 @@ done
 				}
 				step(" ", "Start a session")
 				step("/th", "/theme")
-				step("eme\r", "Midnight")
+				step("eme\r", "Matte Graphite")
 				step("\x1b", "Start a session")
 				step("/new codex ~/test space\r", "Ready codex 世界")
 				if strings.Contains(vt.String(), "Send a message") {
