@@ -16,6 +16,7 @@ import (
 
 // Persist launch recipes, never approvals, transcripts, drafts or live queues.
 type recipe struct {
+	Untitled             bool
 	ID, UUID, Title, CWD string
 	Policy               session.Policy
 	Archived             bool
@@ -28,7 +29,7 @@ type memberRecipe struct {
 }
 
 func recipeOf(r *room) recipe {
-	v := recipe{ID: r.ID, UUID: r.UUID, Title: r.Title, CWD: r.CWD, Policy: r.Policy, Archived: r.Archived}
+	v := recipe{Untitled: r.Untitled, ID: r.ID, UUID: r.UUID, Title: r.Title, CWD: r.CWD, Policy: r.Policy, Archived: r.Archived}
 	for _, p := range r.members {
 		v.Members = append(v.Members, memberRecipe{Title: p.Title, AgentID: p.AgentID, AgentName: p.AgentName, Executable: p.Executable, CWD: p.CWD, Model: p.Model, AgentSession: p.agentSession, PTYSession: p.ptySession, Profile: p.profile})
 	}
@@ -44,7 +45,7 @@ func (s *hub) offline(v recipe) (*room, error) {
 	if v.CWD != "" && !filepath.IsAbs(v.CWD) {
 		return nil, errors.New("invalid room directory")
 	}
-	r := &room{hub: s, Session: session.Session{ID: v.ID, UUID: v.UUID, Title: v.Title, CWD: v.CWD, Policy: v.Policy, Shared: true, Status: "running", Archived: v.Archived}}
+	r := &room{hub: s, Session: session.Session{Untitled: v.Untitled, ID: v.ID, UUID: v.UUID, Title: v.Title, CWD: v.CWD, Policy: v.Policy, Shared: true, Status: "running", Archived: v.Archived}}
 	for _, m := range v.Members {
 		p := &process{hub: s, room: r, profile: m.Profile, agentSession: m.AgentSession, ptySession: m.PTYSession, Session: session.Session{ID: rand.Text()[:10], Title: m.Title, AgentID: m.AgentID, AgentName: m.AgentName, Executable: m.Executable, CWD: m.CWD, Model: m.Model, Status: "stopped"}}
 		if !adapters.RoomCapable(p.AgentID) || !session.ValidName(p.Title) || r.member(p.Title) != nil || !filepath.IsAbs(p.Executable) || !filepath.IsAbs(p.CWD) {
@@ -149,6 +150,11 @@ func (s *hub) editRoom(c *client, r *room, q session.Request) error {
 			}
 		}
 		if q.Op == "rename" {
+			if r.cancelName != nil {
+				r.cancelName()
+				r.cancelName = nil
+			}
+			r.Naming, r.Untitled, r.NameNote = false, false, ""
 			r.Title = s.namedRoom(r, q.Text)
 			return nil
 		}
@@ -158,6 +164,7 @@ func (s *hub) editRoom(c *client, r *room, q session.Request) error {
 		v := recipeOf(r)
 		v.ID = rand.Text()[:10]
 		v.UUID = ""
+		v.Untitled = false
 		v.Archived = false
 		copy, err := s.offline(v)
 		if err != nil {

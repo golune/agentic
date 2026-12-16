@@ -269,7 +269,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 			footer = "Enter send  / menu  F6 tools"
 		}
 		if m.native() {
-			footer = "F2 commands   F3 sessions   ^T focus   F4 latest   ^Q quit"
+			footer = "F8 prompt   F2 commands   F3 sessions   ^T focus   F4 latest   ^Q quit"
 			if m.width < 61 {
 				footer = "F2 menu  F3 switch  F4 live  ^Q quit"
 			}

@@ -107,3 +107,81 @@ func TestSessionTitle(t *testing.T) {
 		})
 	}
 }
+
+func TestConfiguredFirstRequest(t *testing.T) {
+	for _, kind := range []string{"room", "terminal"} {
+		t.Run(kind, func(t *testing.T) {
+			t.Setenv("KILO_API_KEY", "fixture")
+			dir := t.TempDir()
+			h := newHub(10, dir)
+			defer h.close()
+			c := &client{}
+			cfg := utility.Defaults()
+			cfg.Auto, cfg.Provider, cfg.Model = false, "kilo", "chosen:free"
+			q := session.Request{Utility: &cfg, Text: "investigate resize", Op: "send"}
+			h.inference.Client = &http.Client{Transport: utilityTransport(func(r *http.Request) (*http.Response, error) {
+				data := `{"data":[{"id":"other:free","pricing":{"prompt":"0","completion":"0"}},{"id":"chosen:free","pricing":{"prompt":"0","completion":"0"}}]}`
+				if r.Method == "POST" {
+					body, _ := io.ReadAll(r.Body)
+					if !strings.Contains(string(body), `"model":"chosen:free"`) || !strings.Contains(string(body), q.Text) {
+						t.Errorf("wrong request %s", body)
+					}
+					data = `{"choices":[{"message":{"content":"Fix viewport resizing"},"finish_reason":"stop"}]}`
+				}
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(data))}, nil
+			})}
+			var target *session.Session
+			p := &process{Session: session.Session{ID: "a", Title: "Nova", AgentID: "kilo-acp", Status: "running", PID: 123, CWD: dir, Executable: "/bin/cat"}, in: make(chan string, 16)}
+			if kind == "room" {
+				if err := h.newRoom(c, session.Request{}); err != nil {
+					t.Fatal(err)
+				}
+				r := h.rooms[0]
+				p.room, p.rpc = r, &conversation{thread: "test"}
+				r.members = []*process{p}
+				target = &r.Session
+			} else {
+				p.terminal = newTerminal(80, 24, 10)
+				defer func() { _ = p.vt.Close() }()
+				p.Untitled, p.AgentID, p.promptTicket = true, "freebuff", "once"
+				h.sessions = []*process{p}
+				c.active = p.ID
+				q.Op, q.Token = "prompt", "once"
+				target = &p.Session
+			}
+			q.ID = c.active
+			h.mu.Lock()
+			err := h.handle(c, q)
+			if kind == "terminal" && h.handle(c, q) == nil {
+				t.Error("duplicate accepted")
+			}
+			h.mu.Unlock()
+			if err != nil {
+				t.Fatal(err)
+			}
+			for range 200 {
+				h.mu.Lock()
+				ready := h.naming == 0
+				h.mu.Unlock()
+				if ready {
+					break
+				}
+				time.Sleep(5 * time.Millisecond)
+			}
+			h.mu.Lock()
+			defer h.mu.Unlock()
+			if target.Naming || session.Short(target.Title) != "fix-viewport-resizing" || len(p.in) != 1 {
+				t.Fatal(target.Title, target.NameNote)
+			}
+			again := newHub(10, dir)
+			defer again.close()
+			if kind == "room" {
+				if len(again.rooms) != 1 || again.rooms[0].Untitled || again.rooms[0].Title != target.Title {
+					t.Fatal("room lost")
+				}
+			} else if len(again.sessions) != 1 || again.sessions[0].Title != target.Title {
+				t.Fatal("session lost")
+			}
+		})
+	}
+}

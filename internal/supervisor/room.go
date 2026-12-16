@@ -1,6 +1,7 @@
 package supervisor
 
 import (
+	"context"
 	"crypto/rand"
 	"errors"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 // A room owns dedicated agent processes. A user message is the only way to start a
 // finite queue. Agent text is data and never passes through command routing.
 type room struct {
+	cancelName context.CancelFunc
 	configured bool
 	requestID  string
 	session.Session
@@ -94,6 +96,15 @@ func (r *room) snapshot() session.Session {
 	return v
 }
 func (s *hub) newRoom(c *client, q session.Request) error {
+	auto := strings.TrimSpace(q.Text) == ""
+	if auto {
+		for i := 1; ; i++ {
+			q.Text = fmt.Sprintf("Room %d", i)
+			if !slices.ContainsFunc(s.rooms, func(r *room) bool { return sameRoomName(q.Text, r.Title) }) {
+				break
+			}
+		}
+	}
 	if len(s.rooms) >= 16 || len(q.Text) > 128 || strings.TrimSpace(q.Text) == "" {
 		return errors.New("name required · maximum 16 rooms")
 	}
@@ -113,6 +124,7 @@ func (s *hub) newRoom(c *client, q session.Request) error {
 		return err
 	}
 	r := &room{hub: s, Session: session.Session{Policy: policy, ID: rand.Text()[:10], CWD: q.CWD, Shared: true, Status: "running"}}
+	r.Untitled = auto
 	r.Title = s.namedRoom(r, q.Text)
 	if err := r.configure(); err != nil {
 		return err
@@ -176,6 +188,7 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 		if err := r.start(q); err != nil {
 			return err
 		}
+		s.nameRoom(r, q)
 		if p := r.member(q.Target); q.Attach && p != nil && !p.Structured() && p.pending != "" {
 			return s.handle(c, session.Request{Op: "select", ID: p.ID, Width: q.Width, Height: q.Height})
 		}
@@ -247,6 +260,9 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 			}
 			return errors.New("unknown member · /members")
 		case "disband":
+			if r.cancelName != nil {
+				r.cancelName()
+			}
 			if r.busy() {
 				_ = r.cancel("interrupted")
 			}

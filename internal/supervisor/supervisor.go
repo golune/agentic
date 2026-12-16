@@ -48,6 +48,7 @@ type hub struct {
 	limit      int
 }
 type process struct {
+	promptTicket                   string
 	removing                       bool
 	cancelName                     context.CancelFunc
 	pending, ticket                string
@@ -179,6 +180,7 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 		if p.ID != v.active {
 			continue
 		}
+		f.PromptTicket = p.promptTicket
 		if adapters.For(p.AgentID).Protocol != adapters.Native {
 			s.ensureHistory(p)
 			if p.rpc != nil {
@@ -340,7 +342,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 				p.cancelName()
 				p.cancelName = nil
 			}
-			p.Untitled, p.Naming = false, false
+			p.Untitled, p.Naming, p.NameNote = false, false, ""
 			p.Title = s.named(p, r.Text)
 			s.save()
 		case "clear":
@@ -442,6 +444,19 @@ func (s *hub) handle(c *client, r session.Request) error {
 			case "motion":
 				p.vt.SendMouse(uv.MouseMotionEvent(r.Mouse))
 			}
+		case "prompt":
+			if c.active != p.ID || p.Structured() || p.PID == 0 || p.vt == nil || p.Status != "running" || p.Busy || c.position(p.ID).offset != 0 || p.promptTicket == "" || r.Token != p.promptTicket {
+				return errors.New("terminal changed · verify an empty prompt and review again")
+			}
+			if strings.TrimSpace(r.Text) == "" || strings.IndexFunc(r.Text, unicode.IsControl) >= 0 || strings.HasPrefix(strings.TrimSpace(r.Text), "/") {
+				return errors.New("use one line of plain prompt text")
+			}
+			if err := p.send(r.Text, ""); err != nil {
+				return err
+			}
+			p.promptTicket = rand.Text()
+			s.nameFirst(p, r)
+			c.notice = "Prompt queued · check terminal for acceptance"
 		case "insert":
 			if c.active != p.ID || p.Structured() || p.vt == nil || p.Status != "running" || p.Busy || c.position(p.ID).offset != 0 || r.Target != fmt.Sprint(p.PID) {
 				return errors.New("return to a live, idle terminal and review again")
@@ -452,6 +467,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 			if len(p.in) >= cap(p.in)-8 {
 				return errors.New("agent input queue full")
 			}
+			p.promptTicket = rand.Text()
 			p.vt.Paste(r.Text)
 		case "key", "paste", "interrupt":
 			if p.PID != 0 && len(p.in) >= cap(p.in)-8 {
@@ -464,6 +480,9 @@ func (s *hub) handle(c *client, r session.Request) error {
 				return p.interrupt()
 			}
 			*c.position(p.ID) = position{}
+			if p.room == nil {
+				p.promptTicket = rand.Text()
+			}
 			switch r.Op {
 			case "paste":
 				p.vt.Paste(r.Text)
@@ -566,6 +585,7 @@ func (s *hub) launch(p *process) (err error) {
 		}
 		input, output = p.file, p.file
 		p.terminal = newTerminal(p.w, p.h, s.limit)
+		p.promptTicket = rand.Text()
 		for c := range s.clients {
 			delete(c.views, p.ID)
 		}

@@ -37,7 +37,7 @@ var commands = append([]choice{
 	{"resumes", "Learned PTY resume templates"},
 	{"detach", "Return to dashboard"},
 	{"resume", "Attach or relaunch"},
-	{"status", "Usage dashboard · tokens, context and limits"}, {"processes", "Inspect processes"}, {"actions", "Session actions · F10"},
+	{"send", "Review a standalone terminal prompt"}, {"status", "Usage dashboard · tokens, context and limits"}, {"processes", "Inspect processes"}, {"actions", "Session actions · F10"},
 	{"resources", "Sample CPU and memory"},
 	{"broadcast", "All room members or standalone agents"},
 	{"refresh", "Scan for agents"},
@@ -282,6 +282,9 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 func (m *Model) command(name, arg string) tea.Cmd {
 	m.sidebar = false
 	switch name {
+	case "send":
+		m.nativePrompt(arg)
+		return nil
 	case "actions":
 		m.activeActions()
 		return nil

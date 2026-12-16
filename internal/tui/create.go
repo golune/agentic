@@ -136,7 +136,7 @@ func (m *Model) createStep(f *creation, step string) {
 			m.directories()
 		case "title":
 			d.title += "   /   Name"
-			d.field.Placeholder = "Session name"
+			d.field.Placeholder = "Room name · blank to name from first request"
 			d.field.SetValue(f.title)
 			d.hint = "Enter create   Esc back"
 		}
@@ -292,10 +292,7 @@ func (m *Model) formKey(msg tea.Msg) {
 			}
 		} else if d.name == "title" {
 			f.title = strings.TrimSpace(d.field.Value())
-			if f.newRoom && f.title == "" {
-				d.problem = "Enter a session name"
-				return
-			}
+
 			if f.room != "" && strings.ContainsAny(f.title, " \t") {
 				d.problem = "Use a one-word nickname"
 				return

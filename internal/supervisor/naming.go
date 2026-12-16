@@ -52,30 +52,62 @@ func sameRoomName(a, b string) bool {
 // Called under the hub lock only after an explicit prompt was accepted.
 // A manual rename always wins, including after a detach or process restart.
 func (s *hub) nameFirst(p *process, r session.Request) {
-	if !p.Untitled || p.room != nil {
+	if p.room != nil {
+		return
+	}
+	s.titleRequest(&p.Session, &p.cancelName, r, func(title string) {
+		if title != "" {
+			p.Title = s.named(p, title)
+		}
+		s.save()
+	})
+}
+
+func (s *hub) nameRoom(r *room, q session.Request) {
+	s.titleRequest(&r.Session, &r.cancelName, q, func(title string) {
+		if title != "" {
+			for _, other := range s.rooms {
+				if other != r && sameRoomName(title, other.Title) {
+					title = ""
+					r.NameNote = "Title already in use · kept current room name"
+					break
+				}
+			}
+			if title != "" {
+				r.Title = s.namedRoom(r, title)
+			}
+		}
+		if err := s.saveRooms(); err != nil {
+			r.NameNote = "Could not persist room name"
+		}
+	})
+}
+
+// The first accepted user prompt consumes eligibility, including on failure.
+// Commit a local fallback before dispatch so a restart never resends the prompt.
+func (s *hub) titleRequest(v *session.Session, stop *context.CancelFunc, r session.Request, save func(string)) {
+	if !v.Untitled {
 		return
 	}
 	fallback := utility.Fallback(r.Text)
 	if fallback == "" {
 		return
 	}
-	p.Untitled = false
+	v.Untitled = false
 	if r.Utility == nil || !r.Utility.Name || credential.MatchString(r.Text) {
-		s.save()
+		save("")
 		return
 	}
-	p.Title = s.named(p, fallback)
-	s.save()
-	// A large broadcast should never fan out unbounded catalog requests.
-	// Additional sessions already have a persistent local title.
+	save(fallback)
 	if s.naming >= 4 {
+		v.NameNote = "Local title · naming queue full"
 		return
 	}
 	s.naming++
-	cfg, dir, prompt := *r.Utility, p.CWD, r.Text
+	cfg, dir, prompt := *r.Utility, v.CWD, r.Text
 	ctx, cancel := context.WithCancel(context.Background())
-	p.cancelName = cancel
-	p.Naming = true
+	*stop = cancel
+	v.Naming = true
 	go func() {
 		defer cancel()
 		title, err := s.inference.Run(ctx, cfg, utility.Name, prompt, dir)
@@ -85,11 +117,16 @@ func (s *hub) nameFirst(p *process, r session.Request) {
 		if ctx.Err() != nil {
 			return
 		}
-		p.Naming = false
-		p.cancelName = nil
-		if err == nil && !credential.MatchString(title) {
-			p.Title = s.named(p, title)
-			s.save()
+		v.Naming = false
+		*stop = nil
+		if err != nil || credential.MatchString(title) || session.Slug(title) == "" {
+			v.NameNote = "Local title · inference unavailable or unsafe response · check /utility"
+		} else {
+			v.NameNote = "Title generated with " + cfg.Model
+			if cfg.Auto {
+				v.NameNote = "Title generated with automatic utility selection"
+			}
+			save(title)
 		}
 		s.notify()
 	}()

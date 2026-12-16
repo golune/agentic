@@ -95,6 +95,7 @@ type Message struct {
 	ToolHasExit                               bool
 }
 type Snapshot struct {
+	PromptTicket                                 string
 	Terminal                                     *Session
 	RoomID, TurnToken, PendingPrompt             string
 	Inspection                                   string

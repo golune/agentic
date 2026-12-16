@@ -657,6 +657,10 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 			m.insertPrompt("")
 			return nil
 		}
+		if m.direct() && m.Terminal == nil {
+			m.nativePrompt("")
+			return nil
+		}
 	case "f2":
 		m.show("help", "Agentic  /  Commands", commands)
 		return nil

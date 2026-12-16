@@ -118,3 +118,34 @@ func (m *Model) insertPrompt(body string) {
 	m.dialog.hint = "Enter paste only   ↑↓ inspect   Esc cancel"
 	m.dialog.accept = func(string) { m.request(q) }
 }
+
+// Native key events are opaque. Only text composed and reviewed here is
+// eligible for automatic naming. A stale review cannot cross a relaunch.
+func (m *Model) nativePrompt(text string) {
+	s := m.current()
+	if !m.native() || m.Terminal != nil || m.PromptTicket == "" || s.PID == 0 || m.Offset != 0 {
+		m.notice = "Select a live standalone terminal · F4 for live output"
+		return
+	}
+	q := session.Request{ID: s.ID, Op: "prompt", Token: m.PromptTicket}
+	review := func(value string) {
+		value = strings.TrimSpace(value)
+		if value == "" {
+			return
+		}
+		q.Text = value
+		m.show("confirmTurn", "Verify an empty agent prompt · "+session.Short(s.Title), nil)
+		m.dialog.review = value
+		m.dialog.hint = "Enter send   Esc cancel"
+		if s.Untitled && m.cfg.Config().Utility.Name {
+			m.dialog.hint = "Enter send + name via utility model   Esc cancel"
+		}
+		m.dialog.accept = func(string) { m.request(q) }
+	}
+	if text != "" {
+		review(text)
+		return
+	}
+	m.inputValue("Terminal prompt   /   "+session.Short(s.Title), "", review)
+	m.dialog.hint = "Enter review   Esc cancel"
+}
