@@ -26,6 +26,19 @@ These SVGs export the terminal cell colors and text from deterministic Go fixtur
 
 ![Compact](frames/compact.svg)
 
+## Character workspaces
+
+These captures show the shared workspace with reduced motion enabled.
+The narrower view keeps all three tabs at full width and places the artwork
+beside the activity cards. See the [artwork credits and terms](../ARTWORK.md).
+
+| Theme | 132 × 32 | 96 × 24 |
+|---|---|---|
+| Miku | [Wide](frames/miku.svg) | [Compact](frames/miku-compact.svg) |
+| Teto | [Wide](frames/teto.svg) | [Compact](frames/teto-compact.svg) |
+| Kagamine | [Wide](frames/kagamine.svg) | [Compact](frames/kagamine-compact.svg) |
+| GUMI | [Wide](frames/gumi.svg) | [Compact](frames/gumi-compact.svg) |
+
 ## Earlier releases and optional artwork
 
 The production binary ran in Linux PTYs with isolated homes and fixture

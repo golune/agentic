@@ -5,7 +5,7 @@
   ◌  AgenticChat               ╭ Working                   ╮ ╭ Review                    ╮ ╭ Completed                 ╮
   ≡  Library                   ╰ 0 active                  ╯ ╰ 1 pending                 ╯ ╰ 14 turns                  ╯
   ◇  Inbox  1
-  ▥  Activity                  Needs review   ·   Builder   /   Command
+  ▥  Activity                  Review  ·  Builder  /  Command
   ✧  Ideas
 
                                       Start a session               Resume a session              Shared sessions

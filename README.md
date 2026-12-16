@@ -196,23 +196,24 @@ All visual styling flows through [internal/theme](internal/theme): built-in and 
 | `/theme teto` | Crimson and brass, bouncing curls and thumbs-down gesture |
 | `/theme kagamine` | Yellow, gold, amber and white. Rin and Len take turns every 5.6 seconds through a spinning portal |
 | `/theme gumi` | Green, lime and orange. GUMI winks, sings into a microphone and opens her arms |
+
 | Rin | Portal | Len |
 |---|---|---|
 | ![Rin](docs/frames/rin.png) | ![Golden portal](docs/frames/portal.png) | ![Len](docs/frames/len.png) |
 
 Kagamine Rin and Kagamine Len © Crypton Future Media, Inc. 2007. Fan artwork under the [Piapro Character License](https://piapro.jp/license/pcl). See [ARTWORK.md](ARTWORK.md).
 
-Character art appears on the dashboard at 72 × 17 or larger. Smaller layouts keep all three tabs and give the available space to the list. Reduced motion makes tab changes immediate and holds each character theme on a still frame, with Rin shown for Kagamine.
+All presets share the workspace toolbar, navigation, activity cards and segmented session tabs. [Compare the character themes](docs/frames.md#character-workspaces) at two terminal sizes. At 72 × 17 or larger the dashboard places art beside the overview. On wide screens it gets its own column. Smaller layouts keep all three tabs and give the available space to the list. Reduced motion makes tab changes immediate and holds each character theme on a still frame, with Rin shown for Kagamine.
 
 ### Animations and motion
 
-New configurations use Matte Graphite and normal motion at up to 24 fps. The intro runs alongside discovery and connection. A single animation clock drives the character, artwork, wordmark, notes, particles, focus accents and activity indicators. The matte dashboard sleeps after transitions. Other themes retain their animated dashboards. Approval review pauses decorative motion. The active terminal pane belongs to its CLI, whose animations have independent settings.
+New configurations use Matte Graphite and normal motion at up to 24 fps. The intro runs alongside discovery and connection. A single animation clock drives the character, artwork, wordmark, notes, particles, focus accents and activity indicators. The matte dashboard sleeps after transitions. Character dashboards animate when artwork is visible and motion is enabled. Approval review pauses decorative motion. The active terminal pane belongs to its CLI, whose animations have independent settings.
 
 Use `/animations` for presets and frame rates, or `/animations fps 30` for a custom ceiling from 1 to 60. `normal` reduces ambient density and frame rate, `minimal` animates activity only, and `off` or `reduced` stops the clock and skips startup art in motion. Choosing a preset clears reduced motion. The corresponding JSON fields are `theme`, `animations`, `fps` and `reduced_motion`. Preferences are saved on clean exit.
 
 ### Custom themes
 
-Create your own themes as plain JSON files in `~/.config/agentic/themes/` (or `AGENTIC_THEME_DIR`). Define semantic palette roles, per-component styles, visual effects, animated frame artwork and/or rotating 3D fetch artwork. Use `/theme reload` to scan new files and `/theme <id>` to switch live without restarting. Invalid files are skipped with a notice; missing themes fall back to `dark`. `/theme validate <file>` checks one file.
+Create your own themes as plain JSON files in `~/.config/agentic/themes/` (or `AGENTIC_THEME_DIR`). Define semantic palette roles, per-component styles, visual effects, animated frame artwork and/or rotating 3D fetch artwork. Use `/theme reload` to scan new files and `/theme <id>` to switch live without restarting. Invalid files are skipped with a notice; missing themes fall back to `matte`. `/theme validate <file>` checks one file.
 
 Hatsune Miku remains available as a character theme. The standalone, copyable [example theme](docs/examples/example-theme.json) (`example-theme`) demonstrates frame animation, glow, scanlines, particles, trails and per-component styling without shipping as a built-in theme. Read the complete schema, palette tokens, component names, effect options, artwork formats and authoring guide in [docs/themes.md](docs/themes.md).
 

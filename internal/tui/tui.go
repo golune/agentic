@@ -23,10 +23,11 @@ import (
 )
 
 type Model struct {
-	chatRows []session.Session
-	hover    image.Point
-	recent   []session.Session
-	totals   summary
+	customTheme bool
+	chatRows    []session.Session
+	hover       image.Point
+	recent      []session.Session
+	totals      summary
 
 	inference     utility.Service
 	aux           utilityState
@@ -112,6 +113,7 @@ func (m *Model) setAgents(agents []discovery.Agent) {
 func (m *Model) theme() {
 	d := theme.Lookup(m.cfg.Config().Theme)
 	m.colors, m.character, m.artwork = d.Palette, d.Character, d.Artwork
+	m.customTheme = d.Custom
 	m.styles, m.effects, m.light = d.Components, d.Effects, d.IsLight()
 	if m.effects.GlowSpeed <= 0 {
 		m.effects.GlowSpeed = 3
@@ -266,7 +268,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmd = m.dragTo(pt)
 		}
 	case tea.MouseMotionMsg:
-		if !m.sel.drag && !m.direct() && m.matte() {
+		if !m.sel.drag && !m.direct() {
 			m.hover = image.Pt(v.X, v.Y)
 		}
 		if m.sel.drag {
@@ -424,7 +426,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		before := m.dialog
 		cmd = m.key(v)
-		if before != m.dialog && m.matte() {
+		if before != m.dialog {
 			if m.dialog == nil {
 				m.react("dismiss")
 			} else {

@@ -32,7 +32,7 @@ func (m *Model) gitSection(title string, width int) string {
 	}
 	rule := strings.Repeat("─", ruleWidth)
 	if rule != "" {
-		if !m.matte() && m.level() >= 2 && !m.cfg.Config().QuietEffects {
+		if m.customTheme && m.level() >= 2 && !m.cfg.Config().QuietEffects {
 			rule = paint(m.glow(0), rule)
 		} else {
 			rule = paint(m.colors.Muted, rule)
@@ -124,7 +124,7 @@ func (m *Model) gitSparkline(width int, freq []git.DayCount) string {
 			idx = min(len(glyphs)-1, max(0, (d.Count*len(glyphs)-1)/maxCount))
 		}
 		glyph := string(glyphs[idx])
-		if !m.matte() && m.level() >= 2 && !m.cfg.Config().QuietEffects {
+		if m.customTheme && m.level() >= 2 && !m.cfg.Config().QuietEffects {
 			phase := float64(i) * .55
 			b.WriteString(paint(m.glow(phase), glyph))
 		} else {
@@ -239,7 +239,7 @@ func (m *Model) gitLines(width int) []string {
 	}
 	// Animated repository indicator; static under reduced motion.
 	indicator := paint(m.colors.Primary, "●")
-	if !m.matte() && m.level() >= 2 && !m.cfg.Config().QuietEffects {
+	if m.customTheme && m.level() >= 2 && !m.cfg.Config().QuietEffects {
 		indicator = paint(m.glow(0), "●")
 	}
 	if d.highlight > m.motion.t {
@@ -444,7 +444,7 @@ func (m *Model) overlayGit(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	border := m.compFG(theme.ComponentBorder, c.Border)
 	for i := 0; i < r.Dy(); i++ {
 		col := border
-		if !m.matte() && m.level() >= 2 && !m.cfg.Config().QuietEffects {
+		if m.customTheme && m.level() >= 2 && !m.cfg.Config().QuietEffects {
 			col = m.glow(float64(i) * .45)
 		}
 		row(scr, r.Min.X, r.Min.Y+i, 1, paint(col, "▌"))
@@ -452,7 +452,7 @@ func (m *Model) overlayGit(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	}
 	ruleWidth := max(0, r.Dx()-4)
 	rule := strings.Repeat("─", ruleWidth)
-	if !m.matte() && m.level() >= 2 && !m.cfg.Config().QuietEffects {
+	if m.customTheme && m.level() >= 2 && !m.cfg.Config().QuietEffects {
 		rule = styleRuleGradient(m, rule)
 	} else {
 		rule = paint(m.compFG(theme.ComponentBorder, c.Border), rule)

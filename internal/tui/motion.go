@@ -118,12 +118,12 @@ func (m *Model) needsFrame(lvl int) bool {
 		return m.git.loading || m.git.highlight > m.motion.t || m.motion.t < m.motion.awake
 	}
 	if m.dialog != nil && m.dialog.review != "" {
-		return m.matte() && m.motion.effects.last.kind == "present" && m.motion.t-m.motion.effects.last.at < transitionSeconds && m.reacting()
+		return m.motion.effects.last.kind == "present" && m.motion.t-m.motion.effects.last.at < transitionSeconds && m.reacting()
 	}
 	if m.motion.intro || m.working() || m.aux.cancel != nil || m.current() != nil && m.current().Naming {
 		return true
 	}
-	dashboard := !m.matte() && m.Active == "" && m.dialog == nil
+	dashboard := !m.layout.artwork.Empty() && m.Active == "" && m.dialog == nil
 	return lvl >= 2 && (dashboard || m.reacting() || m.motion.t < m.motion.awake)
 }
 func blend(a, b color.Color, t float64) color.Color {
@@ -208,17 +208,7 @@ func (m *Model) startup(scr uv.Screen, r image.Rectangle) {
 		x = w/2 + 2
 		y = h/2 - 4
 		art = image.Rect(0, 1, w/2, h-1)
-		if h >= 17 && m.Active == "" {
-			// Land the artwork and title on their dashboard anchors.
-			k := theme.Ease((t - 1.25) / .4)
-			move := func(from, to int) int { return from + int(math.Round(float64(to-from)*k)) }
-			x, y = move(x, m.layout.home.Min.X), move(y, m.layout.home.Min.Y-6)
-			bottom := m.layout.editor.Min.Y - 1
-			if bottom >= 19 && len(m.Sessions) > 0 {
-				bottom -= 3
-			}
-			art = image.Rect(move(0, 1), 1, move(w/2, m.layout.home.Min.X-2), move(h-1, bottom))
-		}
+
 	}
 	shift := int((1 - theme.Ease(t*2.8)) * float64(art.Dx()) * .6)
 	m.drawArt(scr, art.Sub(image.Pt(shift, 0)), t, true)

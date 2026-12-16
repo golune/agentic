@@ -19,7 +19,7 @@ import (
 )
 
 type layout struct {
-	rail                                         image.Rectangle
+	rail, overview, artwork                      image.Rectangle
 	side, chat, editor, menu, modal, items, home image.Rectangle
 	tabs                                         [tabCount]image.Rectangle
 	stride, first, sideFirst                     int
@@ -82,28 +82,22 @@ func (m *Model) resize() {
 		m.editor.Placeholder = "Enter to launch  ·  / for commands"
 		width := min(76, w-4)
 		start := max(1, (w-width)/2)
-		if w >= 72 && h >= 17 && !m.matte() && !m.cfg.Config().HideArt {
-			start = w/2 + 1
-			width = min(w-start-2, 65)
-		}
 		if rail := m.homeRail(); rail > 0 {
 			start = rail + 3
 			width = w - start - 3
 		}
 		top := 2
 		if h >= 17 {
-			top = 8 + min(4, (h-17)/5)
-			if m.matte() {
-				top = 9
-				if h >= 21 {
-					top = 11
-				}
+			top = 9
+			if h >= 21 {
+				top = 11
 			}
 		} else if h >= 10 {
 			top = 4
 		}
 		top = min(top, l.editor.Min.Y-2)
 		l.home = image.Rect(start, top, start+width, l.editor.Min.Y-1)
+		m.layoutOverview(&l)
 		m.layoutHome(&l)
 	} else {
 		m.editor.Placeholder = "Send a message…"
@@ -219,7 +213,7 @@ func tint(scr uv.Screen, r image.Rectangle, bg, fg color.Color) {
 }
 func (m *Model) View() tea.View {
 	v := tea.View{AltScreen: true, BackgroundColor: m.colors.BG, MouseMode: tea.MouseModeCellMotion}
-	if m.direct() && m.AllMotion && m.Offset == 0 || m.matte() && !m.direct() && m.dialog == nil && m.git == nil && !m.layout.side.Empty() && !m.native() {
+	if m.direct() && m.AllMotion && m.Offset == 0 || !m.direct() && m.dialog == nil && m.git == nil && !m.layout.side.Empty() && !m.native() {
 		v.MouseMode = tea.MouseModeAllMotion
 	}
 	if m.width <= 0 || m.height <= 0 {
@@ -419,30 +413,12 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 }
 
 func (m *Model) welcome(scr uv.Screen) {
-	if m.matte() {
-		m.drawOverview(scr)
-		m.drawDashboard(scr)
-		return
-	}
-	r, c := m.layout.home, m.colors
-	x, w, y := r.Min.X, r.Dx(), r.Min.Y
-	if m.width >= 72 && m.height >= 17 && !m.matte() && !m.cfg.Config().HideArt {
-		art := image.Rect(1, 1, x-2, m.layout.editor.Min.Y-1)
-		m.particles(scr, art)
-		if art.Dy() >= 18 && len(m.Sessions) > 0 {
-			art.Max.Y -= 3
-			for i, path := range m.recentDirs() {
-				if i >= 2 {
-					break
-				}
-				row(scr, 3, art.Max.Y+i, art.Dx()-4, paint(c.Muted, "↳ "+clean(shortPath(path))))
-			}
+	m.drawOverview(scr)
+	if art := m.layout.artwork; !art.Empty() {
+		if m.customTheme {
+			m.particles(scr, art)
 		}
 		m.drawArt(scr, art, m.motion.t, false)
-	}
-	if m.height >= 17 {
-		m.logo(scr, x, y-6, w, 1)
-		row(scr, x, y-3, w, paint(c.Muted, clean(shortPath(m.cwd))))
 	}
 	m.drawDashboard(scr)
 }
@@ -683,7 +659,7 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		row(scr, x, r.Max.Y-2, w, m.styled(theme.ComponentWarning, c.Warning, false, hint))
 		return nil
 	}
-	if !m.matte() {
+	if m.customTheme {
 		m.trails(scr, image.Rect(r.Min.X+1, r.Min.Y, r.Max.X, r.Max.Y))
 	}
 	if summary := m.overview(d); summary != "" {

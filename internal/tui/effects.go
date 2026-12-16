@@ -183,7 +183,7 @@ func (m *Model) trails(scr uv.Screen, area image.Rectangle) {
 // Deterministic frames keep the indicator stable across snapshot updates.
 func (m *Model) activityLabel(state string) string {
 	glyphs, fg := m.signalStyle(state)
-	if m.matte() {
+	if !m.customTheme {
 		glyphs, fg = "◴◷◶◵", m.colors.Primary
 	}
 	if asciiBrand() {

@@ -70,12 +70,11 @@
 <rect x="280" y="147" width="960" height="21" fill="#171719"/>
 <text x="20" y="163" fill="#70b7ff">▥</text>
 <text x="50" y="163" fill="#f2f2f7">Activity</text>
-<text x="310" y="163" fill="#aeaeb2">Needs</text>
-<text x="370" y="163" fill="#aeaeb2">review</text>
-<text x="460" y="163" fill="#aeaeb2">·</text>
-<text x="500" y="163" fill="#aeaeb2">Builder</text>
-<text x="600" y="163" fill="#aeaeb2">/</text>
-<text x="640" y="163" fill="#aeaeb2">Command</text>
+<text x="310" y="163" fill="#aeaeb2">Review</text>
+<text x="390" y="163" fill="#aeaeb2">·</text>
+<text x="420" y="163" fill="#aeaeb2">Builder</text>
+<text x="510" y="163" fill="#aeaeb2">/</text>
+<text x="540" y="163" fill="#aeaeb2">Command</text>
 <rect x="0" y="168" width="280" height="21" fill="#1e1e20"/>
 <rect x="280" y="168" width="960" height="21" fill="#171719"/>
 <text x="20" y="184" fill="#70b7ff">✧</text>

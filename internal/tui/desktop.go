@@ -111,13 +111,46 @@ func (m *Model) transition(from, to color.Color) color.Color {
 var shortcuts = []choice{{"chat", "AgenticChat"}, {"library", "Library"}, {"inbox", "Inbox"}, {"stats", "Activity"}, {"ideas", "Ideas"}}
 
 func (m *Model) homeRail() int {
-	if m.matte() && m.Active == "" && m.width >= 86 && m.height >= 19 {
-		return min(28, m.width/4)
+	if m.Active == "" && m.width >= 86 && m.height >= 19 {
+		// Keep 44 cells for cards and 16 for artwork at the breakpoint.
+		return min(28, m.width/4, m.width-68)
 	}
 	return 0
 }
+
+// Give artwork its own column only when the full launcher fits beside it.
+// Compact dashboards reserve space above the tabs so rows keep their width.
+func (m *Model) layoutOverview(l *layout) {
+	r := l.home
+	l.overview = image.Rect(r.Min.X, 2, r.Max.X, r.Min.Y-1)
+	if m.cfg.Config().HideArt || m.width < 72 || m.height < 17 || m.character == nil && m.artwork == nil {
+		return
+	}
+	const gap = 2
+	if r.Dx() >= 84 {
+		width := min(64, r.Dx()-56, r.Dx()*2/5)
+		l.artwork = image.Rect(r.Max.X-width, 2, r.Max.X, r.Max.Y)
+		l.home.Max.X = l.artwork.Min.X - gap
+	} else {
+		width := min((l.overview.Dy()*8+2)/3, r.Dx()-44-gap)
+		if width < 16 || l.overview.Dy() < 6 {
+			return
+		}
+		l.artwork = image.Rect(r.Max.X-width, 2, r.Max.X, l.overview.Max.Y)
+	}
+	l.overview.Max.X = l.artwork.Min.X - gap
+}
+
+func (l layout) overviewCard(i int) image.Rectangle {
+	r := l.overview
+	if r.Dx() < 44 || r.Dy() < 6 {
+		return image.Rectangle{}
+	}
+	return image.Rect(r.Min.X+i*r.Dx()/3, 4, r.Min.X+(i+1)*r.Dx()/3-1, 6)
+}
+
 func (m *Model) drawOverview(scr uv.Screen) {
-	r, c := m.layout.home, m.colors
+	r, c := m.layout.overview, m.colors
 	if m.height < 17 {
 		return
 	}
@@ -152,7 +185,7 @@ func (m *Model) drawOverview(scr uv.Screen) {
 	}
 	x, w := r.Min.X, r.Dx()
 	row(scr, x, 2, w, bold(c.FG, "Overview")+"   "+paint(c.Muted, clean(shortPath(m.cwd))))
-	if w < 44 || r.Min.Y < 9 {
+	if m.layout.overviewCard(0).Empty() {
 		row(scr, x, 4, w, paint(c.Primary, "/chat  /library  /inbox"))
 		return
 	}
@@ -165,29 +198,31 @@ func (m *Model) drawOverview(scr uv.Screen) {
 		{"Review", fmt.Sprintf("%d pending", len(m.Inbox)), c.Warning},
 		{"Completed", fmt.Sprintf("%d turns", info.done), c.Success},
 	} {
-		a, b := x+i*w/3, x+(i+1)*w/3-1
-		row(scr, a+2, 4, b-a-2, paint(c.Muted, item.title))
-		row(scr, a+2, 5, b-a-2, bold(item.fg, item.value))
-		m.panel(scr, image.Rect(a, 4, b, 6), m.surfaces().panel, c.BG, false)
+		card := m.layout.overviewCard(i)
+		row(scr, card.Min.X+2, card.Min.Y, card.Dx()-3, paint(c.Muted, item.title))
+		row(scr, card.Min.X+2, card.Min.Y+1, card.Dx()-3, bold(item.fg, item.value))
+		m.panel(scr, card, m.surfaces().panel, c.BG, false)
 	}
-	if r.Min.Y >= 11 {
+	if r.Dy() >= 8 {
 		line := "Choose an agent or open AgenticChat to plan your next task"
+		if w < ansi.StringWidth(line) {
+			line = "Choose an agent or open AgenticChat"
+		}
 		if len(m.Inbox) > 0 {
-			line = "Needs review   ·   " + m.Inbox[0].Member + "   /   " + m.Inbox[0].Kind
+			line = "Review  ·  " + m.Inbox[0].Member + "  /  " + m.Inbox[0].Kind
 		} else if len(m.recent) > 0 {
-			line = "Continue   ·   " + session.Short(m.recent[0].Title) + "   /   " + m.recent[0].State()
+			prefix, suffix := "Continue  ·  ", "  /  "+m.recent[0].State()
+			title := clean(session.Short(m.recent[0].Title))
+			line = prefix + ansi.Truncate(title, max(1, w-ansi.StringWidth(prefix+suffix)), "…") + suffix
 		}
 		row(scr, x, 7, w, paint(c.Muted, clean(line)))
 	}
 }
 func (m *Model) toolbar(scr uv.Screen, right string) {
 	c := m.colors
-	left := m.styled(theme.ComponentBrand, c.Primary, true, m.brand(m.width-3))
-	if m.matte() {
-		left = bold(c.FG, m.icon("home")+"  Workspace")
-		if m.width >= 62 {
-			left += "    " + paint(c.Primary, m.icon("chat")+" AgenticChat") + "    " + paint(c.Muted, m.icon("library")+" Library")
-		}
+	left := m.styled(theme.ComponentBrand, c.FG, true, m.icon("home")+"  Workspace")
+	if m.width >= 62 {
+		left += "    " + paint(c.Primary, m.icon("chat")+" AgenticChat") + "    " + paint(c.Muted, m.icon("library")+" Library")
 	}
 	if len(m.Inbox) > 0 {
 		right = m.icon("inbox") + fmt.Sprintf(" %d pending · %s", len(m.Inbox), m.cfg.Config().InboxKey)
@@ -213,16 +248,14 @@ func (m *Model) controlsAt(x, y int) string {
 		if len(m.Inbox) > 0 && x >= max(1, m.width-ansi.StringWidth(m.cfg.Config().InboxKey)-17) {
 			return "inbox"
 		}
-		if m.matte() {
-			if x < 15 {
-				return "dashboard"
-			}
-			if m.width >= 62 && x >= 18 && x < 32 {
-				return "chat"
-			}
-			if m.width >= 62 && x >= 35 && x < 45 {
-				return "library"
-			}
+		if x < 15 {
+			return "dashboard"
+		}
+		if m.width >= 62 && x >= 18 && x < 32 {
+			return "chat"
+		}
+		if m.width >= 62 && x >= 35 && x < 45 {
+			return "library"
 		}
 		if m.Active != "" && m.width >= 94 && x >= m.width-10 {
 			return "inbox"
@@ -231,9 +264,10 @@ func (m *Model) controlsAt(x, y int) string {
 	if rail := m.homeRail(); rail > 0 && x < rail && y >= 4 && y < 4+len(shortcuts) {
 		return shortcuts[y-4].value
 	}
-	r := m.layout.home
-	if m.matte() && m.Active == "" && m.height >= 17 && r.Min.Y >= 9 && r.Dx() >= 44 && x >= r.Min.X && x < r.Max.X && (y == 4 || y == 5) {
-		return []string{"library", "inbox", "stats"}[min(2, (x-r.Min.X)*3/r.Dx())]
+	for i, op := range []string{"library", "inbox", "stats"} {
+		if image.Pt(x, y).In(m.layout.overviewCard(i)) {
+			return op
+		}
 	}
 	return ""
 }

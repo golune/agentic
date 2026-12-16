@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"image"
 	"math"
-	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
@@ -158,15 +157,7 @@ func (m *Model) drawDashboard(scr uv.Screen) {
 			}
 		}
 		row(scr, tab.Min.X+max(0, (tab.Dx()-len(label))/2), tab.Min.Y, tab.Dx(), m.styled(theme.ComponentTabs, color, true, label))
-		if m.matte() {
-			tint(scr, tab, blend(c.Surface, c.Selected, strength), c.FG)
-		}
-	}
-	if !m.matte() && r.Min.Y > 2 {
-		a, b := l.tabs[int(pos)], l.tabs[int(math.Ceil(pos))]
-		mix := func(x, y int) int { return x + int(math.Round((pos-math.Floor(pos))*float64(y-x))) }
-		w, x := mix(a.Dx(), b.Dx()), mix(a.Min.X, b.Min.X)
-		row(scr, x, r.Min.Y-2, w, paint(m.compFG(theme.ComponentBorder, m.glow(0)), strings.Repeat("━", w)))
+		tint(scr, tab, blend(c.Surface, c.Selected, strength), c.FG)
 	}
 	if pos == float64(m.dashboard.tab) {
 		m.drawHomeList(scr, r, m.dashboard.tab)

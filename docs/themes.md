@@ -261,7 +261,22 @@ its size scales with the terminal, caps at 24 rows, and clips to the art
 pane. It runs through the existing single animation clock and frame-rate
 ceiling, so motion settings still control update frequency.
 
-## Default showcase and example theme
+## Workspace layout
+
+All themes use the same toolbar, navigation, overview cards and session
+tabs. Built-in presets use charcoal surfaces tinted toward each palette.
+Miku pairs cyan with sakura, Teto pairs crimson with brass, Kagamine uses
+gold and amber, and GUMI uses lime and tangerine. Session colors remain
+independent of the selected theme.
+
+From 72 × 17, artwork shares the overview row. When the workspace has at
+least 84 columns available after navigation and padding, artwork moves
+into its own column. Smaller terminals and sessions prioritize text.
+Turn off **Character artwork** in Settings to reclaim that space and
+stop ambient dashboard updates. User-defined frame and fetch artwork
+uses the same adaptive area. [Compare terminal sizes](frames.md#character-workspaces).
+
+## Character showcase and example theme
 
 `/theme miku` is the character showcase. It combines
 the cyan and sakura palette with the animated Hatsune Miku character, live
