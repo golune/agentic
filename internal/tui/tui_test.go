@@ -316,7 +316,7 @@ func TestDashboardTabs(t *testing.T) {
 	}}
 	m.Update(s)
 	press(m, tea.KeyDown)
-	if strings.Contains(frame(t, m), "Notes") {
+	if strings.Contains(frame(t, m), "Notes") && m.homeRail() == 0 {
 		t.Fatal("mixed lists")
 	}
 	press(m, tea.KeyTab)

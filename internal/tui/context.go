@@ -59,8 +59,8 @@ func (m *Model) contextAt(pt image.Point) {
 }
 
 func (m *Model) activeActions() {
-	if m.sidebar && !m.inRail && m.index >= 0 && m.index < len(m.sideRows()) {
-		m.actions(m.sideRows()[m.index])
+	if m.sidebar && !m.inRail && m.index >= 0 && m.index < len(m.navigation()) {
+		m.actions(m.navigation()[m.index])
 		return
 	}
 	if m.RoomID != "" {
@@ -103,9 +103,36 @@ func (m *Model) actions(s session.Session) {
 		}
 		opts = append(opts, choice{"restart", "Restart with fresh history…"}, choice{"clear", "Clear transcript…"}, choice{"forget", "Remove session and stop process…"})
 	}
+	pin := "Pin"
+	if s.Desk.Pinned {
+		pin = "Unpin"
+	}
+	opts = append(opts, choice{"pin", pin}, choice{"accent", "Session color"}, choice{"chat", "Open AgenticChat from here"})
+	if !s.Shared {
+		if s.Desk.Archived {
+			opts = append(opts, choice{"unarchive", "Unarchive"})
+		} else {
+			opts = append(opts, choice{"shelve", "Archive and stop…"})
+		}
+		if s.Structured() {
+			opts = append(opts, choice{"access", "Permission mode"})
+		}
+	}
 	m.choose(kind+"   /   "+title, opts, func(op string) {
 		send := func(text string) { m.request(session.Request{ID: s.ID, Op: op, Text: text}) }
 		switch op {
+		case "pin", "unarchive":
+			send("")
+		case "accent":
+			var colors []choice
+			for _, name := range session.Accents {
+				colors = append(colors, choice{name, mark(name == s.Desk.Accent) + name})
+			}
+			m.choose("Session color", colors, send)
+		case "chat":
+			m.newChat(&s)
+		case "access":
+			m.access(s)
 		case "open":
 			m.selectSession(s.ID)
 		case "usage":
@@ -126,7 +153,7 @@ func (m *Model) actions(s session.Session) {
 		case "activity", "restore":
 			send("")
 		default:
-			warning := map[string]string{"forget": "Stop and permanently remove session and local transcript", "disband": "Stop all members and remove room and local transcript", "clear": "Erase local transcript", "restart": "Discard history and start a new process", "archive": "Stop all members and archive room", "stop": "Stop process and keep session"}[op]
+			warning := map[string]string{"shelve": "Stop process and archive session", "forget": "Stop and permanently remove session and local transcript", "disband": "Stop all members and remove room and local transcript", "clear": "Erase local transcript", "restart": "Discard history and start a new process", "archive": "Stop all members and archive room", "stop": "Stop process and keep session"}[op]
 			m.choose(warning+" · "+title, []choice{{"back", "Cancel"}, {"yes", "Confirm · " + warning}}, func(answer string) {
 				if answer == "yes" {
 					send("")
@@ -139,6 +166,7 @@ func (m *Model) actions(s session.Session) {
 func usageText(s session.Session) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s   ·   %s\n%s\n", clean(session.Short(s.Title)), s.State(), clean(shortPath(s.CWD)))
+	fmt.Fprintf(&b, "Created   %s   ·   Opened   %s\nLast turn   %s   ·   %s\n", dateOf(s.Desk.Created), dateOf(s.Desk.Opened), dateOf(s.Desk.Last), s.Desk.Accent)
 	if s.Naming {
 		b.WriteString("Generating title…\n")
 	} else if s.NameNote != "" {

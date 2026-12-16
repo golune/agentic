@@ -15,6 +15,8 @@ import (
 )
 
 type creation struct {
+	chat               bool
+	origin, seed       string
 	room               string
 	newRoom            bool
 	agent              discovery.Agent
@@ -169,6 +171,10 @@ func (m *Model) createStep(f *creation, step string) {
 		d.field.SetValue(f.model)
 		d.hint = "Enter launch   ^T mode   Esc back"
 	}
+	if f.chat {
+		d.title = "AgenticChat   /   " + f.agent.Name + "   /   " + map[string]string{"directory": "Project directory", "title": "Name", "modelID": "Model"}[step]
+		d.hint = strings.ReplaceAll(d.hint, "^T mode", "")
+	}
 	if f.room != "" {
 		d.title = "Add  /  " + f.agent.Name + "  ·  " + map[string]string{"directory": "Directory", "title": "Nickname (one word)", "modelID": "Model ID"}[step]
 		d.hint = "Enter next   ^S add   Esc back"
@@ -199,7 +205,7 @@ func (m *Model) launch(f *creation) error {
 		return err
 	}
 	m.SaveDraft()
-	r := session.Request{Op: "new", Agent: f.agent, Title: f.title, Text: path, Model: f.model}
+	r := session.Request{Op: "new", Chat: f.chat, Origin: f.origin, Draft: f.seed, Agent: f.agent, Title: f.title, Text: path, Model: f.model}
 	if f.room != "" {
 		r.Op = "add"
 		r.ID = f.room
@@ -207,7 +213,7 @@ func (m *Model) launch(f *creation) error {
 	if adapters.For(f.agent.ID).Protocol == adapters.Native {
 		r.Width, r.Height = m.nativeSize()
 	}
-	if m.Active == "" && adapters.For(f.agent.ID).Protocol != adapters.Native {
+	if !f.chat && f.seed == "" && m.Active == "" && adapters.For(f.agent.ID).Protocol != adapters.Native {
 		r.Draft = m.editor.Value()
 	}
 	if !m.request(r) {
@@ -236,7 +242,7 @@ func (m *Model) formKey(msg tea.Msg) {
 		}
 		return
 	case "ctrl+t":
-		if d.name == "cwd" || f.room != "" || f.newRoom {
+		if f.chat || d.name == "cwd" || f.room != "" || f.newRoom {
 			return
 		}
 		for _, a := range m.agents {

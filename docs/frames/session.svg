@@ -1,172 +1,160 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="546" font-family="DejaVu Sans Mono,monospace" font-size="15" xml:space="preserve">
-<rect x="0" y="0" width="1100" height="21" fill="#111111"/>
-<text x="10" y="16" fill="#f2f2f2" font-weight="bold">╭─●─╮</text>
-<text x="70" y="16" fill="#f2f2f2" font-weight="bold">Agentic</text>
-<text x="900" y="16" fill="#a3a3a3">1</text>
-<text x="920" y="16" fill="#a3a3a3">session</text>
-<text x="1000" y="16" fill="#a3a3a3">·</text>
-<text x="1020" y="16" fill="#a3a3a3">1</text>
-<text x="1040" y="16" fill="#a3a3a3">live</text>
-<rect x="0" y="21" width="270" height="21" fill="#111111"/>
-<rect x="270" y="21" width="830" height="21" fill="#0b0b0b"/>
-<text x="10" y="37" fill="#e8e8e8" font-weight="bold">⌂</text>
-<text x="30" y="37" fill="#e8e8e8" font-weight="bold">Dashboard</text>
-<text x="280" y="37" fill="#f2f2f2" font-weight="bold">Build</text>
-<text x="340" y="37" fill="#f2f2f2" font-weight="bold">verification</text>
-<text x="480" y="37" fill="#a3a3a3">RPC</text>
-<text x="520" y="37" fill="#a3a3a3">agent</text>
-<text x="590" y="37" fill="#f2f2f2">3240</text>
-<text x="640" y="37" fill="#f2f2f2">tok</text>
-<text x="690" y="37" fill="#91ba96">20%</text>
-<text x="730" y="37" fill="#91ba96">ctx</text>
-<text x="1050" y="37" fill="#a3a3a3">idle</text>
-<rect x="0" y="42" width="270" height="21" fill="#111111"/>
-<rect x="270" y="42" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="42" width="810" height="21" fill="#222222"/>
-<rect x="1090" y="42" width="10" height="21" fill="#0b0b0b"/>
-<text x="10" y="58" fill="#e8e8e8" font-weight="bold">⚙</text>
-<text x="30" y="58" fill="#e8e8e8" font-weight="bold">Settings</text>
-<text x="300" y="58" fill="#a3a3a3">14:07:23</text>
-<text x="400" y="58" fill="#c2ced5" font-weight="bold">❯</text>
-<text x="420" y="58" fill="#c2ced5" font-weight="bold">You</text>
-<rect x="0" y="63" width="270" height="21" fill="#111111"/>
-<rect x="270" y="63" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="63" width="810" height="21" fill="#222222"/>
-<rect x="1090" y="63" width="10" height="21" fill="#0b0b0b"/>
-<text x="300" y="79" fill="#e8e8e8">Check</text>
-<text x="360" y="79" fill="#e8e8e8">the</text>
-<text x="400" y="79" fill="#e8e8e8">release</text>
-<text x="480" y="79" fill="#e8e8e8">build</text>
-<rect x="0" y="84" width="270" height="21" fill="#111111"/>
-<rect x="270" y="84" width="830" height="21" fill="#0b0b0b"/>
-<text x="20" y="100" fill="#a3a3a3" font-weight="bold">SESSIONS</text>
-<rect x="0" y="105" width="270" height="21" fill="#222222"/>
-<rect x="270" y="105" width="830" height="21" fill="#0b0b0b"/>
-<text x="10" y="121" fill="#91ba96">●</text>
-<text x="30" y="121" fill="#e8e8e8">Build</text>
-<text x="90" y="121" fill="#e8e8e8">verification</text>
-<text x="280" y="121" fill="#a3a3a3">14:07:24</text>
-<text x="380" y="121" fill="#f2f2f2" font-weight="bold">◆</text>
-<text x="400" y="121" fill="#f2f2f2" font-weight="bold">Assistant</text>
-<rect x="0" y="126" width="270" height="21" fill="#222222"/>
-<rect x="270" y="126" width="830" height="21" fill="#0b0b0b"/>
-<text x="30" y="142" fill="#a3a3a3">idle</text>
-<text x="80" y="142" fill="#a3a3a3">·</text>
-<text x="100" y="142" fill="#a3a3a3">agentic</text>
-<text x="300" y="142" fill="#e8e8e8">I’ll</text>
-<text x="350" y="142" fill="#e8e8e8">check</text>
-<text x="410" y="142" fill="#e8e8e8">the</text>
-<text x="450" y="142" fill="#e8e8e8">build</text>
-<text x="510" y="142" fill="#e8e8e8">and</text>
-<text x="550" y="142" fill="#e8e8e8">run</text>
-<text x="590" y="142" fill="#e8e8e8">the</text>
-<text x="630" y="142" fill="#e8e8e8">tests.</text>
-<rect x="0" y="147" width="270" height="21" fill="#111111"/>
-<rect x="270" y="147" width="830" height="21" fill="#0b0b0b"/>
-<rect x="0" y="168" width="270" height="21" fill="#111111"/>
-<rect x="270" y="168" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="168" width="810" height="21" fill="#171717"/>
-<rect x="1090" y="168" width="10" height="21" fill="#0b0b0b"/>
-<text x="300" y="184" fill="#a3a3a3">14:07:25</text>
-<text x="400" y="184" fill="#a9bccc" font-weight="bold">▸</text>
-<text x="420" y="184" fill="#a9bccc" font-weight="bold">Command</text>
-<text x="510" y="184" fill="#a3a3a3">F6</text>
-<rect x="0" y="189" width="270" height="21" fill="#111111"/>
-<rect x="270" y="189" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="189" width="810" height="21" fill="#111111"/>
-<rect x="1090" y="189" width="10" height="21" fill="#0b0b0b"/>
-<text x="300" y="205" fill="#f2f2f2">go</text>
-<text x="330" y="205" fill="#f2f2f2">test</text>
-<text x="380" y="205" fill="#f2f2f2">./...</text>
-<rect x="0" y="210" width="270" height="21" fill="#111111"/>
-<rect x="270" y="210" width="830" height="21" fill="#0b0b0b"/>
-<rect x="0" y="231" width="270" height="21" fill="#111111"/>
-<rect x="270" y="231" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="231" width="810" height="21" fill="#171717"/>
-<rect x="1090" y="231" width="10" height="21" fill="#0b0b0b"/>
-<text x="300" y="247" fill="#a3a3a3">14:07:27</text>
-<text x="400" y="247" fill="#91ba96">↳</text>
-<text x="420" y="247" fill="#91ba96">Result</text>
-<rect x="0" y="252" width="270" height="21" fill="#111111"/>
-<rect x="270" y="252" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="252" width="810" height="21" fill="#111111"/>
-<rect x="1090" y="252" width="10" height="21" fill="#0b0b0b"/>
-<text x="300" y="268" fill="#91ba96">ok</text>
-<text x="350" y="268" fill="#91ba96">example.org/workspace</text>
-<rect x="0" y="273" width="270" height="21" fill="#111111"/>
-<rect x="270" y="273" width="830" height="21" fill="#0b0b0b"/>
-<rect x="0" y="294" width="270" height="21" fill="#111111"/>
-<rect x="270" y="294" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="294" width="810" height="21" fill="#171717"/>
-<rect x="1090" y="294" width="10" height="21" fill="#0b0b0b"/>
-<text x="300" y="310" fill="#a3a3a3">14:07:28</text>
-<text x="400" y="310" fill="#d98282" font-weight="bold">✗</text>
-<text x="420" y="310" fill="#d98282" font-weight="bold">Read</text>
-<text x="470" y="310" fill="#d98282" font-weight="bold">release</text>
-<text x="550" y="310" fill="#d98282" font-weight="bold">notes</text>
-<rect x="0" y="315" width="270" height="21" fill="#111111"/>
-<rect x="270" y="315" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="315" width="810" height="21" fill="#171717"/>
-<rect x="1090" y="315" width="10" height="21" fill="#0b0b0b"/>
-<text x="320" y="331" fill="#a3a3a3">read_file</text>
-<text x="420" y="331" fill="#a3a3a3">·</text>
-<text x="440" y="331" fill="#a3a3a3">failed</text>
-<rect x="0" y="336" width="270" height="21" fill="#111111"/>
-<rect x="270" y="336" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="336" width="810" height="21" fill="#111111"/>
-<rect x="1090" y="336" width="10" height="21" fill="#0b0b0b"/>
-<text x="300" y="352" fill="#d98282">CHANGELOG.md</text>
-<text x="430" y="352" fill="#d98282">was</text>
-<text x="470" y="352" fill="#d98282">not</text>
-<text x="510" y="352" fill="#d98282">found</text>
-<rect x="0" y="357" width="270" height="21" fill="#111111"/>
-<rect x="270" y="357" width="830" height="21" fill="#0b0b0b"/>
-<rect x="0" y="378" width="270" height="21" fill="#111111"/>
-<rect x="270" y="378" width="830" height="21" fill="#0b0b0b"/>
-<rect x="0" y="399" width="270" height="21" fill="#111111"/>
-<rect x="270" y="399" width="830" height="21" fill="#0b0b0b"/>
-<rect x="0" y="420" width="270" height="21" fill="#111111"/>
-<rect x="270" y="420" width="830" height="21" fill="#0b0b0b"/>
-<rect x="0" y="441" width="270" height="21" fill="#111111"/>
-<rect x="270" y="441" width="830" height="21" fill="#0b0b0b"/>
-<rect x="0" y="462" width="270" height="21" fill="#111111"/>
-<rect x="270" y="462" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="462" width="810" height="21" fill="#171717"/>
-<rect x="1090" y="462" width="10" height="21" fill="#0b0b0b"/>
-<text x="280" y="478" fill="#a3a3a3">▌</text>
-<rect x="0" y="483" width="270" height="21" fill="#111111"/>
-<rect x="270" y="483" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="483" width="810" height="21" fill="#171717"/>
-<rect x="1090" y="483" width="10" height="21" fill="#0b0b0b"/>
-<text x="280" y="499" fill="#a3a3a3">▌</text>
-<text x="290" y="499" fill="#f2f2f2" font-weight="bold">›</text>
-<text x="310" y="499" fill="#a3a3a3">Send</text>
-<text x="360" y="499" fill="#a3a3a3">a</text>
-<text x="380" y="499" fill="#a3a3a3">message…</text>
-<rect x="0" y="504" width="270" height="21" fill="#111111"/>
-<rect x="270" y="504" width="10" height="21" fill="#0b0b0b"/>
-<rect x="280" y="504" width="810" height="21" fill="#171717"/>
-<rect x="1090" y="504" width="10" height="21" fill="#0b0b0b"/>
-<text x="280" y="520" fill="#a3a3a3">▌</text>
-<text x="300" y="520" fill="#f2f2f2" font-weight="bold">example/code-medium</text>
-<text x="510" y="520" fill="#a3a3a3">·</text>
-<text x="540" y="520" fill="#a3a3a3">RPC</text>
-<text x="590" y="520" fill="#a3a3a3">·</text>
-<text x="620" y="520" fill="#e8e8e8">/work/agentic</text>
-<text x="770" y="520" fill="#a3a3a3">·</text>
-<text x="800" y="520" fill="#a3a3a3">Build</text>
-<text x="860" y="520" fill="#a3a3a3">verification</text>
-<rect x="0" y="525" width="1100" height="21" fill="#0b0b0b"/>
-<text x="20" y="541" fill="#a3a3a3">Enter</text>
-<text x="80" y="541" fill="#a3a3a3">send</text>
-<text x="150" y="541" fill="#a3a3a3">/</text>
-<text x="170" y="541" fill="#a3a3a3">commands</text>
-<text x="280" y="541" fill="#a3a3a3">F6</text>
-<text x="310" y="541" fill="#a3a3a3">tools</text>
-<text x="390" y="541" fill="#a3a3a3">^L</text>
-<text x="420" y="541" fill="#a3a3a3">enhance</text>
-<text x="520" y="541" fill="#a3a3a3">F3</text>
-<text x="550" y="541" fill="#a3a3a3">switch</text>
-<text x="640" y="541" fill="#a3a3a3">F10</text>
-<text x="680" y="541" fill="#a3a3a3">actions</text>
+<rect x="0" y="0" width="1100" height="21" fill="#1e1e20"/>
+<text x="20" y="16" fill="#f2f2f7" font-weight="bold">⌂</text>
+<text x="50" y="16" fill="#f2f2f7" font-weight="bold">Workspace</text>
+<text x="180" y="16" fill="#70b7ff">◌</text>
+<text x="200" y="16" fill="#70b7ff">AgenticChat</text>
+<text x="350" y="16" fill="#aeaeb2">≡</text>
+<text x="370" y="16" fill="#aeaeb2">Library</text>
+<text x="790" y="16" fill="#aeaeb2" font-weight="bold">1</text>
+<text x="810" y="16" fill="#aeaeb2" font-weight="bold">session</text>
+<text x="890" y="16" fill="#aeaeb2" font-weight="bold">·</text>
+<text x="910" y="16" fill="#aeaeb2" font-weight="bold">1</text>
+<text x="930" y="16" fill="#aeaeb2" font-weight="bold">live</text>
+<text x="1010" y="16" fill="#aeaeb2" font-weight="bold">◇</text>
+<text x="1030" y="16" fill="#aeaeb2" font-weight="bold">Inbox</text>
+<rect x="0" y="21" width="1100" height="21" fill="#171719"/>
+<text x="10" y="37" fill="#f2f2f7" font-weight="bold">⌂</text>
+<text x="30" y="37" fill="#f2f2f7" font-weight="bold">Dashboard</text>
+<text x="280" y="37" fill="#70b7ff" font-weight="bold">Build</text>
+<text x="340" y="37" fill="#70b7ff" font-weight="bold">verification</text>
+<text x="480" y="37" fill="#aeaeb2">RPC</text>
+<text x="520" y="37" fill="#aeaeb2">agent</text>
+<text x="590" y="37" fill="#70b7ff">3240</text>
+<text x="640" y="37" fill="#70b7ff">tok</text>
+<text x="690" y="37" fill="#57d777">20%</text>
+<text x="730" y="37" fill="#57d777">ctx</text>
+<text x="1050" y="37" fill="#aeaeb2">idle</text>
+<rect x="0" y="42" width="280" height="21" fill="#171719"/>
+<rect x="280" y="42" width="810" height="21" fill="#39393d"/>
+<rect x="1090" y="42" width="10" height="21" fill="#171719"/>
+<text x="10" y="58" fill="#f2f2f7" font-weight="bold">⚙</text>
+<text x="30" y="58" fill="#f2f2f7" font-weight="bold">Settings</text>
+<text x="300" y="58" fill="#aeaeb2">14:07:23</text>
+<text x="400" y="58" fill="#64d2ff" font-weight="bold">❯</text>
+<text x="420" y="58" fill="#64d2ff" font-weight="bold">You</text>
+<rect x="0" y="63" width="280" height="21" fill="#171719"/>
+<rect x="280" y="63" width="810" height="21" fill="#39393d"/>
+<rect x="1090" y="63" width="10" height="21" fill="#171719"/>
+<text x="300" y="79" fill="#f2f2f7">Check</text>
+<text x="360" y="79" fill="#f2f2f7">the</text>
+<text x="400" y="79" fill="#f2f2f7">release</text>
+<text x="480" y="79" fill="#f2f2f7">build</text>
+<rect x="0" y="84" width="1100" height="21" fill="#171719"/>
+<text x="20" y="100" fill="#aeaeb2" font-weight="bold">SESSIONS</text>
+<rect x="0" y="105" width="270" height="21" fill="#28282b"/>
+<rect x="270" y="105" width="830" height="21" fill="#171719"/>
+<text x="10" y="121" fill="#60aeff">●</text>
+<text x="30" y="121" fill="#f2f2f7">Build</text>
+<text x="90" y="121" fill="#f2f2f7">verification</text>
+<text x="280" y="121" fill="#aeaeb2">14:07:24</text>
+<text x="380" y="121" fill="#70b7ff" font-weight="bold">◆</text>
+<text x="400" y="121" fill="#70b7ff" font-weight="bold">Assistant</text>
+<rect x="0" y="126" width="270" height="21" fill="#28282b"/>
+<rect x="270" y="126" width="830" height="21" fill="#171719"/>
+<text x="30" y="142" fill="#aeaeb2">idle</text>
+<text x="80" y="142" fill="#aeaeb2">·</text>
+<text x="100" y="142" fill="#aeaeb2">agentic</text>
+<text x="300" y="142" fill="#f2f2f7">I’ll</text>
+<text x="350" y="142" fill="#f2f2f7">check</text>
+<text x="410" y="142" fill="#f2f2f7">the</text>
+<text x="450" y="142" fill="#f2f2f7">build</text>
+<text x="510" y="142" fill="#f2f2f7">and</text>
+<text x="550" y="142" fill="#f2f2f7">run</text>
+<text x="590" y="142" fill="#f2f2f7">the</text>
+<text x="630" y="142" fill="#f2f2f7">tests.</text>
+<rect x="0" y="147" width="1100" height="21" fill="#171719"/>
+<rect x="0" y="168" width="280" height="21" fill="#171719"/>
+<rect x="280" y="168" width="810" height="21" fill="#28282b"/>
+<rect x="1090" y="168" width="10" height="21" fill="#171719"/>
+<text x="300" y="184" fill="#aeaeb2">14:07:25</text>
+<text x="400" y="184" fill="#b5adff" font-weight="bold">▸</text>
+<text x="420" y="184" fill="#b5adff" font-weight="bold">Command</text>
+<text x="510" y="184" fill="#aeaeb2">F6</text>
+<rect x="0" y="189" width="280" height="21" fill="#171719"/>
+<rect x="280" y="189" width="810" height="21" fill="#1e1e20"/>
+<rect x="1090" y="189" width="10" height="21" fill="#171719"/>
+<text x="300" y="205" fill="#70b7ff">go</text>
+<text x="330" y="205" fill="#70b7ff">test</text>
+<text x="380" y="205" fill="#70b7ff">./...</text>
+<rect x="0" y="210" width="1100" height="21" fill="#171719"/>
+<rect x="0" y="231" width="280" height="21" fill="#171719"/>
+<rect x="280" y="231" width="810" height="21" fill="#28282b"/>
+<rect x="1090" y="231" width="10" height="21" fill="#171719"/>
+<text x="300" y="247" fill="#aeaeb2">14:07:27</text>
+<text x="400" y="247" fill="#57d777">↳</text>
+<text x="420" y="247" fill="#57d777">Result</text>
+<rect x="0" y="252" width="280" height="21" fill="#171719"/>
+<rect x="280" y="252" width="810" height="21" fill="#1e1e20"/>
+<rect x="1090" y="252" width="10" height="21" fill="#171719"/>
+<text x="300" y="268" fill="#57d777">ok</text>
+<text x="350" y="268" fill="#57d777">example.org/workspace</text>
+<rect x="0" y="273" width="1100" height="21" fill="#171719"/>
+<rect x="0" y="294" width="280" height="21" fill="#171719"/>
+<rect x="280" y="294" width="810" height="21" fill="#28282b"/>
+<rect x="1090" y="294" width="10" height="21" fill="#171719"/>
+<text x="300" y="310" fill="#aeaeb2">14:07:28</text>
+<text x="400" y="310" fill="#ff7169" font-weight="bold">✗</text>
+<text x="420" y="310" fill="#ff7169" font-weight="bold">Read</text>
+<text x="470" y="310" fill="#ff7169" font-weight="bold">release</text>
+<text x="550" y="310" fill="#ff7169" font-weight="bold">notes</text>
+<rect x="0" y="315" width="280" height="21" fill="#171719"/>
+<rect x="280" y="315" width="810" height="21" fill="#28282b"/>
+<rect x="1090" y="315" width="10" height="21" fill="#171719"/>
+<text x="320" y="331" fill="#aeaeb2">read_file</text>
+<text x="420" y="331" fill="#aeaeb2">·</text>
+<text x="440" y="331" fill="#aeaeb2">failed</text>
+<rect x="0" y="336" width="280" height="21" fill="#171719"/>
+<rect x="280" y="336" width="810" height="21" fill="#1e1e20"/>
+<rect x="1090" y="336" width="10" height="21" fill="#171719"/>
+<text x="300" y="352" fill="#ff7169">CHANGELOG.md</text>
+<text x="430" y="352" fill="#ff7169">was</text>
+<text x="470" y="352" fill="#ff7169">not</text>
+<text x="510" y="352" fill="#ff7169">found</text>
+<rect x="0" y="357" width="1100" height="21" fill="#171719"/>
+<rect x="0" y="378" width="1100" height="21" fill="#171719"/>
+<rect x="0" y="399" width="1100" height="21" fill="#171719"/>
+<rect x="0" y="420" width="1100" height="21" fill="#171719"/>
+<rect x="0" y="441" width="1100" height="21" fill="#171719"/>
+<rect x="0" y="462" width="290" height="21" fill="#171719"/>
+<rect x="290" y="462" width="790" height="21" fill="#1e1e20"/>
+<rect x="1080" y="462" width="20" height="21" fill="#171719"/>
+<text x="280" y="478" fill="#1e1e20">╭</text>
+<text x="1080" y="478" fill="#1e1e20">╮</text>
+<rect x="0" y="483" width="280" height="21" fill="#171719"/>
+<rect x="280" y="483" width="810" height="21" fill="#1e1e20"/>
+<rect x="1090" y="483" width="10" height="21" fill="#171719"/>
+<text x="290" y="499" fill="#70b7ff" font-weight="bold">›</text>
+<text x="310" y="499" fill="#aeaeb2">Send</text>
+<text x="360" y="499" fill="#aeaeb2">a</text>
+<text x="380" y="499" fill="#aeaeb2">message…</text>
+<rect x="0" y="504" width="290" height="21" fill="#171719"/>
+<rect x="290" y="504" width="790" height="21" fill="#1e1e20"/>
+<rect x="1080" y="504" width="20" height="21" fill="#171719"/>
+<text x="280" y="520" fill="#1e1e20">╰</text>
+<text x="300" y="520" fill="#70b7ff" font-weight="bold">example/code-medium</text>
+<text x="510" y="520" fill="#aeaeb2">·</text>
+<text x="540" y="520" fill="#aeaeb2">RPC</text>
+<text x="590" y="520" fill="#aeaeb2">·</text>
+<text x="620" y="520" fill="#aeaeb2">Manual</text>
+<text x="690" y="520" fill="#aeaeb2">Approval</text>
+<text x="790" y="520" fill="#aeaeb2">·</text>
+<text x="820" y="520" fill="#f2f2f7">/work/agentic</text>
+<text x="970" y="520" fill="#aeaeb2">·</text>
+<text x="1000" y="520" fill="#aeaeb2">Build</text>
+<text x="1060" y="520" fill="#aeaeb2">v…</text>
+<text x="1080" y="520" fill="#1e1e20">╯</text>
+<rect x="0" y="525" width="1100" height="21" fill="#171719"/>
+<text x="20" y="541" fill="#aeaeb2">Enter</text>
+<text x="80" y="541" fill="#aeaeb2">send</text>
+<text x="150" y="541" fill="#aeaeb2">/</text>
+<text x="170" y="541" fill="#aeaeb2">commands</text>
+<text x="280" y="541" fill="#aeaeb2">F6</text>
+<text x="310" y="541" fill="#aeaeb2">tools</text>
+<text x="390" y="541" fill="#aeaeb2">^L</text>
+<text x="420" y="541" fill="#aeaeb2">enhance</text>
+<text x="520" y="541" fill="#aeaeb2">F3</text>
+<text x="550" y="541" fill="#aeaeb2">switch</text>
+<text x="640" y="541" fill="#aeaeb2">F10</text>
+<text x="680" y="541" fill="#aeaeb2">actions</text>
 </svg>

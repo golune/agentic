@@ -1,21 +1,21 @@
- ╭─●─╮ Agentic                                                     F5 Manage    ⚙ Settings
+  ⌂  Workspace    ◌ AgenticChat    ≡ Library                       F5 Manage    ⚙ Settings
 
-          ●
-        ╭─┼─╮  A G E N T I C
-        ● ● ●
-        /work/猫
-        ━━━━━━━━━━━━━━━━━━━━━━━━━
-             Start a session         Resume a session          Shared sessions
-        › OpenAI Codex                                                          PTY
-          OpenAI Codex                                                          RPC
+  Navigate                Overview   /work/猫
+
+  ◌  AgenticChat          ╭ Working          ╮ ╭ Review           ╮ ╭ Completed        ╮
+  ≡  Library              ╰ 0 active         ╯ ╰ 0 pending        ╯ ╰ 0 turns          ╯
+  ◇  Inbox
+  ▥  Activity             Choose an agent or open AgenticChat to plan your next task
+  ✧  Ideas
+
+                             Start a session     Resume a session      Shared sessions
+  Pinned & recent         › OpenAI Codex                                             PTY
+                            OpenAI Codex                                             RPC
+  No recent work
 
 
 
-
-
-
-
- ▌
- ▌› Enter to launch  ·  / for commands
- ▌
+                          ╭                                                               ╮
+                           › Enter to launch  ·  / for commands
+                          ╰                                                               ╯
   Tab switch   ↑↓ choose   Enter open   / commands   ^N new   ^Q quit

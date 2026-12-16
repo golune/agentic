@@ -1,4 +1,4 @@
- ╭─●─╮ Agentic                                                                            1 session · 1 live
+  ⌂  Workspace    ◌ AgenticChat    ≡ Library                                   1 session · 1 live    ◇ Inbox
  ⌂ Dashboard                Build verification  RPC agent  3240 tok  20% ctx                             idle
  ⚙ Settings                   14:07:23  ❯ You
                               Check the release build
@@ -20,7 +20,7 @@
 
 
 
-                            ▌
-                            ▌› Send a message…
-                            ▌ example/code-medium  ·  RPC  ·  /work/agentic  ·  Build verification
+                            ╭                                                                               ╮
+                             › Send a message…
+                            ╰ example/code-medium  ·  RPC  ·  Manual Approval  ·  /work/agentic  ·  Build v…╯
   Enter send   / commands   F6 tools   ^L enhance   F3 switch   F10 actions

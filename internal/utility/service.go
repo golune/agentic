@@ -51,6 +51,7 @@ type Task uint8
 
 const (
 	Enhance Task = iota
+	Ideas
 	Name
 )
 
@@ -132,6 +133,11 @@ func (s Service) Run(parent context.Context, c Config, task Task, text, dir stri
 	}
 	instruction, limit := c.Enhancement, 8192
 	format := "Return only the rewritten prompt, without commentary or surrounding Markdown fences. Never answer the prompt."
+	if task == Ideas {
+		instruction = "Suggest three specific project ideas or improvements based on the supplied context. Include a short rationale and a test for each."
+		format = "Return suggestions as plain text only."
+		limit = 1200
+	}
 	if task == Name {
 		instruction, limit = c.Naming, 512
 		format = "Return only a short session title on one line."

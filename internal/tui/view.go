@@ -41,6 +41,9 @@ func (m *Model) resize() {
 	}
 	l := layout{}
 	x := 1
+	if rail := m.homeRail(); rail > 0 {
+		x = rail + 3
+	}
 	if m.Active != "" && !m.collapsed && w >= 76 {
 		sw := min(27, w/4)
 		l.side = image.Rect(0, 1, sw, h-1)
@@ -58,6 +61,12 @@ func (m *Model) resize() {
 		m.inRail = false
 	}
 	m.editor.MaxHeight = min(m.cfg.Config().ComposerRows, max(1, h-7))
+	m.editor.Prompt = "› "
+	m.editor.MinHeight = 1
+	if s := m.current(); s != nil && s.Desk.Chat && h >= 18 {
+		m.editor.Prompt = " "
+		m.editor.MinHeight = min(3, m.editor.MaxHeight)
+	}
 	m.editor.SetWidth(w - x - 3)
 	height := max(1, m.editor.Height())
 	l.editor = image.Rect(x, h-2-height, w-1, h-2)
@@ -77,9 +86,19 @@ func (m *Model) resize() {
 			start = w/2 + 1
 			width = min(w-start-2, 65)
 		}
+		if rail := m.homeRail(); rail > 0 {
+			start = rail + 3
+			width = w - start - 3
+		}
 		top := 2
 		if h >= 17 {
 			top = 8 + min(4, (h-17)/5)
+			if m.matte() {
+				top = 9
+				if h >= 21 {
+					top = 11
+				}
+			}
 		} else if h >= 10 {
 			top = 4
 		}
@@ -88,6 +107,9 @@ func (m *Model) resize() {
 		m.layoutHome(&l)
 	} else {
 		m.editor.Placeholder = "Send a message…"
+		if s := m.current(); s != nil && s.Desk.Chat {
+			m.editor.Placeholder = "Message your agent…"
+		}
 		if s := m.current(); s != nil && s.Shared {
 			m.editor.Placeholder = "Message everyone  ·  /ask one member"
 			if s.Policy.Mode == "manual" {
@@ -197,7 +219,7 @@ func tint(scr uv.Screen, r image.Rectangle, bg, fg color.Color) {
 }
 func (m *Model) View() tea.View {
 	v := tea.View{AltScreen: true, BackgroundColor: m.colors.BG, MouseMode: tea.MouseModeCellMotion}
-	if m.direct() && m.AllMotion && m.Offset == 0 {
+	if m.direct() && m.AllMotion && m.Offset == 0 || m.matte() && !m.direct() && m.dialog == nil && m.git == nil && !m.layout.side.Empty() && !m.native() {
 		v.MouseMode = tea.MouseModeAllMotion
 	}
 	if m.width <= 0 || m.height <= 0 {
@@ -223,10 +245,11 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	}
 	if m.motion.intro {
 		m.startup(scr, b)
-		row(scr, 1, 0, m.width-2, bold(c.Primary, m.brand(m.width-2)))
+		if !m.matte() {
+			row(scr, 1, 0, m.width-2, bold(c.Primary, m.brand(m.width-2)))
+		}
 		return nil
 	}
-	brand := m.styled(theme.ComponentBrand, c.Primary, true, m.brand(m.width-3))
 	live := 0
 	for _, s := range m.Sessions {
 		if s.PID > 0 {
@@ -252,14 +275,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 			right = "F5 Manage    " + right
 		}
 	}
-	row(scr, 1, 0, m.width-2, brand)
-	if m.width > ansi.StringWidth(right)+18 {
-		row(scr, m.width-2-ansi.StringWidth(right), 0, ansi.StringWidth(right), m.styled(theme.ComponentHeader, c.Muted, false, right))
-	}
-	if !m.matte() && m.width >= 60 && m.working() {
-		m.visualizer(scr, 17, min(12, m.width-20-ansi.StringWidth(right)))
-	}
-	tint(scr, image.Rect(0, 0, m.width, 1), m.compBG(theme.ComponentHeader, c.Surface), c.FG)
+	m.toolbar(scr, right)
 	footer := ""
 	if s := m.current(); s != nil {
 		m.drawSession(scr, s)
@@ -380,24 +396,10 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	panel := image.Rect(r.Min.X, r.Min.Y-1, r.Max.X, r.Max.Y+1)
 	r.Min.X++
 	draw(scr, r, m.editor.View())
-	bar := m.glow(1)
-	if m.matte() && m.reacting() {
-		bar = blend(c.Muted, c.Primary, theme.Ease((m.motion.t-m.motion.effects.last.at)/m.duration()))
-	}
-	if m.sidebar {
-		bar = c.Muted
-	}
-	bar = m.compFG(theme.ComponentBorder, bar)
-	for y := panel.Min.Y; y < panel.Max.Y; y++ {
-		row(scr, panel.Min.X, y, 1, paint(bar, "▌"))
-	}
-	if !m.matte() {
-		m.trails(scr, image.Rect(panel.Min.X+1, panel.Min.Y, panel.Max.X, panel.Max.Y))
-	}
 	if s := m.current(); s != nil {
 		m.metadata(scr, s, panel)
 	}
-	tint(scr, panel, m.compBG(theme.ComponentComposer, m.compBG(theme.ComponentEditor, m.raised())), c.FG)
+	m.panel(scr, panel, m.compBG(theme.ComponentComposer, m.compBG(theme.ComponentEditor, m.transition(c.Surface, m.raised()))), c.BG, false)
 	if m.sidebar {
 		return nil
 	}
@@ -411,6 +413,11 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 }
 
 func (m *Model) welcome(scr uv.Screen) {
+	if m.matte() {
+		m.drawOverview(scr)
+		m.drawDashboard(scr)
+		return
+	}
 	r, c := m.layout.home, m.colors
 	x, w, y := r.Min.X, r.Dx(), r.Min.Y
 	if m.width >= 72 && m.height >= 17 && !m.matte() && !m.cfg.Config().HideArt {
@@ -446,17 +453,20 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 			row(scr, 1, 1+i, w-2, m.styled(theme.ComponentSidebar, fg, true, label))
 		}
 		section := "SESSIONS"
-		if len(m.Rooms) > 0 && l.sideFirst >= len(m.Sessions) {
+		if s.Desk.Chat {
+			section = "CHATS    + New"
+		}
+		if !s.Desk.Chat && len(m.Rooms) > 0 && l.sideFirst >= len(m.Sessions) {
 			section = "ROOMS"
 		}
 		row(scr, 2, 4, w-3, m.styled(theme.ComponentSidebar, c.Muted, true, section))
-		if len(m.Rooms) > 0 && l.sideFirst < len(m.Sessions) {
+		if !s.Desk.Chat && len(m.Rooms) > 0 && l.sideFirst < len(m.Sessions) {
 			y := m.sideY(len(m.Sessions)) - 1
 			if y < l.side.Max.Y {
 				row(scr, 2, y, w-3, m.styled(theme.ComponentSidebar, c.Muted, true, "ROOMS"))
 			}
 		}
-		rows := m.sideRows()
+		rows := m.navigation()
 		for i := l.sideFirst; i < len(rows); i++ {
 			y := m.sideY(i)
 			if y >= l.side.Max.Y {
@@ -480,6 +490,22 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 					icon = bold(fg, string(cycle[int(m.motion.t*9)%len(cycle)]))
 				}
 			}
+			if !v.Busy && v.Permission == "" && v.Status != "error" {
+				mark := "●"
+				if v.PID == 0 {
+					mark = "○"
+				}
+				if v.Shared {
+					mark = "◆"
+				}
+				if v.Desk.Chat {
+					mark = m.icon("chat")
+				}
+				if v.Desk.Pinned {
+					mark = m.icon("pin")
+				}
+				icon = paint(m.accentOf(v), mark)
+			}
 			prefix := " "
 			if m.sidebar && !m.inRail && i == m.index {
 				prefix = bold(c.Primary, "›")
@@ -496,16 +522,25 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 				row(scr, 3, y+1, w-4, paint(c.Muted, v.State()+" · "+detail))
 			}
 			if v.ID == s.ID || v.ID == m.RoomID || m.sidebar && !m.inRail && i == m.index {
-				tint(scr, image.Rect(0, y, w, min(y+2, l.side.Max.Y)), c.Selected, c.FG)
+				tint(scr, image.Rect(0, y, w, min(y+2, l.side.Max.Y)), m.transition(m.raised(), c.Selected), c.FG)
+			} else if m.hover.In(l.side) && m.hover.Y >= y && m.hover.Y < y+2 {
+				tint(scr, image.Rect(0, y, w, min(y+2, l.side.Max.Y)), m.surfaces().hover, c.FG)
 			}
 		}
 		if !l.rail.Empty() {
 			m.drawMembers(scr, s)
 		}
-		tint(scr, l.side, m.compBG(theme.ComponentSidebar, c.Surface), c.FG)
+		tint(scr, l.side, m.compBG(theme.ComponentSidebar, m.transition(c.BG, c.Surface)), c.FG)
 	}
 	r := l.chat
 	title := m.styled(theme.ComponentHeader, c.Primary, true, clean(session.Short(s.Title))) + "  " + m.styled(theme.ComponentMuted, c.Muted, false, clean(s.AgentName))
+	if s.Desk.Chat {
+		scope := "Project"
+		if s.Desk.Origin != "" {
+			scope = "Linked · " + s.Desk.Origin
+		}
+		title = bold(m.accentOf(*s), "AgenticChat") + "   " + title + paint(c.Muted, "   /   "+clean(scope))
+	}
 	if s.Shared {
 		title = m.styled(theme.ComponentHeader, c.Primary, true, "Room  /  "+clean(session.Short(s.Title)))
 		if s.Speaker != "" {
@@ -594,13 +629,8 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	}
 	d, c, l := m.dialog, m.colors, m.layout
 	r := l.modal
-	// Suppress the portions of long terminal rows on either side of the
-	// dialog. They can otherwise look like part of a permission question.
-	band := image.Rect(l.side.Dx(), r.Min.Y, m.width, r.Max.Y)
-	draw(scr, band, "")
-	tint(scr, band, m.compBG(theme.ComponentDialog, c.BG), c.FG)
 	draw(scr, r, "")
-	defer tint(scr, r, m.compBG(theme.ComponentDialog, m.raised()), c.FG)
+	defer m.panel(scr, r, m.compBG(theme.ComponentDialog, m.transition(c.Surface, m.surfaces().hover)), c.BG, true)
 	x, y, w := r.Min.X+2, r.Min.Y+1, r.Dx()-4
 	row(scr, x, y, w, m.section(d.title, w, d.items))
 	if d.name == "inspect" && d.token != "" {
@@ -647,15 +677,12 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	if !m.matte() {
 		m.trails(scr, image.Rect(r.Min.X+1, r.Min.Y, r.Max.X, r.Max.Y))
 	}
-	// Animate only the dialog margin, keeping the field and list stationary.
-	for i := 0; i < r.Dy(); i++ {
-		row(scr, r.Min.X, r.Min.Y+i, 1, paint(m.compFG(theme.ComponentBorder, m.panelAccent(i)), "▌"))
-	}
 	if summary := m.overview(d); summary != "" {
 		y++
 		row(scr, x, y, w, paint(c.Muted, ansi.Truncate(clean(summary), w, "…")))
 	}
 	row(scr, x, y+1, w, d.field.View())
+	tint(scr, image.Rect(x-1, y+1, x+w+1, y+2), c.Surface, c.FG)
 	if d.items != nil {
 		if d.items.Len() == 0 && d.field.Value() == "" {
 			text := "No sessions yet · Ctrl+N to launch"
@@ -714,6 +741,36 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 		}
 		return
 	}
+	if s := m.current(); s != nil && s.Desk.Chat {
+		if pt.In(l.side) && y == 4 {
+			m.newChat(nil)
+			return nil
+		}
+		if y == l.editor.Min.Y-1 && l.editor.Dx() >= 50 && m.height >= 15 {
+			dx := x - l.editor.Min.X
+			switch {
+			case dx >= 2 && dx < 11:
+				return m.command("attach", "")
+			case dx >= 13 && dx < 23:
+				return m.command("access", "")
+			case dx >= 25 && dx < 37:
+				return m.command("coordinate", "")
+			case dx >= l.editor.Dx()-9 && dx < l.editor.Dx():
+				m.sidebar = false
+				return m.key(tea.KeyPressMsg{Code: tea.KeyEnter})
+			}
+		}
+	}
+	if rail := m.homeRail(); rail > 0 && x < rail && y >= 13 && y < m.height-4 {
+		if i := (y - 13) / 2; i < len(m.recent) {
+			m.selectSession(m.recent[i].ID)
+		}
+		return nil
+	}
+	if op := m.controlsAt(x, y); op != "" {
+		return m.command(op, "")
+	}
+
 	if m.menu != nil && pt.In(l.menu) {
 		if selectRow(m.menu, l.menu, pt) {
 			return m.key(tea.KeyPressMsg{Code: tea.KeyEnter})

@@ -1,0 +1,27 @@
+  ⌂  Workspace    ◌ AgenticChat    ≡ Library                           ◇ 1 pending · shift+right
+ ⌂ Dashboard             AgenticChat   Build verification  RPC agent   /   Project  3240 to… idle
+ ⚙ Settings                14:07:23  ❯ You
+                           Check the release build
+  CHATS    + New
+ ★ Build verification    14:07:24  ◆ Assistant
+   idle · agentic          I’ll check the build and run the tests.
+ ◌ Refine workspace se…
+   offline · search        14:07:25  ▸ Command  F6
+                         ╭                                                                      ╮
+                           Library   /   recent                                               3
+                           ⌕  Search…                                                         …
+                           ›★ Chat · Build verification   idle   RPC agent   example/code-med…
+                            Chat · Refine workspace search   offline   RPC agent      /work/s…
+                            Document the release   offline   ACP agent      /work/docs
+                           ↑↓ choose   Enter select   Esc close
+                         ╰                                                                      ╯
+
+
+
+
+                         ╭ + Context   Access      Coordinate                           ↑ Send  ╮
+                           Message your agent…
+
+
+                         ╰ example/code-medium  ·  RPC  ·  Manual Approval  ·  /work/agentic  ·…╯
+  Enter send   / commands   F6 tools   ^L enhance   F3 switch   F10 actions

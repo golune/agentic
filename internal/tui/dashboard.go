@@ -83,6 +83,10 @@ func (m *Model) openHome() tea.Cmd {
 			m.notice = "Clear the draft or switch to Start with Tab"
 			return nil
 		}
+		if m.Sessions[i].Desk.Archived {
+			m.actions(m.Sessions[i])
+			return nil
+		}
 		return m.command("resume", m.Sessions[i].ID)
 	}
 	m.create(m.agents[i])
@@ -154,8 +158,11 @@ func (m *Model) drawDashboard(scr uv.Screen) {
 			}
 		}
 		row(scr, tab.Min.X+max(0, (tab.Dx()-len(label))/2), tab.Min.Y, tab.Dx(), m.styled(theme.ComponentTabs, color, true, label))
+		if m.matte() {
+			tint(scr, tab, blend(c.Surface, c.Selected, strength), c.FG)
+		}
 	}
-	if r.Min.Y > 2 {
+	if !m.matte() && r.Min.Y > 2 {
 		a, b := l.tabs[int(pos)], l.tabs[int(math.Ceil(pos))]
 		mix := func(x, y int) int { return x + int(math.Round((pos-math.Floor(pos))*float64(y-x))) }
 		w, x := mix(a.Dx(), b.Dx()), mix(a.Min.X, b.Min.X)
@@ -240,6 +247,10 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 		default:
 			s := m.Sessions[i]
 			title, status = session.Short(s.Title), s.State()
+			if s.Desk.Archived {
+				status = "archived"
+			}
+			fg = m.accentOf(s)
 			if status == "PTY" {
 				status = "live"
 			}

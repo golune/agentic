@@ -41,3 +41,52 @@ func BenchmarkWorkspace(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkDesktop(b *testing.B) {
+	cfg, err := config.NewService(filepath.Join(b.TempDir(), "config.json"))
+	if err != nil {
+		b.Fatal(err)
+	}
+	m := NewModel(cfg, nil, "/work", nil, make(chan session.Request, 64))
+	defer m.Close()
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 32})
+	a := active()
+	a.Sessions[0].Desk.Chat = true
+	many := session.Snapshot{Sessions: make([]session.Session, 1000)}
+	for i := range many.Sessions {
+		many.Sessions[i].Title = "Planning"
+		many.Sessions[i].Desk.Opened = int64(i)
+	}
+	burst := session.Snapshot{Inbox: make([]session.Attention, 64)}
+	for _, name := range []string{"dashboard", "collection", "stream", "inbox", "motion", "resize"} {
+		b.Run(name, func(b *testing.B) {
+			m.Update(session.Snapshot{})
+			if name == "stream" {
+				m.Update(a)
+			}
+			i := 0
+			for b.Loop() {
+				i++
+				switch name {
+				case "collection":
+					m.Update(many)
+				case "stream":
+					v := a
+					v.Messages = []session.Message{{Role: "Assistant", Text: "Streaming", ID: uint64(i)}}
+					m.Update(v)
+				case "inbox":
+					m.Update(burst)
+					m.inbox()
+					m.resize()
+				case "motion":
+					m.motion.t += .08
+					m.react("open")
+				case "resize":
+					m.Update(tea.WindowSizeMsg{Width: 80 + 40*(i%2), Height: 24 + i%4})
+				}
+				m.View()
+				m.dialog = nil
+			}
+		})
+	}
+}

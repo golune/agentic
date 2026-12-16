@@ -22,6 +22,8 @@ type choice struct{ value, label string }
 
 var commands = append([]choice{
 	{"new", "Launch an agent"},
+	{"attach", "Add a project file to the draft"}, {"edit", "Edit last message as a new draft"}, {"code", "Copy a fenced code block"}, {"coordinate", "Review and delegate a prompt from AgenticChat"},
+	{"library", "Search saved sessions and rooms"}, {"stats", "Workspace activity and usage"}, {"chat", "AgenticChat conversations"}, {"ideas", "Generate ideas with utility model"}, {"inbox", "Requests and decisions"}, {"access", "Session permissions"},
 	{"enhance", "Ctrl+L · enhance draft · Ctrl+Z undo"},
 	{"utility", "Alt+L / Ctrl+Shift+L · utility model"},
 	{"selection", "Text selection · Ctrl+Shift+C copy"},
@@ -31,7 +33,7 @@ var commands = append([]choice{
 	{"switch", "Select a session"},
 	{"model", "Set model and restart"},
 	{"cwd", "Change directory and restart"},
-	{"rename", "Edit session title"},
+	{"rename", "Edit session title"}, {"retry", "Resubmit the last request"},
 	{"stop", "Cancel room cycle or stop standalone"},
 	{"restart", "Start a fresh process"},
 	{"resumes", "Learned PTY resume templates"},
@@ -114,9 +116,13 @@ func (m *Model) show(name, title string, opts []choice) {
 	d := &dialog{name: name, title: title, field: f}
 	if opts != nil {
 		d.items = m.picker(opts, "")
-		d.field.Placeholder = "Filter…"
+		d.field.Prompt = m.icon("search") + "  "
+		d.field.Placeholder = "Search…"
 	}
 	m.dialog = d
+	if name == "confirmTurn" {
+		d.hint = "↑↓ inspect   Enter continue   Esc cancel"
+	}
 }
 func (d *dialog) edit(msg tea.Msg) {
 	if d.review != "" {
@@ -162,6 +168,12 @@ func (d *dialog) move(n int) {
 }
 func (m *Model) review() {
 	if s := m.current(); s != nil && s.Permission != "" {
+		for _, q := range m.Inbox {
+			if q.ID == s.RequestID {
+				m.openRequest(q)
+				return
+			}
+		}
 		m.show("review", "Permission request · ↑↓ inspect", nil)
 		m.dialog.token = s.RequestID
 		m.dialog.review = s.Permission
@@ -282,6 +294,31 @@ func (m *Model) dialogKey(k tea.KeyPressMsg) tea.Cmd {
 func (m *Model) command(name, arg string) tea.Cmd {
 	m.sidebar = false
 	switch name {
+	case "ideas":
+		m.ideas()
+		return nil
+	case "edit", "retry", "code", "coordinate", "attach":
+		m.chatAction(name, arg)
+		return nil
+	case "inbox":
+		m.inbox()
+		return nil
+	case "stats":
+		m.statistics()
+		return nil
+	case "library":
+		m.library(arg)
+		return nil
+	case "chat":
+		m.library("chat")
+		return nil
+	case "access":
+		if s := m.current(); s != nil {
+			m.access(*s)
+		} else {
+			m.notice = "Select a structured session"
+		}
+		return nil
 	case "send":
 		m.nativePrompt(arg)
 		return nil

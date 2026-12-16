@@ -1,6 +1,6 @@
 // Package theme defines the visual system shared by Agentic's renderer:
 // semantic palettes, per-component styles, visual effects, animated artwork
-// and distribution-aware system themes. It has no dependency on the terminal
+// and custom themes. It has no dependency on the terminal
 // lifecycle.
 package theme
 

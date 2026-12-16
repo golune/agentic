@@ -3,7 +3,7 @@ package tui
 import (
 	"image"
 	"image/color"
-	"math"
+
 	"time"
 
 	uv "github.com/charmbracelet/ultraviolet"
@@ -176,32 +176,6 @@ func (m *Model) trails(scr uv.Screen, area image.Rectangle) {
 			}
 			scr.SetCell(area.Min.X+x, y, &uv.Cell{Content: ch, Width: 1, Style: uv.Style{Fg: blend(m.colors.Surface, fg, strength)}})
 		}
-	}
-}
-
-// The header visualizer follows the current phase even when a tool is
-// running silently. No transcript or terminal cell is animated.
-func (m *Model) visualizer(scr uv.Screen, left, width int) {
-	if m.level() < 2 || !m.effects.Waveform || m.cfg.Config().QuietEffects || width < 3 {
-		return
-	}
-	kind := m.motion.effects.last.kind
-	if !m.reacting() {
-		if !m.working() {
-			return
-		}
-		kind = m.current().State()
-	}
-	glyphs, fg := m.signalStyle(kind)
-	seq := []rune(glyphs)
-	for i := range width {
-		phase := float64(i)*.58 - m.motion.t*8
-		v := .5 + .5*math.Cos(phase)
-		ch := seq[(int(m.motion.t*14)+i)%len(seq)]
-		if kind == "completed" {
-			v = v * v * v
-		}
-		scr.SetCell(left+i, 0, &uv.Cell{Content: string(ch), Width: 1, Style: uv.Style{Fg: blend(m.colors.Surface, fg, .12+.88*v)}})
 	}
 }
 

@@ -23,6 +23,10 @@ import (
 )
 
 type Model struct {
+	hover  image.Point
+	recent []session.Session
+	totals summary
+
 	inference     utility.Service
 	aux           utilityState
 	sel           selectionState
@@ -258,6 +262,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmd = m.dragTo(pt)
 		}
 	case tea.MouseMotionMsg:
+		if !m.sel.drag && !m.direct() && m.matte() {
+			m.hover = image.Pt(v.X, v.Y)
+		}
 		if m.sel.drag {
 			cmd = m.dragTo(image.Pt(v.X, v.Y))
 		}
@@ -267,6 +274,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case enhancement:
 		m.enhanced(v)
+	case ideaResult:
+		m.ideaReady(v)
 	case catalog:
 		m.showCatalog(v)
 	case setupResult:
@@ -294,6 +303,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.linked = true
 		if m.Active != v.Active || len(v.Sessions) != len(m.Sessions) || len(v.Rooms) != len(m.Rooms) {
 			m.motion.burst()
+			if m.Active == v.Active {
+				m.react("collection")
+			}
 		}
 		for i, s := range v.Sessions {
 			if i < len(m.Sessions) && m.Sessions[i].ID == s.ID && ((m.Sessions[i].Busy && s.Phase == "completed") || (m.Sessions[i].PID != 0 && s.PID == 0)) {
@@ -314,8 +326,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if v.RoomID != "" {
 				target = v.RoomID
 			}
-			if m.sidebar && m.index >= 0 && m.index < len(m.sideRows()) {
-				target = m.sideRows()[m.index].ID
+			if m.sidebar && m.index >= 0 && m.index < len(m.navigation()) {
+				target = m.navigation()[m.index].ID
 			}
 			if !m.sidebar || m.index >= 0 {
 				m.index = max(0, min(m.index, len(v.Sessions)+len(v.Rooms)-1))
@@ -331,7 +343,14 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			}
 		}
+		if len(m.Inbox) != len(v.Inbox) {
+			m.react("approval")
+		}
 		m.Snapshot = v
+		m.summarize()
+		if s := m.current(); s != nil && s.Desk.Chat && !changed && m.index >= 0 {
+			m.index = min(m.index, len(m.navigation())-1)
+		}
 		if d := m.dialog; d != nil && d.name == "inspect" && d.token != "" {
 			d.review = "Session removed"
 			for _, s := range m.sideRows() {
@@ -363,7 +382,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if _, ok := m.expanded[s.ID]; !ok {
 					m.expanded[s.ID] = m.cfg.Config().ExpandTools
 				}
-				for i, r := range m.sideRows() {
+				for i, r := range m.navigation() {
 					if r.ID == s.ID || r.ID == m.RoomID {
 						m.index = i
 					}
@@ -399,7 +418,15 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.react("navigate")
 			}
 		}
+		before := m.dialog
 		cmd = m.key(v)
+		if before != m.dialog && m.matte() {
+			if m.dialog == nil {
+				m.react("dismiss")
+			} else {
+				m.react("present")
+			}
+		}
 	case tea.PasteMsg:
 		if !m.direct() {
 			m.react("type")
@@ -603,6 +630,22 @@ func (m *Model) scrollBy(d int) {
 }
 func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 	key := k.String()
+	if m.dialog == nil && !m.direct() {
+		cfg := m.cfg.Config()
+		if key == cfg.InboxKey || key == cfg.ChatKey {
+			if m.git != nil {
+				m.closeGitDashboard()
+			}
+			if key == cfg.ChatKey {
+				m.library("chat")
+			} else if len(m.Inbox) > 0 {
+				m.openRequest(m.Inbox[0])
+			} else {
+				m.inbox()
+			}
+			return nil
+		}
+	}
 	if m.git != nil {
 		return m.gitKey(k)
 	}
@@ -844,7 +887,7 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 		case "right":
 			m.inRail = !m.layout.rail.Empty()
 		case "up", "down":
-			m.index = min(max(-2, m.index+direction(key)), len(m.sideRows())-1)
+			m.index = min(max(-2, m.index+direction(key)), len(m.navigation())-1)
 		case "esc":
 			m.sidebar = false
 		case "enter":
@@ -854,8 +897,8 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 			if m.index == -1 {
 				return m.command("settings", "")
 			}
-			if m.index < len(m.sideRows()) {
-				m.selectSession(m.sideRows()[m.index].ID)
+			if m.index < len(m.navigation()) {
+				m.selectSession(m.navigation()[m.index].ID)
 			}
 		}
 		return nil

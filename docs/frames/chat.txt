@@ -1,0 +1,31 @@
+  ⌂  Workspace    ◌ AgenticChat    ≡ Library                                          3 sessions · 1 live    ◇ Inbox
+ ⌂ Dashboard                AgenticChat   Build verification  RPC agent   /   Project  3240 tok  20% ctx         idle
+ ⚙ Settings                   14:07:23  ❯ You
+                              Check the release build
+  CHATS    + New
+ ★ Build verification       14:07:24  ◆ Assistant
+   idle · agentic             I’ll check the build and run the tests.
+ ◌ Refine workspace search
+   offline · search           14:07:25  ▸ Command  F6
+                              go test ./...
+
+                              14:07:27  ↳ Result
+                              ok   example.org/workspace
+
+                              14:07:28  ✗ Read release notes
+                                read_file · failed
+                              CHANGELOG.md was not found
+
+
+
+
+
+
+
+
+                            ╭ + Context   Access      Coordinate                                            ↑ Send  ╮
+                              Message your agent…
+
+
+                            ╰ example/code-medium  ·  RPC  ·  Manual Approval  ·  /work/agentic  ·  Build verificat…╯
+  Enter send   / commands   F6 tools   ^L enhance   F3 switch   F10 actions

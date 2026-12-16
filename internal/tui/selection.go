@@ -316,6 +316,9 @@ func (m *Model) copySelection() tea.Cmd {
 	if text == "" || m.sel.drag {
 		return nil
 	}
+	return m.copyText(text)
+}
+func (m *Model) copyText(text string) tea.Cmd {
 	gen, backend := m.sel.generation, m.cfg.Config().Selection.Backend
 	return func() tea.Msg {
 		b := clipboard.Backend(backend)

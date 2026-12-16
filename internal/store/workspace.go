@@ -18,7 +18,7 @@ func (s *Store) Workspaces() (map[string]session.Workspace, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	res := map[string]session.Workspace{}
 	for rows.Next() {
 		var id string
@@ -50,7 +50,7 @@ func (s *Store) Decisions() ([]session.Decision, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var res []session.Decision
 	for rows.Next() {
 		var data []byte

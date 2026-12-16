@@ -81,12 +81,3 @@ func (m *Model) overview(d *dialog) string {
 	}
 	return ""
 }
-func (m *Model) panelAccent(i int) color.Color {
-	if !m.matte() {
-		return m.glow(float64(i) * .45)
-	}
-	if !m.reacting() {
-		return m.colors.Border
-	}
-	return blend(m.colors.Muted, m.colors.Border, theme.Ease((m.motion.t-m.motion.effects.last.at)/transitionSeconds))
-}

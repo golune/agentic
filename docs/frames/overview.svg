@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="672" font-family="DejaVu Sans Mono,monospace" font-size="15" xml:space="preserve">
+<rect x="0" y="0" width="1240" height="21" fill="#1e1e20"/>
+<text x="20" y="16" fill="#f2f2f7" font-weight="bold">⌂</text>
+<text x="50" y="16" fill="#f2f2f7" font-weight="bold">Workspace</text>
+<text x="180" y="16" fill="#70b7ff">◌</text>
+<text x="200" y="16" fill="#70b7ff">AgenticChat</text>
+<text x="350" y="16" fill="#aeaeb2">≡</text>
+<text x="370" y="16" fill="#aeaeb2">Library</text>
+<text x="970" y="16" fill="#f2f2f7" font-weight="bold">◇</text>
+<text x="990" y="16" fill="#f2f2f7" font-weight="bold">1</text>
+<text x="1010" y="16" fill="#f2f2f7" font-weight="bold">pending</text>
+<text x="1090" y="16" fill="#f2f2f7" font-weight="bold">·</text>
+<text x="1110" y="16" fill="#f2f2f7" font-weight="bold">shift+right</text>
+<rect x="0" y="21" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="21" width="960" height="21" fill="#171719"/>
+<rect x="0" y="42" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="42" width="210" height="21" fill="#171719"/>
+<rect x="490" y="42" width="10" height="21" fill="#e8e8e8"/>
+<rect x="500" y="42" width="740" height="21" fill="#171719"/>
+<text x="20" y="58" fill="#aeaeb2" font-weight="bold">Navigate</text>
+<text x="310" y="58" fill="#f2f2f7" font-weight="bold">Overview</text>
+<text x="420" y="58" fill="#aeaeb2">/work/猫</text>
+<rect x="0" y="63" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="63" width="960" height="21" fill="#171719"/>
+<rect x="0" y="84" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="84" width="40" height="21" fill="#171719"/>
+<rect x="320" y="84" width="270" height="21" fill="#242426"/>
+<rect x="590" y="84" width="30" height="21" fill="#171719"/>
+<rect x="620" y="84" width="270" height="21" fill="#242426"/>
+<rect x="890" y="84" width="30" height="21" fill="#171719"/>
+<rect x="920" y="84" width="270" height="21" fill="#242426"/>
+<rect x="1190" y="84" width="50" height="21" fill="#171719"/>
+<text x="20" y="100" fill="#70b7ff">◌</text>
+<text x="50" y="100" fill="#f2f2f7">AgenticChat</text>
+<text x="310" y="100" fill="#242426">╭</text>
+<text x="330" y="100" fill="#aeaeb2">Working</text>
+<text x="590" y="100" fill="#242426">╮</text>
+<text x="610" y="100" fill="#242426">╭</text>
+<text x="630" y="100" fill="#aeaeb2">Review</text>
+<text x="890" y="100" fill="#242426">╮</text>
+<text x="910" y="100" fill="#242426">╭</text>
+<text x="930" y="100" fill="#aeaeb2">Completed</text>
+<text x="1190" y="100" fill="#242426">╮</text>
+<rect x="0" y="105" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="105" width="40" height="21" fill="#171719"/>
+<rect x="320" y="105" width="270" height="21" fill="#242426"/>
+<rect x="590" y="105" width="30" height="21" fill="#171719"/>
+<rect x="620" y="105" width="270" height="21" fill="#242426"/>
+<rect x="890" y="105" width="30" height="21" fill="#171719"/>
+<rect x="920" y="105" width="270" height="21" fill="#242426"/>
+<rect x="1190" y="105" width="50" height="21" fill="#171719"/>
+<text x="20" y="121" fill="#70b7ff">≡</text>
+<text x="50" y="121" fill="#f2f2f7">Library</text>
+<text x="310" y="121" fill="#242426">╰</text>
+<text x="330" y="121" fill="#70b7ff" font-weight="bold">0</text>
+<text x="350" y="121" fill="#70b7ff" font-weight="bold">active</text>
+<text x="590" y="121" fill="#242426">╯</text>
+<text x="610" y="121" fill="#242426">╰</text>
+<text x="630" y="121" fill="#ffb340" font-weight="bold">1</text>
+<text x="650" y="121" fill="#ffb340" font-weight="bold">pending</text>
+<text x="890" y="121" fill="#242426">╯</text>
+<text x="910" y="121" fill="#242426">╰</text>
+<text x="930" y="121" fill="#57d777" font-weight="bold">14</text>
+<text x="960" y="121" fill="#57d777" font-weight="bold">turns</text>
+<text x="1190" y="121" fill="#242426">╯</text>
+<rect x="0" y="126" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="126" width="960" height="21" fill="#171719"/>
+<text x="20" y="142" fill="#70b7ff">◇</text>
+<text x="50" y="142" fill="#f2f2f7">Inbox</text>
+<text x="120" y="142" fill="#f2f2f7">1</text>
+<rect x="0" y="147" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="147" width="960" height="21" fill="#171719"/>
+<text x="20" y="163" fill="#70b7ff">▥</text>
+<text x="50" y="163" fill="#f2f2f7">Activity</text>
+<text x="310" y="163" fill="#aeaeb2">Needs</text>
+<text x="370" y="163" fill="#aeaeb2">review</text>
+<text x="460" y="163" fill="#aeaeb2">·</text>
+<text x="500" y="163" fill="#aeaeb2">Builder</text>
+<text x="600" y="163" fill="#aeaeb2">/</text>
+<text x="640" y="163" fill="#aeaeb2">Command</text>
+<rect x="0" y="168" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="168" width="960" height="21" fill="#171719"/>
+<text x="20" y="184" fill="#70b7ff">✧</text>
+<text x="50" y="184" fill="#f2f2f7">Ideas</text>
+<rect x="0" y="189" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="189" width="960" height="21" fill="#171719"/>
+<rect x="0" y="210" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="210" width="30" height="21" fill="#171719"/>
+<rect x="310" y="210" width="300" height="21" fill="#39393d"/>
+<rect x="610" y="210" width="600" height="21" fill="#1e1e20"/>
+<rect x="1210" y="210" width="30" height="21" fill="#171719"/>
+<text x="380" y="226" fill="#70b7ff" font-weight="bold">Start</text>
+<text x="440" y="226" fill="#70b7ff" font-weight="bold">a</text>
+<text x="460" y="226" fill="#70b7ff" font-weight="bold">session</text>
+<text x="680" y="226" fill="#aeaeb2" font-weight="bold">Resume</text>
+<text x="750" y="226" fill="#aeaeb2" font-weight="bold">a</text>
+<text x="770" y="226" fill="#aeaeb2" font-weight="bold">session</text>
+<text x="980" y="226" fill="#aeaeb2" font-weight="bold">Shared</text>
+<text x="1050" y="226" fill="#aeaeb2" font-weight="bold">sessions</text>
+<rect x="0" y="231" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="231" width="30" height="21" fill="#171719"/>
+<rect x="310" y="231" width="900" height="21" fill="#39393d"/>
+<rect x="1210" y="231" width="30" height="21" fill="#171719"/>
+<text x="20" y="247" fill="#aeaeb2" font-weight="bold">Pinned</text>
+<text x="90" y="247" fill="#aeaeb2" font-weight="bold">&amp;</text>
+<text x="110" y="247" fill="#aeaeb2" font-weight="bold">recent</text>
+<text x="310" y="247" fill="#70b7ff" font-weight="bold">›</text>
+<text x="330" y="247" fill="#70b7ff" font-weight="bold">OpenAI</text>
+<text x="400" y="247" fill="#70b7ff" font-weight="bold">Codex</text>
+<text x="1170" y="247" fill="#64d2ff">PTY</text>
+<rect x="0" y="252" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="252" width="960" height="21" fill="#171719"/>
+<text x="330" y="268" fill="#f2f2f7" font-weight="bold">OpenAI</text>
+<text x="400" y="268" fill="#f2f2f7" font-weight="bold">Codex</text>
+<text x="1170" y="268" fill="#64d2ff">RPC</text>
+<rect x="0" y="273" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="273" width="960" height="21" fill="#171719"/>
+<text x="20" y="289" fill="#aeaeb2">★</text>
+<text x="50" y="289" fill="#f2f2f7">Build</text>
+<text x="110" y="289" fill="#f2f2f7">verification</text>
+<rect x="0" y="294" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="294" width="960" height="21" fill="#171719"/>
+<text x="50" y="310" fill="#aeaeb2">idle</text>
+<rect x="0" y="315" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="315" width="960" height="21" fill="#171719"/>
+<text x="20" y="331" fill="#aeaeb2">●</text>
+<text x="50" y="331" fill="#f2f2f7">Refine</text>
+<text x="120" y="331" fill="#f2f2f7">workspace</text>
+<text x="220" y="331" fill="#f2f2f7">sear…</text>
+<rect x="0" y="336" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="336" width="960" height="21" fill="#171719"/>
+<text x="50" y="352" fill="#aeaeb2">offline</text>
+<rect x="0" y="357" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="357" width="960" height="21" fill="#171719"/>
+<text x="20" y="373" fill="#aeaeb2">●</text>
+<text x="50" y="373" fill="#f2f2f7">Document</text>
+<text x="140" y="373" fill="#f2f2f7">the</text>
+<text x="180" y="373" fill="#f2f2f7">release</text>
+<rect x="0" y="378" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="378" width="960" height="21" fill="#171719"/>
+<text x="50" y="394" fill="#aeaeb2">offline</text>
+<rect x="0" y="399" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="399" width="960" height="21" fill="#171719"/>
+<rect x="0" y="420" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="420" width="960" height="21" fill="#171719"/>
+<rect x="0" y="441" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="441" width="960" height="21" fill="#171719"/>
+<rect x="0" y="462" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="462" width="960" height="21" fill="#171719"/>
+<rect x="0" y="483" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="483" width="960" height="21" fill="#171719"/>
+<rect x="0" y="504" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="504" width="960" height="21" fill="#171719"/>
+<rect x="0" y="525" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="525" width="960" height="21" fill="#171719"/>
+<rect x="0" y="546" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="546" width="960" height="21" fill="#171719"/>
+<rect x="0" y="567" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="567" width="960" height="21" fill="#171719"/>
+<rect x="0" y="588" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="588" width="40" height="21" fill="#171719"/>
+<rect x="320" y="588" width="900" height="21" fill="#1e1e20"/>
+<rect x="1220" y="588" width="20" height="21" fill="#171719"/>
+<text x="310" y="604" fill="#1e1e20">╭</text>
+<text x="1220" y="604" fill="#1e1e20">╮</text>
+<rect x="0" y="609" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="609" width="30" height="21" fill="#171719"/>
+<rect x="310" y="609" width="920" height="21" fill="#1e1e20"/>
+<rect x="1230" y="609" width="10" height="21" fill="#171719"/>
+<text x="320" y="625" fill="#70b7ff" font-weight="bold">›</text>
+<text x="340" y="625" fill="#aeaeb2">Enter</text>
+<text x="400" y="625" fill="#aeaeb2">to</text>
+<text x="430" y="625" fill="#aeaeb2">launch</text>
+<text x="510" y="625" fill="#aeaeb2">·</text>
+<text x="540" y="625" fill="#aeaeb2">/</text>
+<text x="560" y="625" fill="#aeaeb2">for</text>
+<text x="600" y="625" fill="#aeaeb2">commands</text>
+<rect x="0" y="630" width="280" height="21" fill="#1e1e20"/>
+<rect x="280" y="630" width="40" height="21" fill="#171719"/>
+<rect x="320" y="630" width="900" height="21" fill="#1e1e20"/>
+<rect x="1220" y="630" width="20" height="21" fill="#171719"/>
+<text x="310" y="646" fill="#1e1e20">╰</text>
+<text x="1220" y="646" fill="#1e1e20">╯</text>
+<rect x="0" y="651" width="1240" height="21" fill="#171719"/>
+<text x="20" y="667" fill="#aeaeb2">Tab</text>
+<text x="60" y="667" fill="#aeaeb2">switch</text>
+<text x="150" y="667" fill="#aeaeb2">↑↓</text>
+<text x="180" y="667" fill="#aeaeb2">choose</text>
+<text x="270" y="667" fill="#aeaeb2">Enter</text>
+<text x="330" y="667" fill="#aeaeb2">open</text>
+<text x="400" y="667" fill="#aeaeb2">/</text>
+<text x="420" y="667" fill="#aeaeb2">commands</text>
+<text x="530" y="667" fill="#aeaeb2">^N</text>
+<text x="560" y="667" fill="#aeaeb2">new</text>
+<text x="620" y="667" fill="#aeaeb2">^Q</text>
+<text x="650" y="667" fill="#aeaeb2">quit</text>
+</svg>

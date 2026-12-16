@@ -1,0 +1,28 @@
+  ⌂  Workspace    ◌ AgenticChat    ≡ Library                             ◇ 1 pending · shift+right
+ ⌂ Dashboard              AgenticChat   Build verification  RPC agent   /   Project  3240 tok… idle
+ ⚙ Settings               ╭                                                                       ╮
+                            Activity   /   Saved workspace
+  CHATS    + New            Workspace   /   3 sessions    0 rooms
+ ★ Build verification       0 working    1 pending    14 completed turns
+   idle · agentic           Decisions   0 approved    0 denied
+ ◌ Refine workspace sea…    Measured agent time   0s
+   offline · search
+                            Completed agent turns    ·    latest first
+                            ━━━━━━──────  4   Build verification   —
+                            ━━━─────────  2   Refine workspace search   —
+                            ━━━━━━━━━━━━  8   Document the release   —
+
+                            Reported tokens   /   input · output · total
+                            Build verification   RPC agent   example/code-medium
+                              —  ·  —  ·  3240
+                            Refine workspace search   RPC agent
+                              —  ·  —  ·  —
+                            Document the release   ACP agent
+                              —  ·  —  ·  —
+
+                            — unavailable. ACP reports accumulate. RPC shows thread totals.
+                            Provider billing unavailable. See /status for room estimates.
+                            ↑↓ scroll   Esc close
+                          ╰                                                                       ╯
+                          ╰ example/code-medium  ·  RPC  ·  Manual Approval  ·  /work/agentic  · …╯
+  Enter send   / commands   F6 tools   ^L enhance   F3 switch   F10 actions

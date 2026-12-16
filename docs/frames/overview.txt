@@ -1,0 +1,32 @@
+  ⌂  Workspace    ◌ AgenticChat    ≡ Library                                                     ◇ 1 pending · shift+right
+
+  Navigate                     Overview   /work/猫
+
+  ◌  AgenticChat               ╭ Working                   ╮ ╭ Review                    ╮ ╭ Completed                 ╮
+  ≡  Library                   ╰ 0 active                  ╯ ╰ 1 pending                 ╯ ╰ 14 turns                  ╯
+  ◇  Inbox  1
+  ▥  Activity                  Needs review   ·   Builder   /   Command
+  ✧  Ideas
+
+                                      Start a session               Resume a session              Shared sessions
+  Pinned & recent              › OpenAI Codex                                                                        PTY
+                                 OpenAI Codex                                                                        RPC
+  ★  Build verification
+     idle
+  ●  Refine workspace sear…
+     offline
+  ●  Document the release
+     offline
+
+
+
+
+
+
+
+
+
+                               ╭                                                                                          ╮
+                                › Enter to launch  ·  / for commands
+                               ╰                                                                                          ╯
+  Tab switch   ↑↓ choose   Enter open   / commands   ^N new   ^Q quit

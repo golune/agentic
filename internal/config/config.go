@@ -41,8 +41,9 @@ func AllThemes() []Theme {
 
 // Config is the Agentic configuration.
 type Config struct {
-	ChatKey  string `json:"chat_key"`
-	InboxKey string `json:"inbox_key"`
+	SavedIdeas []string `json:"saved_ideas,omitempty"`
+	ChatKey    string   `json:"chat_key"`
+	InboxKey   string   `json:"inbox_key"`
 
 	Utility utility.Config `json:"utility_inference"`
 	// LearnedResumes holds user-confirmed PTY resume templates without literal

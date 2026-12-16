@@ -109,7 +109,7 @@ func TestWorkspaceFrames(t *testing.T) {
 	for _, dim := range []struct {
 		name string
 		w, h int
-	}{{"dashboard", 92, 21}, {"room", 121, 30}, {"compact", 52, 19}, {"session", 110, 26}, {"usage", 110, 26}, {"context", 110, 26}} {
+	}{{"dashboard", 92, 21}, {"room", 121, 30}, {"compact", 52, 19}, {"session", 110, 26}, {"usage", 110, 26}, {"context", 110, 26}, {"chat", 118, 31}, {"inbox", 100, 26}, {"library", 98, 27}, {"stats", 100, 28}, {"overview", 124, 32}} {
 		m.Update(tea.WindowSizeMsg{Width: dim.w, Height: dim.h})
 		switch dim.name {
 		case "dashboard":
@@ -125,6 +125,27 @@ func TestWorkspaceFrames(t *testing.T) {
 			m.Update(single)
 		case "usage":
 			m.command("status", "")
+			m.resize()
+		case "chat":
+			m.dialog = nil
+			m.Sessions[0].Desk = session.Workspace{Chat: true, Accent: "Teal", Completed: 4, Reported: 3240, Opened: stamp, Pinned: true}
+			m.Sessions = append(m.Sessions, session.Session{ID: "second", Title: "Refine workspace search", AgentID: "codex-rpc", AgentName: "RPC agent", CWD: "/work/search", Desk: session.Workspace{Chat: true, Accent: "Orange", Completed: 2, Opened: stamp - 60000}}, session.Session{ID: "third", Title: "Document the release", AgentID: "kilo-acp", AgentName: "ACP agent", CWD: "/work/docs", Desk: session.Workspace{Accent: "Blue", Completed: 8}})
+			m.summarize()
+			m.resize()
+		case "inbox":
+			m.Inbox = []session.Attention{{ID: "request", SessionID: m.Active, Directory: "/work/agentic", Kind: "Command", Transport: "RPC", Member: "Builder", Description: "Run the release tests?\n\n  go test ./...", Created: stamp * 1e6}}
+			m.openRequest(m.Inbox[0])
+			m.resize()
+		case "library":
+			m.library("recent")
+			m.resize()
+		case "stats":
+			m.statistics()
+			m.resize()
+		case "overview":
+			m.dialog = nil
+			m.Active = ""
+			m.summarize()
 			m.resize()
 		case "context":
 			m.dialog = nil

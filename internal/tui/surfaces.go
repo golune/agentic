@@ -22,7 +22,7 @@ func (m *Model) sideY(i int) int {
 	return y
 }
 func (m *Model) sideHit(y int) (session.Session, bool) {
-	for i, v := range m.sideRows() {
+	for i, v := range m.navigation() {
 		if i < m.layout.sideFirst {
 			continue
 		}
@@ -53,6 +53,13 @@ func (m *Model) metadata(scr uv.Screen, s *session.Session, r image.Rectangle) {
 	if s.Shared {
 		label = "Room · " + session.Short(s.Title)
 		suffix = s.Policy.Mode
+	}
+	if !s.Shared && s.Structured() {
+		suffix += "  ·  " + accessLabel(*s)
+	}
+	if s.Desk.Chat && r.Dx() >= 50 && m.height >= 15 {
+		row(scr, r.Min.X+2, r.Min.Y, r.Dx()-13, paint(c.Muted, "+ Context   Access      Coordinate"))
+		row(scr, r.Max.X-9, r.Min.Y, 8, bold(m.accentOf(*s), m.icon("send")+" Send"))
 	}
 	text := bold(c.Primary, clean(label)) + paint(c.Muted, "  ·  "+clean(suffix))
 	if s.CWD != "" {

@@ -60,3 +60,41 @@ func TestQuestionPolicyIsolation(t *testing.T) {
 		t.Fatal("stale approval")
 	}
 }
+
+func TestChatRestoreAndDelegate(t *testing.T) {
+	dir := t.TempDir()
+	h := newHub(10, dir)
+	p := &process{hub: h, Session: session.Session{ID: "source", Title: "Chat", AgentID: "codex-rpc", Executable: "/bin/true", CWD: dir, Desk: session.Workspace{Chat: true, Accent: "Pink", Pinned: true}}, rpc: &conversation{}}
+	b := &process{hub: h, Session: session.Session{ID: "target", AgentID: "codex-rpc", Executable: "/bin/true", CWD: dir, PID: 4, Status: "running"}, rpc: &conversation{thread: "t"}, in: make(chan string, 3)}
+	h.sessions = []*process{p, b}
+	h.save()
+	c := &client{active: p.ID}
+	if err := h.handle(c, session.Request{ID: p.ID, Op: "access", Text: "full"}); err == nil {
+		t.Fatal("unconfirmed")
+	}
+	if err := h.handle(c, session.Request{ID: p.ID, Op: "access", Text: "scoped"}); err != nil {
+		t.Fatal(err)
+	}
+	p.add("You", "plan", false)
+	p.add("Assistant", "api_key=do-not-retain", false)
+	r := session.Request{Op: "delegate", ID: p.ID, Target: b.ID, Text: "Please inspect"}
+	b.Desk.Access = "full"
+	if h.handle(c, r) == nil {
+		t.Fatal("policy changed")
+	}
+	b.Desk.Access = ""
+	if err := h.handle(c, r); err != nil || len(b.in) != 1 {
+		t.Fatal(err)
+	}
+	h.close()
+	h = newHub(10, dir)
+	defer h.close()
+	if h.storeErr != nil || len(h.sessions) != 2 {
+		t.Fatal(h.storeErr)
+	}
+	p = h.sessions[0]
+	h.ensureHistory(p)
+	if !p.Desk.Chat || !p.Desk.Pinned || p.Desk.Accent != "Pink" || p.Desk.Access != "scoped" || len(h.decisions) < 3 || len(p.rpc.history) != 2 || p.rpc.history[0].Text != "plan" || strings.Contains(p.rpc.history[1].Text, "do-not-retain") {
+		t.Fatal("lost preferences, audit or transcript redaction")
+	}
+}

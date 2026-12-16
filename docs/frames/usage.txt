@@ -1,26 +1,26 @@
- ╭─●─╮ Agentic                                                                            1 session · 1 live
+  ⌂  Workspace    ◌ AgenticChat    ≡ Library                                   1 session · 1 live    ◇ Inbox
  ⌂ Dashboard                Build verification  RPC agent  3240 tok  20% ctx                             idle
  ⚙ Settings                   14:07:23  ❯ You
                               Check the release build
   SESSIONS
  ● Build verification       14:07:24  ◆ Assistant
    idle · agentic             I’ll check the build and run the tests.
-
-
+                              ╭                                                                          ╮
                                 Usage   /   Last reported
                                 Build verification   ·   idle
                                 /work/agentic
+                                Created   —   ·   Opened   —
+                                Last turn   —   ·
 
                                 RPC agent   ·   RPC   ·   example/code-medium
                                 idle   PID 1
                                 Thread tokens   3240
                                 Context   ━━━·············  20%   6400 / 32000
                                 ↑↓ scroll   Esc close   /resources for CPU and memory
+                              ╰                                                                          ╯
 
 
-
-
-                            ▌
-                            ▌› Send a message…
-                            ▌ example/code-medium  ·  RPC  ·  /work/agentic  ·  Build verification
+                            ╭                                                                               ╮
+                             › Send a message…
+                            ╰ example/code-medium  ·  RPC  ·  Manual Approval  ·  /work/agentic  ·  Build v…╯
   Enter send   / commands   F6 tools   ^L enhance   F3 switch   F10 actions

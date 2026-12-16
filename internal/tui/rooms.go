@@ -14,6 +14,18 @@ import (
 	"github.com/golune/agentic/internal/theme"
 )
 
+func (m *Model) navigation() []session.Session {
+	if s := m.current(); s != nil && s.Desk.Chat {
+		var rows []session.Session
+		for _, v := range m.Sessions {
+			if v.Desk.Chat && (!v.Desk.Archived || s.ID == v.ID) {
+				rows = append(rows, v)
+			}
+		}
+		return rows
+	}
+	return m.sideRows()
+}
 func (m *Model) sideRows() []session.Session {
 	if len(m.Rooms) == 0 {
 		return m.Sessions

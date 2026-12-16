@@ -7,19 +7,16 @@ import (
 )
 
 func (m *Model) gear() string {
-	if m.cfg.Config().NerdFont {
-		return ""
-	}
-	return "⚙"
+	return m.icon("settings")
 }
 
 func (m *Model) settings() {
 	c := m.cfg.Config()
 	on := func(v bool) string {
 		if v {
-			return "On"
+			return "● On"
 		}
-		return "Off"
+		return "○ Off"
 	}
 	var opts []choice
 	add := func(id, group, label string, value any) {

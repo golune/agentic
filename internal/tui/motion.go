@@ -195,7 +195,7 @@ func (m *Model) startup(scr uv.Screen, r image.Rectangle) {
 	c := m.colors
 	if m.matte() {
 		x, y := max(1, (r.Dx()-22)/2), max(0, r.Dy()/2-2)
-		m.logo(scr, x, y, r.Dx()-x, 1)
+		row(scr, x, y, r.Dx()-x, bold(c.FG, "Opening workspace"))
 		row(scr, x, y+4, r.Dx()-x, paint(c.Muted, "Any key to skip"))
 		return
 	}
