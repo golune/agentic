@@ -311,9 +311,11 @@ The System artwork is an animated 3D fetch icon using the distribution's
 built-in plain-text logo, rendered with quadrant blocks (`"shading_mode":
 "blocks"`). The logo is colorized with a gradient built from the polled
 terminal colorscheme (foreground, cursor/accent and distro primary), with
-distro accent/primary as fallback. It uses top-left lighting, `xy` spin and
-a 24 fps target rate, and scales in the same centered art slot as character
-artwork. Its label shows the detected name, for example `System · Ubuntu`.
+distro accent/primary as fallback. The renderer trims empty margins and centers each
+distribution silhouette in the character artwork slot. A small rocking
+motion around the x and y axes keeps the face visible. On taller screens
+a fixed caption identifies the distribution. Custom fetch art keeps its
+configured rotation. The System palette also applies to embedded terminals.
 
 Fallbacks:
 
@@ -326,6 +328,16 @@ Fallbacks:
   fall back to distro branding instead of blocking or showing errors.
 - No runtime asset downloads are needed. Set `AGENTIC_DISTRO=ubuntu` (or
   another id) to preview a distribution's System theme.
+
+### Native terminal colors
+
+Agentic remaps the visible terminal cells after emulation. Standard ANSI
+red, green and yellow use the error, success and warning colors. Indexed
+and truecolor output is approximated with the theme palette, including
+neutral backgrounds. This affects standalone and room terminals. It can
+reduce color distinctions in applications that use custom RGB palettes.
+Changing themes repaints the viewport without restarting the CLI or
+rewriting its history.
 
 ## Sharing themes
 

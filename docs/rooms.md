@@ -1,7 +1,9 @@
 # Working in a room
 
 Create a shared session from the dashboard to choose its directory. The
-shortcut `/room Review` uses the directory where Agentic started. Use a
+name field can stay blank to use utility naming after the first accepted
+request. A supplied name is preserved. The shortcut `/room Review` uses the
+directory where Agentic started. Use a
 trusted, writable project. Add agents with `/add`, give them unique
 one-word nicknames and choose a directory for each. If Builder and Nova
 are the names you entered, try the following.

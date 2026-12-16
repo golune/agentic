@@ -6,7 +6,15 @@ These SVGs export the terminal cell colors and text from deterministic Go fixtur
 
 ![Dashboard](frames/dashboard.svg)
 
+![Structured session](frames/session.svg)
+
 ![Room](frames/room.svg)
+
+![Session actions](frames/context.svg)
+
+![Usage dashboard](frames/usage.svg)
+
+![System theme with Ubuntu selected](frames/system.svg)
 
 ![Compact](frames/compact.svg)
 

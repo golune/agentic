@@ -28,3 +28,17 @@ questions about the original licensor and contributor authority, availability
 dates, historical grants, commercial use and character permissions. Confirm
 those facts before relying on a conversion date or publishing under changed
 conditions. Interface changes leave the provenance of retained code intact.
+
+## Design history
+
+| Revision | Change |
+|---|---|
+| `2cd2d04` | The starting tree included adaptations from the pinned Crush source, including a spinner, clock, list, gradients and frame cache. |
+| `a9ab7c8` | The branching mark, matte palette, event surfaces and dashboard established the current visual identity. |
+| `7f003c3` | A single activity cell replaced the former spinner, cache and synchronization helpers. |
+| `ec79310` | Agentic integrated frame scheduling into its motion controller. The standalone clock file was retired. The workspace now groups rooms, colors native terminals and places session context beside the composer. |
+
+Crush is a historical design reference and remains available as an optional
+external CLI. Agentic retains attributed code in the frame renderer, list,
+completion and gradient helpers. The source headers and [NOTICE](../NOTICE)
+trace this material. The historical audits describe earlier revisions.

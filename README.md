@@ -31,12 +31,12 @@ See [licensing and acknowledgments](#licensing-and-acknowledgments).
 
 - **Many coding agents in one dashboard.** Run multiple agents at once. Each session keeps its own process, working directory, model setting, draft and output. Switch with **F3**, detach with `/detach`, and reconnect from another terminal on the same machine.
 - **Broad and extensible agent support.** Discover 30+ built-in integrations without launching them, including Codex, Kilo, Freebuff, OpenCode, Claude Code, Gemini CLI and many more. Use **PTY**, **ACP** or Codex-compatible **RPC** modes where supported. Register your own agents with `/agent add`.
-- **Structured and native sessions.** Structured ACP and RPC sessions provide Markdown rendering, syntax highlighting, expandable tool output, usage reporting and approval review. PTY sessions give each CLI the full terminal, including its own dialogs, colors and slash commands.
+- **Structured and native sessions.** Structured ACP and RPC sessions provide Markdown rendering, syntax highlighting, expandable tool output, usage reporting and approval review. PTY sessions give each CLI the full terminal, including its own dialogs and slash commands. Agentic maps the rendered terminal colors to its current theme.
 - **Full session control.** Start, resume, rename, stop, restart, switch and inspect sessions. Change the model or working directory with a planned restart. Broadcast input, inspect CPU and memory, and keep agents running after closing the dashboard with **Ctrl+Q**.
 - **Shared sessions (rooms).** Run up to six members in a room, with 16 rooms per supervisor. Mix structured agents with native terminals. Use collaborative, sequential, parallel, adversarial, supervisor, consensus or manual strategies. Configure roles, prompt scopes, budgets, round limits, approvals and detached Git worktrees.
 - **Agentic Utility Inference.** Press **Ctrl+L** to rewrite a draft and **Ctrl+Z** to restore the original. Get automatic session names and a searchable provider/model picker via **Alt+L**. Free routes require explicit zero pricing, and paid or unknown-price routes require confirmation.
 - **Git integration.** Every action uses the focused session's working directory. `/git status` opens an animated dashboard that refreshes only while visible. Use the `/git` namespace for inspection, staging, commits, branches, remotes, stashes, tags and recovery, with confirmations for destructive actions.
-- **Native prompts and RTK.** Press **F8** to insert the global prompt prefix into an idle CLI. Use `/instructions` to create project-local `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` snapshots. Preview and manage RTK setup, detection and removal per project.
+- **Native prompts and RTK.** Press **F8** to compose a reviewed prompt, or to insert a configured global prefix into an idle CLI. Use `/instructions` to create project-local `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` snapshots. Preview and manage RTK setup, detection and removal per project.
 - **Conversation selection and scrolling.** Select structured messages with mouse drag, double-click or triple-click. Copy soft-wrap-aware text locally or through OSC 52. Scroll structured and PTY history, with **Alt+wheel** for primary history during mouse capture.
 - **Appearance and theming.** Start with matte black or choose character themes, a terminal-adaptive System theme with an animated 3D distribution icon, or simple dark, light and charm themes. Create shareable JSON themes with animation, effects, particle and artwork definitions. Control motion presets, frame rate and reduced motion.
 - **Searchable settings and global prompts.** Edit preferences through `/settings`, including display, motion, composer, scrollback and room defaults. Set a global prompt prefix with `/prompt`.
@@ -44,6 +44,10 @@ See [licensing and acknowledgments](#licensing-and-acknowledgments).
 - **Documentation and verification.** Read the [manual](man/agentic.1), [captured frames](docs/frames.md), [integration catalogue](docs/integrations.md), [theming guide](docs/themes.md) and [Git guide](docs/git.md). Build and test locally with the included checks and benchmark harness.
 
 ## Build and run
+
+**Upgrading from an earlier build** — This build uses supervisor socket v6.
+Finish work and stop previous agents before reusing the same state directory.
+Ctrl+Q only closes the dashboard. Use separate XDG directories for a parallel trial.
 
 Use Go 1.27 or newer on Linux with a UTF-8 terminal, PTYs and Unix sockets. Install your preferred CLIs and sign in with their normal login flows.
 
@@ -68,7 +72,16 @@ Press any key to skip the intro. Use **Tab** or **Shift+Tab** to switch among **
 
 **Resume a session** lists the name, agent, integration mode, working directory and current state of each session. Selecting a live session reattaches to its process. Selecting a stopped session starts a fresh process with the saved launch settings. An unsent welcome-screen draft stays in the composer when you change tabs. Clear it with Ctrl+C before resuming, or use it to start a structured session.
 
-![Resume with a live session and a stopped session](docs/frames/resume.png)
+Right-click a saved session or room in the dashboard, sidebar or F3 list.
+Use F10 on a selected row or run `/actions` for the active session.
+Inside a PTY use F2 to access Agentic commands. Actions target the selected
+ID even if the list changes. **Stop** keeps the session. **Remove** stops
+the managed process group and deletes the saved launch record and private
+transcript after exit. Room removal also stops members. Project files,
+room protocol metadata and external CLI histories remain. Destructive
+actions in this menu default to Cancel.
+
+![Session actions](docs/frames/context.svg)
 
 ### Start a session
 
@@ -149,7 +162,10 @@ Press **Ctrl+L** in the composer to rewrite a draft. Keep editing to discard a p
 
 Agentic also recognizes matching API keys in Kilo and OpenCode's XDG data auth files. Sign in again through the CLI if a token expires. The picker indicates detected credentials. The provider validates them on request. These are stateless text requests. Agentic never starts an agent turn, provides coding tools or adds utility replies to conversation history.
 
-**Privacy and automatic naming.** Both features default to enabled. Enhancement sends the draft, task instructions and working directory's final name to the utility provider. Naming sends up to 512 characters of the first meaningful prompt with its own instructions and the project name. Agentic does not attach files, global prompts or conversation history. Keep secrets out of drafts. Disable automatic naming before sending sensitive prompts. New unnamed standalone sessions immediately get a local title of up to seven words. If inference fails that title stays. Manual names always win. Explicit broadcasts can name sessions, but Agentic never reads raw PTY keystrokes to infer titles. Rooms retain their chosen names.
+**Privacy and automatic naming.** Both features default to enabled. Enhancement sends the draft, task instructions and working directory's final name to the utility provider. Naming sends up to 512 characters of the first meaningful prompt with its own instructions and the project name. Agentic does not attach files, global prompts or conversation history. Keep secrets out of drafts. Disable automatic naming before sending sensitive prompts. New unnamed standalone sessions immediately get a local title of up to seven words. If inference fails that title stays. Manual names always win. Explicit broadcasts can name sessions, but Agentic never reads raw PTY keystrokes to infer titles. Leave a new room name blank to use the same first-request naming flow.
+Explicit titles, member nicknames and previously saved rooms stay intact.
+`/status` shows the naming outcome during the current supervisor lifetime.
+For a native session, submit the first request through the reviewed prompt below.
 
 In `/settings` → **Agentic Utility**, configure the existing `agentic.json` section `utility_inference`. The picker manages `provider`, `model`, `auto_free` (default true) and `allow_paid` (default false). Set `enhance` and `auto_name` independently, adjust `timeout_seconds` (1–120, default 20) or edit `enhancement_instructions` and `naming_instructions`. Clear either instruction in the editor to restore its default.
 
@@ -222,7 +238,10 @@ The table below describes standalone sessions. Shared room commands are listed s
 | `/restart [session]` | Wait for termination and start a new process |
 | `/detach` | Return to the welcome screen without stopping anything |
 | `/resume [session]` | Attach to a live process or relaunch a stopped one |
-| `/status`, `/resources` | Inspect status or sample Linux process CPU and RSS |
+| `/status [ID or title]` | Show the latest reported usage for a session or room |
+| `/processes`, `/resources` | Inspect process status or sample CPU and RSS |
+| `/actions` | Manage the active session or room |
+| `/send [text]` | Compose and review one standalone PTY prompt |
 | `/broadcast [text]` | Send to running PTYs and ready standalone structured agents |
 | `/insert [text]` | Preview and paste the global prefix with optional text into a live terminal (F8) |
 | `/instructions` | Preview a project-local copy of your global prompt |
@@ -244,9 +263,29 @@ Git commands always use the focused session's working directory and Git's normal
 
 The `/git` namespace covers inspection, initialization, staging, commits, branches, remotes, stashes, tags and recovery. Destructive operations require confirmation; discarding uncommitted changes or rewriting published history requires a second confirmation. Agentic never force-pushes, automatically resets or cleans, resolves conflicts, or changes Git identity and configuration. A successful `/git init` uses a neutral notice with the initialized path. See the [Git integration guide](docs/git.md) for the full command reference, dashboard contents, polling lifecycle and safeguards.
 
-### Native prompts and RTK
+#### Usage dashboard
 
-At an empty CLI prompt press **F8**, review the global prefix and press Enter to paste it. Type your message and submit it in the agent as usual. **F2 → /insert** also accepts message text. Insertion flattens line breaks and never submits. During a scheduled PTY turn F8 retains its delivery and reply controls.
+`/status` follows supervisor snapshots. ACP shows the last reported turn total,
+RPC the thread total. Context utilization uses the reported window. Compatible
+RPC rate-limit notifications supply remaining percentages and reset times.
+A stopped session can show its last sample. No quota is inferred from tokens.
+Rooms show cycle totals, configured token limits and member breakdowns.
+Native terminals expose no standard usage feed. Use the CLI's own controls
+to check its account. Open `/processes` for the former status list.
+
+![Usage dashboard](docs/frames/usage.svg)
+
+## Native prompts and RTK
+
+At an empty, ready agent prompt use **F2 → /send**, or **F8** when there is
+no configured prefix. Enter a single line, review it and press Enter again.
+Only the reviewed text is queued. No prefix is added. The supervisor checks
+the selected live PTY and a single-use ticket, invalidated by input or a
+relaunch. The queued request can trigger utility naming. Delivery to a writer
+queue cannot establish that the application accepted the text. Avoid
+authentication and permission prompts. Raw typing stays with the CLI.
+
+With a global prefix configured, press **F8** at an empty CLI prompt, review the global prefix and press Enter to paste it. Type your message and submit it in the agent as usual. **F2 → /insert** also accepts message text. Insertion flattens line breaks and never submits. During a scheduled PTY turn F8 retains its delivery and reply controls.
 
 To apply instructions to direct typing across launches, select an idle agent, choose **F2 → /instructions**, inspect the path and contents, and press Enter to create the file. Restart the CLI. Agentic uses `AGENTS.md` for Freebuff, Codex, Kilo, OpenCode, Pi and Crush, `CLAUDE.md` for Claude Code and `GEMINI.md` for Gemini CLI. This is a plain-text snapshot in the working directory. Other tools and Git may see it. Edits to `/prompt` or clearing the prefix leave project files unchanged. For existing instruction files use F8 or merge your instructions manually.
 
@@ -364,7 +403,7 @@ Click **⚙ Settings** on the dashboard or below **Dashboard** in the sidebar, o
 
 ## Architecture and storage
 
-* Bubble Tea owns terminal setup, signals, alternate-screen cleanup and the single UI event loop. Ultraviolet draws clipped regions. Crush's frame renderer reuses screen buffers and serializes changed rows. The editor grows to four lines by default. Idle sessions stop scheduling frames once effects settle. Motion can be disabled entirely.
+* Bubble Tea owns terminal setup, signals, alternate-screen cleanup and the single UI event loop. Ultraviolet draws clipped regions. The adapted frame renderer reuses screen buffers and serializes changed rows. The editor grows to four lines by default. Idle sessions stop scheduling frames once effects settle. Motion can be disabled entirely.
 * `internal/adapters` declares protocol and launch capabilities. Supervisor protocol handlers translate ACP and Codex events into session snapshots. The UI selects a presentation by capability. Integrations are compiled in.
 * A detached copy of the same binary owns processes and communicates via a private Unix socket. It inherits the environment of the dashboard that started it. It exits after five seconds with no clients or live agents. All clients viewing a PTY share its dimensions and input.
 * Each PTY has one reader and a Charm CVT terminal emulator. Only the selected grid is transferred, with output bursts coalesced at roughly 32 ms. Alternate-screen agents own their internal scrollback. Structured messages use Glamour and Chroma with cached completed blocks.
@@ -395,7 +434,7 @@ Each covered version receives an additional MIT grant on the second anniversary 
 
 ### Upstream work
 
-Agentic adapts parts of [Charm's Crush](https://github.com/charmbracelet/crush/tree/46995314c5553e96f72e73a48e8d2ab1cc8feb34/internal/ui), including the frame renderer, animation clock, list and completion components and gradients. [NOTICE](NOTICE) also records the retired spinner and synchronization helpers. Crush also informed the editor, input routing, Markdown rendering and dialog layout. We thank Charmbracelet, Inc., Kujtim Hoxha and the Crush contributors. The [pinned upstream license](third_party/crush/LICENSE.md) is preserved with this repository.
+Agentic adapts parts of [Charm's Crush](https://github.com/charmbracelet/crush/tree/46995314c5553e96f72e73a48e8d2ab1cc8feb34/internal/ui), including the frame renderer, list and completion components and gradients. See the [design history](docs/rights.md#design-history) for the transition to Agentic’s own workspace and motion scheduling. [NOTICE](NOTICE) also records the retired spinner and synchronization helpers. Crush also informed the editor, input routing, Markdown rendering and dialog layout. We thank Charmbracelet, Inc., Kujtim Hoxha and the Crush contributors. The [pinned upstream license](third_party/crush/LICENSE.md) is preserved with this repository.
 
 The System theme's animated, gradient-colored, block-shaded 3D distribution icon adapts the renderer from [areofyl/fetch](https://github.com/areofyl/fetch), copyright (c) 2026 areofyl and licensed under ISC. The full ISC text is retained in [LICENSE](LICENSE) and [third_party/fetch/LICENSE](third_party/fetch/LICENSE), and the provenance is recorded in [NOTICE](NOTICE). The original project uses the same heightmap relief, extruded point cloud, perspective projection, z-buffer, Blinn-Phong lighting and sub-cell shading approach.
 

@@ -37,7 +37,9 @@ Return to live output.
 .It F6
 Toggle structured tool details.
 .It F8
-Preview and paste the global prefix without sending it in a live PTY.
+Compose and review a standalone terminal prompt.
+With a global prefix configured, preview and paste the prefix without sending.
+Use F2 and /send to compose a request in that case.
 During a room turn, review delivery or share a reply instead.
 .It Ctrl-L
 Enhance the composer draft without submitting it.
@@ -75,7 +77,7 @@ The selected provider receives the draft or up to 512 characters of the
 first prompt for naming, task instructions and the project directory name.
 Keep secrets out of prompts.
 Agentic sends no project files and exposes no tools.
-New unnamed standalone sessions retain a local title if inference fails.
+Unnamed sessions and rooms retain a local title if inference fails.
 A manual name takes precedence.
 Raw PTY keystrokes never trigger naming.
 .Pp
@@ -127,8 +129,18 @@ Select a session or relaunch a stopped process.
 Change model or directory and restart a running process.
 .It Ic /rename , /stop , /restart
 Rename, terminate or restart a standalone session.
-.It Ic /status , /resources
-Inspect session status or sample process CPU and memory.
+.It Ic /actions
+Manage the active session or room.
+Right-click a saved row or use F10 outside a focused terminal.
+Removal stops managed processes and deletes local session history.
+.It Ic /status Op Ar session
+Show reported tokens, context and available usage limits.
+Room views include individual members.
+.It Ic /processes , /resources
+Inspect process status or sample process CPU and memory.
+.It Ic /send Op Ar text
+Review and queue one standalone PTY prompt at an empty agent prompt.
+This request can trigger automatic naming.
 .It Ic /broadcast Ar text
 Outside a room, send to ready standalone sessions, including live
 native terminals.

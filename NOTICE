@@ -110,17 +110,18 @@ adapted source, with paths relative to internal/ in each project:
     ui/list/focus.go                     tui/list/focus.go
     ui/list/item.go                      tui/list/item.go
     ui/list/list.go                      tui/list/list.go
-    ui/model/animclock.go                tui/clock.go
+    ui/model/animclock.go                tui/clock.go (historical)
     ui/model/framecache.go               tui/frame.go
     ui/styles/grad.go                    tui/style/grad.go
 
-Historical entries identify the former activity spinner and its supporting
-synchronization routines. Agentic now draws a single indicator on the
-existing frame clock. These credits document the earlier implementation.
+Historical entries identify the former activity spinner, synchronization
+helpers and clock. The motion controller now schedules its own frames.
+The earlier implementation informed the single outstanding tick and stale
+event handling. See docs/rights.md for the timeline.
 
 The list implementation retains the upstream bodies. Other adaptations
-include import and package changes, selected frame
-cache routines, completion rows, gradients and shared animation timing.
+include import and package changes, frame cache routines, completion
+rows and gradients.
 Additional source and architectural references include ui/model/ui.go
 (editor setup and event routing), ui/common/common.go (CenterRect),
 ui/common/markdown.go and ui/chat/assistant.go (incremental conversation

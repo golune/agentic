@@ -51,7 +51,7 @@ and stop the default clock when settled. Off and reduced motion remain static.
 - The theme registry owns the matte palette. The view composes derived
   surfaces and status text through component overrides. The new mark connects
   one coordinator to three workers. See [captured frames](frames.md).
-- The activity label draws a single changing cell on the existing clock.
+- The activity label draws a single changing cell on the workspace motion schedule.
   Retiring the spinner and its global cache removed two linked modules.
   Reduced motion leaves the state label steady.
 - A common overview and filtered count serve workspace, integration,
@@ -65,9 +65,25 @@ and stop the default clock when settled. Off and reduced motion remain static.
   selects a requested terminal after successful staging.
 - The [room protocol](rooms.md) is split between internal/collab for
   publication and recovery and internal/supervisor for scheduling and
-  transport. Private history stays in SQLite. The socket version is now 5.
+  transport. Private history stays in SQLite. The socket version is now 6.
   Finish live work and exit the previous supervisor before reusing its state.
   For a parallel trial give the new build independent XDG directories.
+
+## Session control and usage
+
+- [x] Stable-ID actions, process termination and persistent removal
+- [x] Snapshot-driven usage, context and rate-limit display
+- [x] First-request naming for blank rooms and reviewed PTY requests
+- [x] Grouped navigation, theme-aware terminal cells and distro art
+- [x] Retire the old clock and record the [design history](rights.md#design-history)
+
+The native prompt ticket belongs to a process generation. A confirmed
+single-line request is queued once. The user still verifies readiness.
+Keystrokes and terminal output never supply the title. SQLite history and
+session metadata live in separate databases. A failed removal can leave
+a stopped recipe without its transcript. Retry removal after fixing storage.
+Room protocol files remain on disk for inspection. Detached descendants
+outside the managed process group are beyond the supervisor's control.
 
 ## Measurements
 
@@ -78,18 +94,18 @@ The comparison includes the default-theme change. Timings vary with load.
 
 | Metric | Baseline | Overhaul |
 |---|---:|---:|
-| Binary bytes | 23,728,288 | 23,625,888 |
-| First skip hint, ms | 42.5 | 39.6 |
-| Idle dashboard CPU / RSS MiB | 13.00% / 53.42 | 0.00% / 50.80 |
-| Idle two-agent room CPU / RSS MiB | 0.25% / 55.23 | 0.00% / 55.11 |
-| Streaming room CPU / RSS MiB | 19.99% / 57.13 | 17.49% / 56.67 |
-| Single stream CPU / RSS MiB | 15.74% / 58.08 | 11.49% / 57.42 |
-| Median input echo, ms | 13.23 | 13.29 |
-| Median F7 attach / detach, ms | 12.69 / 13.88 | 13.08 / 13.34 |
-| Cached session frame, µs | 470 | 461 |
-| Allocations per frame | 1,105 | 645 |
-| Session and room pair, ms | 1.69 | 1.69 |
-| Room and PTY pair, ms | 1.44 | 1.31 |
+| Binary bytes | 23,728,288 | 23,691,424 |
+| First skip hint, ms | 42.5 | 38.2 |
+| Idle dashboard CPU / RSS MiB | 13.00% / 53.42 | 0.00% / 50.46 |
+| Idle two-agent room CPU / RSS MiB | 0.25% / 55.23 | 0.00% / 54.21 |
+| Streaming room CPU / RSS MiB | 19.99% / 57.13 | 17.74% / 57.45 |
+| Single stream CPU / RSS MiB | 15.74% / 58.08 | 11.24% / 58.29 |
+| Median input echo, ms | 13.23 | 13.22 |
+| Median F7 attach / detach, ms | 12.69 / 13.88 | 12.97 / 13.32 |
+| Cached session frame, µs | 470 | 496 |
+| Allocations per frame | 1,105 | 688 |
+| Session and room pair, ms | 1.69 | 1.77 |
+| Room and PTY pair, ms | 1.44 | 1.25 |
 | Goroutines in render benchmark | 3 | 3 |
 
 ```sh
@@ -105,10 +121,15 @@ follows disbanding the room, so its sample includes retained allocations.
 Twenty Unicode keystrokes measure echo. Ten F7 pairs measure real terminal
 attachment using a shell fixture. The Go benchmark renders 120 × 32 snapshots
 in process, excluding I/O. Its goroutine count covers the test process only.
-Median echo and attachment were 0.06 and 0.39 ms slower. Detach was 0.54 ms
-faster. These differences are below one millisecond and varied across runs.
-The clearest changes were the sleeping dashboard and lower allocation count.
-Bytes allocated per cached frame fell from 26,714 to 13,900.
+The table keeps the first post-validation run. Cached rendering took 26 µs
+longer and the session switch pair took 0.08 ms longer than the baseline.
+Three additional runs with the same binary sources measured 356–363 µs
+for cached frames and 1.37–1.39 ms for switches. These timings vary with
+load. All four runs allocated 688 objects per frame. Compared with the
+first overhaul build, the metadata and interface changes add 43 allocations
+per frame. Compared with the original baseline, the current build still
+saves 417 allocations per frame. Streaming RSS rose by less than 0.4 MiB.
+Median input and attachment differences stayed below one millisecond.
 
 ## Validation and scope
 
