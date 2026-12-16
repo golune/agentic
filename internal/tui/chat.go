@@ -61,7 +61,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 			raw := strings.ReplaceAll(ansi.Strip(msg.Text), "\r\n", "\n")
 			text := raw
 			markdown := false
-			failed := msg.Role == "Error" || toolFailed(msg)
+			failed := msg.Role == "Attention" || msg.Role == "Error" || toolFailed(msg)
 			if m.folded[m.Active][msg.Cycle] && msg.Role != "You" && !failed {
 				c.blocks = append(c.blocks, block)
 				continue
@@ -136,6 +136,8 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				if !m.expanded[m.Active] {
 					text = ""
 				}
+			case "Attention":
+				head = m.styled(theme.ComponentWarning, m.colors.Warning, true, "! Attention")
 			case "Error":
 				head = m.styled(theme.ComponentError, m.colors.Error, true, "! Error")
 			case "Result":

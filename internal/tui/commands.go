@@ -50,6 +50,7 @@ var commands = append([]choice{
 	{"members", "Inspect shared agents"},
 	{"lead", "Move a member to the first turn"},
 	{"relay", "Send last reply to a member"},
+	{"activity", "Room events · filter by @name, type or request ID"},
 	{"ask", "@name [message] · F9 participants"},
 	{"remove", "Stop a room member"},
 	{"rounds", "Rounds per discussion"},
@@ -451,6 +452,13 @@ func (m *Model) command(name, arg string) tea.Cmd {
 	case "dashboard":
 		m.switchTab(startTab)
 		m.selectSession("")
+	case "activity":
+		if !inside {
+			m.notice = "Open a room first"
+		} else {
+			m.op("activity", arg)
+		}
+		return nil
 	case "room", "rooms", "add", "members", "lead", "relay", "ask", "remove", "cancel", "disband":
 		m.roomCommand(name, arg)
 	case "prompt":

@@ -98,6 +98,9 @@ func (r *room) start(q session.Request) error {
 		}
 		rounds = min(rounds, r.Policy.Turns/len(team))
 	}
+	if err := r.beginRequest(q); err != nil {
+		return err
+	}
 	for range rounds {
 		r.queue = append(r.queue, team...)
 	}
@@ -209,11 +212,7 @@ func (r *room) dispatch() error {
 			r.hub.saveRoomHistory(r)
 		}
 
-		if !p.Structured() {
-			if err := p.stage(r.prompt(p)); err != nil {
-				return r.fail(err.Error())
-			}
-		} else if err := p.submit("", r.prompt(p)); err != nil {
+		if err := r.deliver(p); err != nil {
 			return r.fail(err.Error())
 		}
 		r.active[p] = true
@@ -284,6 +283,16 @@ func (r *room) cancel(reason string) error {
 	return nil
 }
 func (r *room) finish(phase string) {
+	kind := "closed"
+	switch phase {
+	case "completed", "consensus":
+	case "failed":
+		kind = "failed"
+	default:
+		kind = "cancelled"
+	}
+	r.record(kind, nil, "host", "room")
+	r.requestID = ""
 	r.queue = nil
 	r.Phase = phase
 	if phase == "consensus" {
@@ -318,6 +327,8 @@ func (r *room) advance(p *process) {
 		r.cancel("failed")
 		return
 	}
+	r.signal(p)
+	r.record("complete", p, "@"+p.Title, "room")
 	if (r.Policy.Tokens > 0 || r.Policy.Cents > 0) && p.usage == 0 {
 		r.cancel("usage unavailable")
 		return

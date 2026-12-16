@@ -3,11 +3,13 @@ package supervisor
 import (
 	"encoding/json"
 	"fmt"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/golune/agentic/internal/collab"
 	"github.com/golune/agentic/internal/session"
 )
 
@@ -136,6 +138,9 @@ func (r *room) prompt(p *process) string {
 		}
 	}
 	parts := []string{r.prefix, r.Policy.Prompt}
+	if r.requestID != "" {
+		parts = append(parts, fmt.Sprintf("Room %s · request %s · turn %d. Project %q. Guide %q. %s", r.ID, r.requestID, p.turn, r.CWD, filepath.Join(r.CWD, r.journal().Path()), collab.Guidance))
+	}
 	if p.profile.Role != "" {
 		parts = append(parts, "Role: "+p.profile.Role)
 	}

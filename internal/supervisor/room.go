@@ -15,6 +15,8 @@ import (
 // A room owns dedicated agent processes. A user message is the only way to start a
 // finite queue. Agent text is data and never passes through command routing.
 type room struct {
+	configured bool
+	requestID  string
 	session.Session
 	hub              *hub
 	active           map[*process]bool
@@ -112,6 +114,9 @@ func (s *hub) newRoom(c *client, q session.Request) error {
 	}
 	r := &room{hub: s, Session: session.Session{Policy: policy, ID: rand.Text()[:10], CWD: q.CWD, Shared: true, Status: "running"}}
 	r.Title = s.namedRoom(r, q.Text)
+	if err := r.configure(); err != nil {
+		return err
+	}
 	s.rooms = append(s.rooms, r)
 	c.active = r.ID
 	return nil
@@ -140,6 +145,18 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 	case "resume":
 		r.Paused = false
 		return r.dispatch()
+	case "activity":
+		if r.CWD == "" {
+			return errors.New("legacy room without session directory")
+		}
+		if !r.configured {
+			if err := r.configure(); err != nil {
+				return err
+			}
+		}
+		text, err := r.journal().Timeline(q.Text)
+		c.inspection = text
+		return err
 	case "inspect":
 		c.inspection = r.inspect(q)
 		return nil

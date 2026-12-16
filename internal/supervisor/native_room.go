@@ -64,6 +64,7 @@ func (r *room) nativeRequest(c *client, p *process, q session.Request) error {
 			return err
 		}
 		p.pending, p.ticket, p.Phase = "", rand.Text(), "waiting"
+		r.record("paste", p, "user", "@"+p.Title)
 	case "reply":
 		text := strings.TrimSpace(q.Text)
 		if p.pending != "" || text == "" || len(text) > 65536 || strings.IndexFunc(text, unsafeControl) >= 0 || credential.MatchString(text) {

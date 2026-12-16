@@ -100,7 +100,7 @@ done
 			before := attr()
 			cmd := exec.Command(exe)
 			cmd.Dir = home
-			cmd.Env = []string{"HOME=" + home, "TERM=xterm-256color", "PATH=" + home + ":/usr/bin:/bin", "LANG=C.UTF-8"}
+			cmd.Env = []string{"HOME=" + home, "XDG_RUNTIME_DIR=" + home, "TERM=xterm-256color", "PATH=" + home + ":/usr/bin:/bin", "LANG=C.UTF-8"}
 			cmd.Stdin, cmd.Stdout, cmd.Stderr = slave, slave, slave
 			if err := cmd.Start(); err != nil {
 				t.Fatal(err)
@@ -142,8 +142,10 @@ done
 			}
 			if pass == 0 {
 				step("", "Any key to skip")
-				size(81, 21)
-				vt.Resize(81, 21)
+				// Keep the cwd assertion on one terminal line even with a long TMPDIR.
+				width := max(81, len(home)+46)
+				size(width, 21)
+				vt.Resize(width, 21)
 				cmd.Process.Signal(unix.SIGWINCH)
 				step(" ", "Start a session")
 				step("/th", "/theme")

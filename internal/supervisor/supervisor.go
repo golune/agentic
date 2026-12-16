@@ -221,6 +221,16 @@ func (s *hub) handle(c *client, r session.Request) error {
 				switch r.Op {
 				case "room", "add", "remove", "lead", "profile", "policy", "archive", "rename", "duplicate", "disband", "restore":
 					err = s.saveRooms()
+					if err == nil && r.Op != "disband" {
+						target := room
+						if r.Op == "duplicate" {
+							target = s.rooms[len(s.rooms)-1]
+						}
+						if e := target.configure(); e != nil {
+							target.configured = false
+							return fmt.Errorf("room updated, local sync failed: %w", e)
+						}
+					}
 				}
 			}
 			return err

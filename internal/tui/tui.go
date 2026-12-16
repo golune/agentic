@@ -3,6 +3,7 @@
 package tui
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -149,6 +150,9 @@ func (m *Model) read() tea.Msg {
 }
 func (m *Model) request(r session.Request) bool {
 	cfg := m.cfg.Config().Utility
+	if r.Op == "send" && r.Token == "" {
+		r.Token = rand.Text()
+	}
 	if r.Op == "send" || r.Op == "broadcast" {
 		if cfg.Name {
 			cfg.Enhancement = ""
