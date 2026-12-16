@@ -67,7 +67,7 @@ Agentic contributions.
 
 Repository evidence: all 309 reachable commits at HEAD 6fb19de are authored
 and committed by golune <wizard@cuck.stream>, and the configured remote is
-golune/agentic. The tree contains no CONTRIBUTING file, contributor license
+golune/agentic. That revision contained no CONTRIBUTING file, contributor license
 agreement, copyright assignment or other authorization document. The
 pre-rewrite history used Agentic <agentic@local> metadata and is not part of
 the reachable branch, so commit authorship alone does not establish legal
@@ -102,9 +102,9 @@ repository and must be retained with copies and derivatives. Reused and
 adapted source, with paths relative to internal/ in each project:
 
     Crush                                Agentic
-    csync/maps.go                        csync/maps.go
-    csync/slices.go                      csync/slices.go
-    ui/anim/anim.go                      tui/anim/anim.go
+    csync/maps.go                        csync/maps.go (historical)
+    csync/slices.go                      csync/slices.go (historical)
+    ui/anim/anim.go                      tui/anim/anim.go (historical)
     ui/completions/item.go               tui/completion.go
     ui/list/filterable.go                tui/list/filterable.go
     ui/list/focus.go                     tui/list/focus.go
@@ -114,8 +114,12 @@ adapted source, with paths relative to internal/ in each project:
     ui/model/framecache.go               tui/frame.go
     ui/styles/grad.go                    tui/style/grad.go
 
+Historical entries identify the former activity spinner and its supporting
+synchronization routines. Agentic now draws a single indicator on the
+existing frame clock. These credits document the earlier implementation.
+
 The list implementation retains the upstream bodies. Other adaptations
-include import and package changes, selected synchronization and frame
+include import and package changes, selected frame
 cache routines, completion rows, gradients and shared animation timing.
 Additional source and architectural references include ui/model/ui.go
 (editor setup and event routing), ui/common/common.go (CenterRect),
@@ -220,7 +224,7 @@ Go and third-party components
 -----------------------------
 
 Redistribute THIRD_PARTY_NOTICES.txt alongside this NOTICE and LICENSE.
-That file contains all 43 linked module license texts, Go notices, the CVT
+That file contains all 41 linked module license texts, Go notices, the CVT
 NOTICE, the modernc/SQLite notices and inherited third-party texts, and
 supplemental data, font and component notices. Each dependency retains its
 own license; no third-party component is relicensed by Agentic's root
@@ -233,7 +237,7 @@ and SQLite notices. See go.mod and go.sum for the dependency pins.
 Go standard library and runtime, go1.27.3 — BSD-3-Clause and PATENTS
 https://github.com/golang/go/tree/go1.27.3
 
-Go module inventory (Linux amd64, 43 linked modules)
+Go module inventory (Linux amd64, 41 linked modules plus two historical entries)
 
 charm.land/bubbles/v2 v2.2.1 — MIT
     https://github.com/charmbracelet/bubbles
@@ -304,7 +308,7 @@ github.com/google/uuid v1.6.0 — BSD-3-Clause
 github.com/gorilla/css v1.0.1 — BSD-3-Clause
     https://github.com/gorilla/css
 
-github.com/klauspost/cpuid/v2 v2.2.10 — MIT
+github.com/klauspost/cpuid/v2 v2.2.10 (historical) — MIT
     https://github.com/klauspost/cpuid
 
 github.com/lucasb-eyer/go-colorful v1.4.1 — MIT
@@ -337,7 +341,7 @@ github.com/yuin/goldmark v1.7.8 — MIT
 github.com/yuin/goldmark-emoji v1.0.5 — MIT
     https://github.com/yuin/goldmark-emoji
 
-github.com/zeebo/xxh3 v1.1.0 — BSD-2-Clause
+github.com/zeebo/xxh3 v1.1.0 (historical) — BSD-2-Clause
     https://github.com/zeebo/xxh3
 
 golang.org/x/net v0.39.0 — BSD-3-Clause and PATENTS

@@ -528,7 +528,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	if s.Initializing {
 		status = m.styled(theme.ComponentStatus, c.Muted, false, "Connecting…")
 	} else if s.Structured() && m.working() && m.level() > 0 {
-		status = m.spinner.Render()
+		status = m.activityLabel(s.State())
 	}
 	if m.Offset+m.scroll > 0 {
 		status = m.styled(theme.ComponentStatus, c.Accent, false, fmt.Sprintf("↑ %d · F4 live", m.Offset+m.scroll))

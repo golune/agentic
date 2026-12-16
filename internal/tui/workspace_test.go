@@ -136,3 +136,16 @@ func TestWorkspaceFrames(t *testing.T) {
 		}
 	}
 }
+
+func TestActivityLabelMotion(t *testing.T) {
+	m, _ := model(t)
+	before := m.activityLabel("working")
+	m.motion.t = .14
+	if after := m.activityLabel("working"); after == before || !strings.Contains(after, "working") {
+		t.Fatalf("unexpected activity transition %q to %q", before, after)
+	}
+	m.cfg.Config().ReducedMotion = true
+	if got := m.activityLabel("working"); got != "working" {
+		t.Fatalf("reduced motion label %q", got)
+	}
+}

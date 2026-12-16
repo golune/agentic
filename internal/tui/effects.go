@@ -204,3 +204,20 @@ func (m *Model) visualizer(scr uv.Screen, left, width int) {
 		scr.SetCell(left+i, 0, &uv.Cell{Content: string(ch), Width: 1, Style: uv.Style{Fg: blend(m.colors.Surface, fg, .12+.88*v)}})
 	}
 }
+
+// The label is always readable. Only one cell advances on the shared clock.
+// Deterministic frames keep the indicator stable across snapshot updates.
+func (m *Model) activityLabel(state string) string {
+	glyphs, fg := m.signalStyle(state)
+	if m.matte() {
+		glyphs, fg = "◴◷◶◵", m.colors.Primary
+	}
+	if asciiBrand() {
+		glyphs = ".-+*"
+	}
+	frames := []rune(glyphs)
+	if len(frames) == 0 || m.level() == 0 {
+		return clean(state)
+	}
+	return paint(fg, string(frames[int(m.motion.t*8)%len(frames)])) + " " + paint(m.colors.FG, clean(state))
+}

@@ -18,7 +18,7 @@ import (
 	"github.com/golune/agentic/internal/discovery"
 	"github.com/golune/agentic/internal/session"
 	"github.com/golune/agentic/internal/theme"
-	"github.com/golune/agentic/internal/tui/anim"
+
 	"github.com/golune/agentic/internal/tui/list"
 	"github.com/golune/agentic/internal/utility"
 )
@@ -37,19 +37,19 @@ type Model struct {
 	out           chan<- session.Request
 	Err           error
 	session.Snapshot
-	width, height      int
-	layout             layout
-	renderer           frameRenderer
-	colors             theme.Palette
-	styles             [theme.ComponentCount]theme.Style
-	effects            theme.Effects
-	artwork            *theme.Artwork
-	character          *theme.Character
-	terminalScheme     theme.TerminalScheme
-	colorPolling       bool
-	light              bool
-	editor             textarea.Model
-	spinner            *anim.Anim
+	width, height  int
+	layout         layout
+	renderer       frameRenderer
+	colors         theme.Palette
+	styles         [theme.ComponentCount]theme.Style
+	effects        theme.Effects
+	artwork        *theme.Artwork
+	character      *theme.Character
+	terminalScheme theme.TerminalScheme
+	colorPolling   bool
+	light          bool
+	editor         textarea.Model
+
 	motion             motion
 	Connect            func() (*json.Decoder, error)
 	scanned, linked    bool
@@ -117,7 +117,6 @@ func (m *Model) theme() {
 	selection := m.selectionStyle()
 	s := textarea.StyleState{Text: editorText, Prompt: prompt, Placeholder: placeholder, Selection: selection}
 	m.editor.SetStyles(textarea.Styles{Focused: s, Blurred: s})
-	m.spinner = anim.New(anim.Settings{NoScramble: true, Label: "working", LabelColor: c.Primary, GradColorA: c.Primary, GradColorB: m.compFG(theme.ComponentAccent, c.Accent)})
 	m.chat = chatCache{}
 	m.resize()
 	if !m.systemThemeActive() {
@@ -328,9 +327,6 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.closeGitDashboard()
 			}
 		}
-		if s := m.current(); s != nil && s.Busy && s.State() != m.spinner.Label() {
-			m.spinner.SetLabel(s.State())
-		}
 		if d := m.dialog; d != nil && d.name == "review" && (m.current() == nil || m.current().RequestID != d.token) {
 			m.dialog = nil
 		}
@@ -444,9 +440,6 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.reuseBackdrop = m.dialog != nil
 		m.motion.step()
-		if m.spinner.TakeDrawn() {
-			m.spinner.Advance()
-		}
 		return m, m.animate()
 	case discovered:
 		m.setAgents(v)

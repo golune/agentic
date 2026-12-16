@@ -1,8 +1,9 @@
 Agentic third-party software notices
 
-Go 1.27.3, Linux amd64, CGO_ENABLED=0. This bundle covers the 43 linked
-Go modules reported by go version -m, the Go runtime, CVT, fetch and the
-supplemental notices below. See NOTICE for the Crush mapping and component
+Go 1.27.3, Linux amd64, CGO_ENABLED=0. This bundle covers the 41 linked
+Go modules reported by go version -m, historical modules xxh3 and cpuid/v2,
+the Go runtime, CVT, fetch and the supplemental notices below.
+See NOTICE for the Crush mapping and component
 inventory. This compilation preserves upstream license terms. Module
 releases are identified by their Go module paths and exact versions.
 Formatting such as source comment markers and trailing spaces has been

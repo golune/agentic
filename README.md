@@ -395,7 +395,7 @@ Each covered version receives an additional MIT grant on the second anniversary 
 
 ### Upstream work
 
-Agentic adapts parts of [Charm's Crush](https://github.com/charmbracelet/crush/tree/46995314c5553e96f72e73a48e8d2ab1cc8feb34/internal/ui), including the frame renderer, animation clock, list and completion components, gradients and synchronization helpers. Crush also informed the editor, input routing, Markdown rendering and dialog layout. We thank Charmbracelet, Inc., Kujtim Hoxha and the Crush contributors. The [pinned upstream license](third_party/crush/LICENSE.md) is preserved with this repository.
+Agentic adapts parts of [Charm's Crush](https://github.com/charmbracelet/crush/tree/46995314c5553e96f72e73a48e8d2ab1cc8feb34/internal/ui), including the frame renderer, animation clock, list and completion components and gradients. [NOTICE](NOTICE) also records the retired spinner and synchronization helpers. Crush also informed the editor, input routing, Markdown rendering and dialog layout. We thank Charmbracelet, Inc., Kujtim Hoxha and the Crush contributors. The [pinned upstream license](third_party/crush/LICENSE.md) is preserved with this repository.
 
 The System theme's animated, gradient-colored, block-shaded 3D distribution icon adapts the renderer from [areofyl/fetch](https://github.com/areofyl/fetch), copyright (c) 2026 areofyl and licensed under ISC. The full ISC text is retained in [LICENSE](LICENSE) and [third_party/fetch/LICENSE](third_party/fetch/LICENSE), and the provenance is recorded in [NOTICE](NOTICE). The original project uses the same heightmap relief, extruded point cloud, perspective projection, z-buffer, Blinn-Phong lighting and sub-cell shading approach.
 

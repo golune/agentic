@@ -77,3 +77,19 @@ func TestCustomThemeDiscoveryAndFallback(t *testing.T) {
 		t.Fatalf("missing theme should fall back to dark, got %s", s.Config().Theme)
 	}
 }
+
+func TestExplicitThemePreserved(t *testing.T) {
+	for _, d := range theme.Builtins() {
+		path := filepath.Join(t.TempDir(), "agentic.json")
+		if err := os.WriteFile(path, []byte(`{"version":1,"theme":"`+string(d.ID)+`"}`), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		s, err := NewService(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(s.Config().Theme) != string(d.ID) {
+			t.Fatalf("configured %q, loaded %q", d.ID, s.Config().Theme)
+		}
+	}
+}

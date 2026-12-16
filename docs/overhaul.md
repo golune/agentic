@@ -51,6 +51,9 @@ and stop the default clock when settled. Off and reduced motion remain static.
 - The theme registry owns the matte palette. The view composes derived
   surfaces and status text through component overrides. The new mark connects
   one coordinator to three workers. See [captured frames](frames.md).
+- The activity label draws a single changing cell on the existing clock.
+  Retiring the spinner and its global cache removed two linked modules.
+  Reduced motion leaves the state label steady.
 - A common overview and filtered count serve workspace, integration,
   model, settings, resource and session pickers. Git retains its dedicated
   inspector. Its 15-second poll remains active only while the dashboard is open.
@@ -75,18 +78,18 @@ The comparison includes the default-theme change. Timings vary with load.
 
 | Metric | Baseline | Overhaul |
 |---|---:|---:|
-| Binary bytes | 23,728,288 | 23,797,920 |
-| First skip hint, ms | 42.5 | 34.5 |
-| Idle dashboard CPU / RSS MiB | 13.00% / 53.42 | 0.00% / 51.77 |
-| Idle two-agent room CPU / RSS MiB | 0.25% / 55.23 | 0.00% / 56.65 |
-| Streaming room CPU / RSS MiB | 19.99% / 57.13 | 16.99% / 58.50 |
-| Single stream CPU / RSS MiB | 15.74% / 58.08 | 11.24% / 59.23 |
-| Median input echo, ms | 13.23 | 13.11 |
-| Median F7 attach / detach, ms | 12.69 / 13.88 | 13.18 / 13.33 |
-| Cached session frame, µs | 470 | 337 |
+| Binary bytes | 23,728,288 | 23,625,888 |
+| First skip hint, ms | 42.5 | 39.6 |
+| Idle dashboard CPU / RSS MiB | 13.00% / 53.42 | 0.00% / 50.80 |
+| Idle two-agent room CPU / RSS MiB | 0.25% / 55.23 | 0.00% / 55.11 |
+| Streaming room CPU / RSS MiB | 19.99% / 57.13 | 17.49% / 56.67 |
+| Single stream CPU / RSS MiB | 15.74% / 58.08 | 11.49% / 57.42 |
+| Median input echo, ms | 13.23 | 13.29 |
+| Median F7 attach / detach, ms | 12.69 / 13.88 | 13.08 / 13.34 |
+| Cached session frame, µs | 470 | 461 |
 | Allocations per frame | 1,105 | 645 |
-| Session and room pair, ms | 1.69 | 1.33 |
-| Room and PTY pair, ms | 1.44 | 0.97 |
+| Session and room pair, ms | 1.69 | 1.69 |
+| Room and PTY pair, ms | 1.44 | 1.31 |
 | Goroutines in render benchmark | 3 | 3 |
 
 ```sh
@@ -102,13 +105,15 @@ follows disbanding the room, so its sample includes retained allocations.
 Twenty Unicode keystrokes measure echo. Ten F7 pairs measure real terminal
 attachment using a shell fixture. The Go benchmark renders 120 × 32 snapshots
 in process, excluding I/O. Its goroutine count covers the test process only.
-The modest RSS increases and sub-millisecond F7 variation warrant repeated
-runs before drawing conclusions. The principal measured gains came with
-the sleeping default dashboard and less rendering work.
+Median echo and attachment were 0.06 and 0.39 ms slower. Detach was 0.54 ms
+faster. These differences are below one millisecond and varied across runs.
+The clearest changes were the sleeping dashboard and lower allocation count.
+Bytes allocated per cached frame fell from 26,714 to 13,900.
 
 ## Validation and scope
 
-The normal and race suites ran with AGENTIC_BIN pointing to the stripped
+Module verification, go vet, golangci-lint, manual page lint and SVG XML
+validation passed. The normal and race suites ran with AGENTIC_BIN pointing to the stripped
 binary. The Linux PTY test covers resize, shell interaction, repeated room
 attachment, reviewed input, session reconnect and terminal restoration.
 The simulated mixed room tests ACP, RPC and a terminal emulator in one
