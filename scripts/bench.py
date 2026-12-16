@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 binary = os.path.abspath(sys.argv[1])
-sandbox = tempfile.TemporaryDirectory(prefix="agentic-bench-")
+sandbox = tempfile.TemporaryDirectory(prefix="b")
 home = Path(sandbox.name)
 mock = home / "kilo"
 mock.write_text("""#!/usr/bin/env python3
@@ -36,7 +36,7 @@ for line in sys.stdin:
 mock.chmod(0o700)
 fd, slave = pty.openpty()
 fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 96, 0, 0))
-env = dict(HOME=str(home), TERM="xterm-256color", COLORTERM="truecolor",
+env = dict(XDG_RUNTIME_DIR=str(home), HOME=str(home), TERM="xterm-256color", COLORTERM="truecolor",
            LANG="C.UTF-8", PATH=str(home) + ":/usr/bin:/bin")
 
 
