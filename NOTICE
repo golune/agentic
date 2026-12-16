@@ -3,10 +3,69 @@ Agentic
 
 Copyright (c) 2026 Agentic Contributors (original Agentic contributions only)
 
+This NOTICE is a provenance, attribution and compliance record. It is not a
+license grant. It does not amend, supersede, waive, expand or interpret any
+license, and it confers no rights in third-party names, marks, artwork or
+services. The operative license terms remain those in LICENSE,
+third_party/crush/LICENSE.md, third_party/fetch/LICENSE,
+THIRD_PARTY_NOTICES.txt and the upstream license and notice texts cited
+herein. Where this notice describes Agentic's practices, those descriptions
+are statements of intent and do not create warranties, additional rights or
+new restrictions on any independent software or third-party work.
+
 Agentic is an independent terminal frontend and process supervisor. The
-primary license is FSL-1.1-MIT. See LICENSE for the grant and its conditions.
-This notice records provenance. It does not change any license or confer
-rights in third-party names, marks, artwork or services.
+primary license for original Agentic contributions is FSL-1.1-MIT in LICENSE.
+The [FSL overview](https://fsl.software/) explains the license. Agentic
+acknowledges and operates within the FSL's terms, including the following:
+
+- **License grant and permitted purpose.** Subject to compliance with the
+  License Grant, Patents, Redistribution and Trademark clauses, the FSL
+  grants rights to use, copy, modify, create derivative works, publicly
+  perform, publicly display and redistribute the Software for any Permitted
+  Purpose. A Permitted Purpose is any purpose other than a Competing Use.
+  Permitted Purposes expressly include internal use, non-commercial
+  education, non-commercial research and professional services provided to a
+  licensee in accordance with the terms. Agentic is currently distributed free of charge with no
+  paid Agentic product or hosted service. Those facts describe the current
+  distribution; they are not a legal determination that every use is outside
+  Competing Use, and the project does not grant itself any exception to the
+  FSL. See docs/licensing.md for the full analysis.
+- **Patents.** The FSL includes a patent grant to the extent a Permitted
+  Purpose would necessarily infringe the licensor's patents, and terminates
+  that patent license for a party that asserts patent infringement claims
+  against the Software.
+- **Redistribution.** The FSL terms apply to all copies, modifications and
+  derivatives. Redistributors must include a copy of or link to the terms
+  and must not remove copyright notices provided in or with the Software.
+  Agentic retains LICENSE, this NOTICE, third_party/crush/LICENSE.md,
+  third_party/fetch/LICENSE and THIRD_PARTY_NOTICES.txt for this purpose.
+- **Disclaimer.** The Software is provided "as is" and without warranties of
+  any kind, express or implied, including fitness for a particular purpose,
+  merchantability, title and non-infringement. The FSL limits liability for
+  indirect, special, incidental and consequential damages as stated in
+  LICENSE.
+- **Trademarks.** Except for displaying License Details and identifying the
+  origin of the Software, the FSL grants no right to use trademarks, trade
+  names, service marks or product names. Agentic claims no trademark rights
+  in upstream names or marks.
+- **Future MIT grant.** Each covered version receives an additional MIT
+  license effective on the second anniversary of the date its licensor made
+  that version available. The grant applies per version and does not reset
+  anyone else's dates. The separate MIT grant credited to Kujtim Hoxha
+  remains in place for the material it covers.
+
+Licensor and copyright notice clarification
+-------------------------------------------
+
+The FSL defines "Licensor" as the party offering the Software. For the
+Crush-derived material identified below, the upstream licensor is
+Charmbracelet, Inc. and its copyright notice is retained in LICENSE. For
+original Agentic contributions, LICENSE adds a separate notice for Agentic
+Contributors; that addition does not claim ownership of Crush material, and
+the retained Charmbracelet notice does not claim ownership of original
+Agentic contributions. The precise legal identity of the party offering
+original Agentic contributions under the FSL is a documentation matter to
+confirm before public release.
 
 Crush
 -----
@@ -21,12 +80,14 @@ License     https://github.com/charmbracelet/crush/blob/46995314c5553e96f72e73a4
 Local copy  third_party/crush/LICENSE.md
 
 That revision carries FSL-1.1-MIT and a separate MIT license for material
-credited to Kujtim Hoxha. Both notices and grants are preserved. The future
-MIT grant applies separately to each version on the second anniversary of
-the date its licensor made it available. Agentic does not reset upstream
-dates or claim ownership of upstream contributions.
-
-Reused or adapted source, with paths relative to internal/ in each project
+credited to Kujtim Hoxha. Both notices and grants are preserved without
+modification. The FSL's future MIT grant applies separately to each version
+on the second anniversary of the date its licensor made that version
+available. Agentic does not reset upstream dates, does not claim ownership
+of upstream contributions and does not relicense Crush material. The
+[pinned upstream license](third_party/crush/LICENSE.md) accompanies this
+repository and must be retained with copies and derivatives. Reused and
+adapted source, with paths relative to internal/ in each project:
 
     Crush                                Agentic
     csync/maps.go                        csync/maps.go
@@ -48,7 +109,10 @@ Additional source and architectural references include ui/model/ui.go
 (editor setup and event routing), ui/common/common.go (CenterRect),
 ui/common/markdown.go and ui/chat/assistant.go (incremental conversation
 rendering), and cmd/root.go (terminal lifecycle). See internal/tui/tui.go,
-view.go, chat.go, commands.go and cmd/agentic/main.go in Agentic.
+view.go, chat.go, commands.go and cmd/agentic/main.go in Agentic. Designs
+informed by but not copied from Crush remain Agentic's independent
+implementation; nothing in this notice expands the scope of the upstream
+license beyond the material actually reused.
 
 fetch
 -----
@@ -62,11 +126,21 @@ internal/theme/fetch.go adapts the 3D heightmap, point-cloud extrusion,
 perspective projection, z-buffer, Blinn-Phong lighting and sub-cell shading
 from fetch.c. Agentic uses the adaptation for the System theme's animated,
 gradient-colored, block-shaded distribution icon and for user-defined fetch
-artwork. See docs/themes.md.
+artwork. See docs/themes.md. Under the ISC license, use, copying,
+modification and distribution, with or without fee, are permitted provided
+that the copyright notice and permission notice appear in all copies. Agentic
+retains the full ISC text and copyright notice in LICENSE,
+third_party/fetch/LICENSE and NOTICE, and retains attribution comments in
+the adapted source. The ISC warranty disclaimer applies as stated in that
+text. Redistributors must preserve these notices.
 
 External coding agents run as separate user-installed programs. Agentic
-does not bundle those CLI distributions. Their own licenses and service
-terms apply. No upstream affiliation or endorsement is implied.
+does not bundle, redistribute or sublicense those CLI distributions. Their
+own licenses, terms of service and authentication requirements apply
+independently. References to third-party products, projects, organizations,
+trademarks or services are provided solely for identification, compatibility,
+attribution and interoperability. No sponsorship, endorsement, authorization,
+partnership, affiliation or ownership is claimed or implied.
 
 Character and illustration credits
 ----------------------------------
@@ -86,10 +160,42 @@ GUMI (Megpoid) — INTERNET Co., Ltd.
 https://www.ssw.co.jp/products/vocal/character_guideline.html
 https://ssw.co.jp/products/character_usecase/
 
-See ARTWORK.md for separate character terms and credits. The software
-license does not convey third-party character rights. GUMI's publisher
-permits qualifying non-commercial distribution by individuals and fan
-circles. Organizations and commercial uses require separate permission.
+See ARTWORK.md for the complete character terms, defined terms and
+compliance position. The software license does not convey third-party
+character rights, and neither the FSL grant nor the future MIT grant expands
+them. The character depictions are included as distinct elements of a
+larger work; the Applicable Character Terms govern only those elements and
+impose no new restriction on the generic renderer, clock, palettes or other
+independent software. No sponsorship, endorsement or affiliation with any
+Character Owner is claimed.
+
+- **Crypton Future Media.** Hatsune Miku, Kagamine Rin and Kagamine Len are
+  used under the Piapro Character License and Crypton's character guidelines
+  for qualifying non-commercial fan works. Agentic is distributed free of
+  charge without compensation, creates its own procedural derivative
+  animations rather than using official artwork as-is, provides credit in a
+  reasonably visible manner, does not sublicense character rights, does not
+  infringe third-party rights and does not use the characters in a
+  derogatory or antisocial manner. PCL Articles 5–10 remain applicable,
+  including disclaimers, license changes, termination for violation,
+  Japanese governing law, jurisdiction, reserved rights and the precedence
+  of the Japanese text.
+- **INTERNET Co., Ltd.** GUMI's publisher permits non-commercial publication
+  and distribution by individuals and fan circles under its character
+  guidelines, subject to prohibitions on materially damaging the image,
+  violating public order and morals, or infringing third-party rights.
+  Agentic operates as a free individual fan project without charge,
+  promotion or commercial benefit, and does not make physical merchandise
+  or costumes. Commercial uses, organizational uses and tangible or
+  three-dimensional items require separate prior permission from INTERNET.
+- **Kasane Teto.** Teto is credited to 線, 小山乃舞世 and TWINDRILL and is
+  governed by Teto's own character terms and guidance, which adopt the form
+  of the PCL with Teto-specific amendments. Other characters' licenses do
+  not govern Teto. Agentic uses an original procedural animation, charges no
+  fee, makes no physical items, ships no audio or voicebank, and does not
+  produce antisocial content. Teto's terms control; users and distributors
+  must verify their own compliance.
+
 See docs/licensing.md for the asset review, including screenshots and
 the portal effect.
 
@@ -99,7 +205,12 @@ Go and third-party components
 Redistribute THIRD_PARTY_NOTICES.txt alongside this NOTICE and LICENSE.
 That file contains the dependency texts, Go notices, the CVT NOTICE,
 and supplemental data, font and component notices. Each dependency
-retains its own license. See go.mod and go.sum for the dependency pins.
+retains its own license; no third-party component is relicensed by
+Agentic's root grant. Redistributors must carry the applicable copyright,
+permission and disclaimer texts, the Go patent grants, Unicode notices,
+the font's OFL and applicable non-endorsement conditions, and the CVT
+Apache-2.0 LICENSE and NOTICE. See go.mod and go.sum for the dependency
+pins.
 
 Go standard library and runtime, go1.27.3 — BSD-3-Clause and PATENTS
 https://github.com/golang/go/tree/go1.27.3
