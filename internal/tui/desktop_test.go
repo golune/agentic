@@ -3,6 +3,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/theme"
 	"os"
 	"path/filepath"
 	"strings"
@@ -65,5 +66,33 @@ func TestChatFileScope(t *testing.T) {
 	}
 	if s, err := attachment(dir, "readme"); err != nil || s != "hello 猫" {
 		t.Fatal(err)
+	}
+}
+
+func TestWorkspaceThemesAndDraft(t *testing.T) {
+	m, out := model(t)
+	v := active()
+	v.Sessions[0].Desk.Chat = true
+	v.Sessions[0].Draft = literalDraft("/stop")
+	m.Update(v)
+	press(m, tea.KeyEnter)
+	if len(out) != 1 {
+		t.Fatal("missing text")
+	}
+	if r := <-out; r.Op != "send" || r.Text != "/stop" {
+		t.Fatal(r)
+	}
+	for _, d := range theme.Builtins() {
+		m.cfg.Config().Theme = d.ID
+		m.theme()
+		for _, w := range []int{42, 76, 118} {
+			m.Update(tea.WindowSizeMsg{Width: w, Height: 23})
+			for _, op := range []string{"chat", "stats", "inbox", "access", "library", "coordinate"} {
+				m.command(op, "")
+				m.resize()
+				frame(t, m)
+				m.dialog = nil
+			}
+		}
 	}
 }

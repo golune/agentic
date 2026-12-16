@@ -31,11 +31,11 @@ func (m *Model) icon(key string) string {
 	return v[1]
 }
 
-type surfaces struct{ panel, raised, hover, shadow, secondary color.Color }
+type surfaces struct{ panel, hover, shadow color.Color }
 
 func (m *Model) surfaces() surfaces {
 	c := m.colors
-	return surfaces{blend(c.Surface, c.Selected, .23), m.raised(), blend(c.Surface, c.Selected, .8), blend(c.BG, color.Black, .46), blend(c.Muted, c.BG, .2)}
+	return surfaces{blend(c.Surface, c.Selected, .23), blend(c.Surface, c.Selected, .8), blend(c.BG, color.Black, .46)}
 }
 
 var inks = map[string]color.Color{

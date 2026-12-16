@@ -27,6 +27,15 @@ func newer(a, b session.Session) int {
 func (m *Model) summarize() {
 	m.totals = summary{}
 	m.recent = m.recent[:0]
+	clear(m.chatRows)
+	m.chatRows = m.chatRows[:0]
+	if s := m.current(); s != nil && s.Desk.Chat {
+		for _, v := range m.Sessions {
+			if v.Desk.Chat && (!v.Desk.Archived || s.ID == v.ID) {
+				m.chatRows = append(m.chatRows, v)
+			}
+		}
+	}
 	visit := func(s session.Session) {
 		if s.Busy {
 			m.totals.busy++

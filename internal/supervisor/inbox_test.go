@@ -78,6 +78,8 @@ func TestChatRestoreAndDelegate(t *testing.T) {
 	p.add("You", "plan", false)
 	p.add("Assistant", "api_key=do-not-retain", false)
 	r := session.Request{Op: "delegate", ID: p.ID, Target: b.ID, Text: "Please inspect"}
+	b.DispatchID = "live"
+	r.Token = "live"
 	b.Desk.Access = "full"
 	if h.handle(c, r) == nil {
 		t.Fatal("policy changed")
@@ -85,6 +87,29 @@ func TestChatRestoreAndDelegate(t *testing.T) {
 	b.Desk.Access = ""
 	if err := h.handle(c, r); err != nil || len(b.in) != 1 {
 		t.Fatal(err)
+	}
+	if h.handle(c, r) == nil {
+		t.Fatal("replayed task")
+	}
+	r.Token = b.DispatchID
+	r.Prefix = "after-success"
+	if err := h.handle(c, r); err != nil || b.QueuedBy != p.ID {
+		t.Fatal(err)
+	}
+	r.Op = "unschedule"
+	if err := h.handle(c, r); err != nil || b.planned != "" {
+		t.Fatal(err)
+	}
+	r.Op = "delegate"
+	r.Token = b.DispatchID
+	if err := h.handle(c, r); err != nil {
+		t.Fatal(err)
+	}
+	b.Busy = false
+	b.Phase = "completed"
+	b.finishRequests()
+	if len(b.in) != 2 || b.planned != "" {
+		t.Fatal("next turn")
 	}
 	h.close()
 	h = newHub(10, dir)

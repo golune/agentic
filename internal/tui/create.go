@@ -15,7 +15,7 @@ import (
 )
 
 type creation struct {
-	chat               bool
+	chat, standalone   bool
 	origin, seed       string
 	room               string
 	newRoom            bool
@@ -205,7 +205,10 @@ func (m *Model) launch(f *creation) error {
 		return err
 	}
 	m.SaveDraft()
-	r := session.Request{Op: "new", Chat: f.chat, Origin: f.origin, Draft: f.seed, Agent: f.agent, Title: f.title, Text: path, Model: f.model}
+	r := session.Request{Op: "new", Chat: f.chat, Origin: f.origin, Draft: literalDraft(f.seed), Agent: f.agent, Title: f.title, Text: path, Model: f.model}
+	if f.standalone {
+		r.Mode = "standalone"
+	}
 	if f.room != "" {
 		r.Op = "add"
 		r.ID = f.room
@@ -234,6 +237,10 @@ func (m *Model) formKey(msg tea.Msg) {
 	case "esc", "ctrl+c":
 		switch d.name {
 		case "title":
+			if f.standalone {
+				m.dialog = nil
+				return
+			}
 			m.createStep(f, "directory")
 		case "modelID":
 			m.createStep(f, "title")

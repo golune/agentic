@@ -3,6 +3,7 @@ package session
 // Workspace contains durable, per-session preferences and measured counters.
 // A zero-value workspace never grants permission.
 type Workspace struct {
+	Standalone                                                     bool
 	Chat, Pinned, Archived                                         bool
 	Origin, Accent, Access, Grant                                  string
 	Created, Opened, Last, Completed, DurationMS, Approved, Denied int64

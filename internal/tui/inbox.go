@@ -46,13 +46,38 @@ func (m *Model) access(s session.Session) {
 	})
 }
 func (m *Model) inbox() {
+	m.inboxGroup("")
+}
+func (m *Model) inboxGroup(group string) {
 	var opts []choice
+	groups := map[string]int{}
 	for i, q := range m.Inbox {
+		if group != "" && q.SessionID != group {
+			continue
+		}
+		groups[q.SessionID]++
 		opts = append(opts, choice{strconv.Itoa(i), clean(fmt.Sprintf("%s   ·   %s   /   %s    %s", dateOf(q.Created/1e6), q.Member, q.Kind, q.Transport))})
+	}
+	if group == "" && len(groups) > 1 {
+		opts = append(opts, choice{"group", "Filter by session…"})
+	}
+	count := len(m.Inbox)
+	if group != "" {
+		count = groups[group]
 	}
 	opts = append(opts, choice{"history", fmt.Sprintf("Decision history    %d", len(m.Decisions))})
 	rows := m.Inbox
-	m.choose(fmt.Sprintf("Inbox   /   %d pending", len(rows)), opts, func(id string) {
+	m.choose(fmt.Sprintf("Inbox   /   %d pending", count), opts, func(id string) {
+		if id == "group" {
+			var list []choice
+			for _, s := range m.sideRows() {
+				if n := groups[s.ID]; n > 0 {
+					list = append(list, choice{s.ID, fmt.Sprintf("%s   %d pending", session.Short(s.Title), n)})
+				}
+			}
+			m.choose("Pending by session", list, m.inboxGroup)
+			return
+		}
 		if id == "history" {
 			var b strings.Builder
 			for _, v := range m.Decisions {

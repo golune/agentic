@@ -338,6 +338,12 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		}
 		if s.Permission != "" {
 			footer = bold(c.Warning, "Approval pending   Ctrl+P review")
+			for _, q := range m.Inbox {
+				if q.SessionID == s.ID && q.Kind == "question" {
+					footer = bold(c.Warning, "Question pending   Ctrl+P review")
+					break
+				}
+			}
 		}
 	} else {
 		m.welcome(scr)
@@ -536,6 +542,9 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 	title := m.styled(theme.ComponentHeader, c.Primary, true, clean(session.Short(s.Title))) + "  " + m.styled(theme.ComponentMuted, c.Muted, false, clean(s.AgentName))
 	if s.Desk.Chat {
 		scope := "Project"
+		if s.Desk.Standalone {
+			scope = "Standalone"
+		}
 		if s.Desk.Origin != "" {
 			scope = "Linked · " + s.Desk.Origin
 		}

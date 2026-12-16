@@ -1,6 +1,7 @@
 package supervisor
 
 import (
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -102,6 +103,7 @@ func (p *process) enqueue(q approval) {
 	}
 }
 func (p *process) expireAll() {
+	p.cancelPlanned()
 	if p.rpc == nil {
 		return
 	}
@@ -185,6 +187,8 @@ func (p *process) resolve(r session.Request) error {
 			v.Denied++
 		}
 		if r.Op == "grant" {
+			p.cancelPlanned()
+			p.DispatchID = rand.Text()
 			v.Grant = p.fingerprint(q)
 			result = "approved · exact grant"
 		}
@@ -198,6 +202,11 @@ func (p *process) resolve(r session.Request) error {
 }
 func (p *process) finishRequests() {
 	follow := p.alternative
+	if follow == "" && p.planned != "" && p.Phase == "completed" && p.Status == "running" && len(p.rpc.approvals) == 0 {
+		follow = p.planned
+		p.planned, p.QueuedBy = "", ""
+	}
+	p.DispatchID = rand.Text()
 	p.expireAll()
 	if follow != "" && p.Phase == "completed" && p.room == nil && p.Status == "running" {
 		if err := p.submit(follow, follow); err != nil {

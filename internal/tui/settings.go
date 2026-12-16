@@ -23,6 +23,8 @@ func (m *Model) settings() {
 		opts = append(opts, choice{id, fmt.Sprintf("%-9s %-23s %v", group, label, value)})
 	}
 	add("prompt", "Prompts", "Global prefix", on(c.GlobalPrompt != ""))
+	add("inboxkey", "Controls", "Next request", c.InboxKey)
+	add("chatkey", "Controls", "AgenticChat", c.ChatKey)
 	add("utility", "Inference", "Agentic Utility", "Configure")
 	add("resumes", "Terminal", "Learned PTY resumes", len(c.LearnedResumes))
 	add("selection", "Terminal", "Selection / clipboard", on(c.Selection.Enabled))
@@ -61,6 +63,18 @@ func (m *Model) changeSetting(id string) {
 	c := m.cfg.Config()
 	var toggle *bool
 	switch id {
+	case "inboxkey", "chatkey":
+		opts := []choice{{"shift+right", "Shift + Right"}, {"alt+j", "Alt + J"}, {"alt+i", "Alt + I"}, {"alt+g", "Alt + G"}}
+		m.choose("Shortcut", opts, func(v string) {
+			if id == "inboxkey" && v != c.ChatKey {
+				c.InboxKey = v
+			} else if id == "chatkey" && v != c.InboxKey {
+				c.ChatKey = v
+			} else {
+				m.notice = "Shortcut already in use"
+			}
+		})
+		return
 	case "utility":
 		m.utilitySettings()
 		return

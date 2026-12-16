@@ -1,6 +1,7 @@
 package supervisor
 
 import (
+	"crypto/rand"
 	"errors"
 	"slices"
 	"time"
@@ -96,6 +97,8 @@ func (s *hub) workspaceRequest(c *client, q session.Request) (bool, error) {
 		return true, err
 	}
 	if q.Op == "access" {
+		target.cancelPlanned()
+		target.DispatchID = rand.Text()
 		target.record("access", q.Text+" · old grants revoked")
 	}
 	if q.Op == "shelve" {
@@ -145,11 +148,30 @@ func (s *hub) delegate(c *client, r session.Request) error {
 			target = p
 		}
 	}
-	if c.active != r.ID || source == nil || !source.Desk.Chat || source == target || target == nil || target.rpc == nil || target.PID <= 0 || !target.Structured() || target.Permission != "" || target.Desk.Archived || target.Desk.Access != r.Token {
+	if c.active != r.ID || source == nil || !source.Desk.Chat || source == target || target == nil || r.Token == "" || target.DispatchID != r.Token {
+		return errors.New("target changed, review again")
+	}
+	if r.Op == "unschedule" && target.QueuedBy == source.ID {
+		target.cancelPlanned()
+		return nil
+	}
+	if r.Op != "delegate" || target.rpc == nil || target.PID <= 0 || target.Status != "running" || target.Initializing || !target.Structured() || target.Permission != "" || target.Desk.Archived || target.Desk.Access != r.Mode || target.planned != "" || target.alternative != "" {
 		return errors.New("delegation unavailable or target policy changed")
 	}
 	if r.Text == "" || len(r.Text) > 16384 || credential.MatchString(r.Text) {
 		return errors.New("missing, sensitive or excessive prompt")
+	}
+	if target.Busy {
+		if r.Prefix != "after-success" {
+			return errors.New("target busy")
+		}
+		target.planned, target.QueuedBy = r.Text, source.ID
+		target.record("task", "queued after success from "+source.ID)
+		source.record("delegate", "queued for "+target.ID)
+		return nil
+	}
+	if r.Prefix != "" {
+		return errors.New("turn finished, review again")
 	}
 	if err := target.send(r.Text, ""); err != nil {
 		return err
@@ -158,4 +180,13 @@ func (s *hub) delegate(c *client, r session.Request) error {
 	target.record("task", "received from "+source.ID)
 	s.nameFirst(target, r)
 	return nil
+}
+
+func (p *process) cancelPlanned() {
+	if p.planned == "" {
+		return
+	}
+	p.DispatchID = rand.Text()
+	p.planned, p.QueuedBy = "", ""
+	p.record("task", "cancelled before submission")
 }

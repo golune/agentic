@@ -15,14 +15,8 @@ import (
 )
 
 func (m *Model) navigation() []session.Session {
-	if s := m.current(); s != nil && s.Desk.Chat {
-		var rows []session.Session
-		for _, v := range m.Sessions {
-			if v.Desk.Chat && (!v.Desk.Archived || s.ID == v.ID) {
-				rows = append(rows, v)
-			}
-		}
-		return rows
+	if len(m.chatRows) > 0 {
+		return m.chatRows
 	}
 	return m.sideRows()
 }

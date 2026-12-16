@@ -113,6 +113,7 @@ func (p *process) submit(visible, text string) error {
 	if err := p.call(method, params); err != nil {
 		return err
 	}
+	p.DispatchID = rand.Text()
 	p.started = time.Now()
 	a.startID = a.seq
 	a.streamed = nil
@@ -124,6 +125,7 @@ func (p *process) submit(visible, text string) error {
 	return nil
 }
 func (p *process) interrupt() error {
+	p.cancelPlanned()
 	p.alternative = ""
 	if p.ACP() {
 		for _, q := range p.rpc.approvals {

@@ -12,6 +12,7 @@ import (
 
 // Session is a value snapshot, never a pointer to mutable process state.
 type Session struct {
+	DispatchID, QueuedBy                                        string
 	Desk                                                        Workspace
 	NameNote                                                    string
 	Limits                                                      LimitsSnapshot

@@ -51,7 +51,11 @@ func (m *Model) ideaPrompt(seed string) {
 			return
 		}
 		cfg := m.cfg.Config().Utility
-		m.show("confirmTurn", "Send to utility model?   "+clean(cfg.Provider+" "+cfg.Model), nil)
+		label := clean(cfg.Provider + " " + cfg.Model)
+		if cfg.Auto {
+			label = "Automatic free model selection"
+		}
+		m.show("confirmTurn", "Send to utility model?   "+label, nil)
 		m.dialog.review = cleanLines(q)
 		m.dialog.run = func(string) tea.Cmd {
 			ctx, cancel := context.WithCancel(context.Background())
@@ -90,8 +94,10 @@ func (m *Model) ideaView(text string, index int) {
 		if index >= 0 {
 			action = "Remove saved suggestion"
 		}
-		m.choose("Ideas", []choice{{"draft", "Create AgenticChat draft…"}, {"refine", "Refine…"}, {"save", action}}, func(op string) {
+		m.choose("Ideas", []choice{{"draft", "Create AgenticChat draft…"}, {"session", "Create development session…"}, {"refine", "Refine…"}, {"save", action}}, func(op string) {
 			switch op {
+			case "session":
+				m.structuredDraft(nil, text, "session")
 			case "draft":
 				m.chatWithDraft(nil, text)
 			case "refine":

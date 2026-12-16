@@ -50,6 +50,7 @@ type hub struct {
 	limit      int
 }
 type process struct {
+	planned                        string
 	alternative                    string
 	started                        time.Time
 	promptTicket                   string
@@ -216,7 +217,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 		adapters.SetCustomAgents(adapters.CloneCustomAgents(*r.CustomAgents))
 	}
 	switch r.Op {
-	case "delegate":
+	case "delegate", "unschedule":
 		return s.delegate(c, r)
 	case "approve", "deny", "grant", "answer":
 		return s.routeDecision(r)
@@ -279,6 +280,18 @@ func (s *hub) handle(c *client, r session.Request) error {
 			return errors.New("AgenticChat requires ACP or Codex-compatible RPC")
 		}
 		p.Desk.Chat, p.Desk.Origin = r.Chat, r.Origin
+		if r.Chat && r.Mode == "standalone" {
+			if s.stateDir == "" || s.store == nil {
+				return errors.New("private state directory unavailable")
+			}
+			dir, err := os.MkdirTemp(s.stateDir, "chat-")
+			if err != nil {
+				return err
+			}
+			p.CWD = dir
+			p.Desk.Standalone = true
+			p.Desk.Origin = ""
+		}
 		p.Title = s.named(p, title)
 		s.sessions = append([]*process{p}, s.sessions...)
 		c.active = p.ID
@@ -332,6 +345,13 @@ func (s *hub) handle(c *client, r session.Request) error {
 		}
 		if p.Desk.Archived && (r.Op == "resume" || r.Op == "restart" || r.Op == "send") {
 			return errors.New("unarchive this session first")
+		}
+		if r.Op == "forget" || r.Op == "stop" || r.Op == "restart" || r.Op == "cwd" || r.Op == "model" {
+			for _, other := range s.sessions {
+				if other.QueuedBy == p.ID {
+					other.cancelPlanned()
+				}
+			}
 		}
 		if r.Op == "forget" {
 			if p.room != nil {
@@ -415,7 +435,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 				if info, err := os.Stat(r.Text); err != nil || !info.IsDir() {
 					return errors.New("invalid directory")
 				}
-				p.Desk.Grant, p.Desk.Access = "", ""
+				p.Desk.Grant, p.Desk.Access, p.Desk.Origin, p.Desk.Standalone = "", "", "", false
 				if err := s.persistDesk(p); err != nil {
 					return err
 				}
@@ -570,6 +590,7 @@ func (s *hub) launch(p *process) (err error) {
 	if p.hub == nil {
 		p.hub = s
 	}
+	p.DispatchID = rand.Text()
 	p.started = time.Time{}
 	p.Limits = session.LimitsSnapshot{}
 	p.reportedModel = ""
@@ -799,6 +820,7 @@ func (s *hub) terminate(p *process) {
 	if p.PID == 0 || p.Status == "stopping" {
 		return
 	}
+	p.cancelPlanned()
 	p.Status = "stopping"
 	_ = syscall.Kill(-p.PID, syscall.SIGTERM)
 	cmd := p.cmd

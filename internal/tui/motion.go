@@ -118,7 +118,7 @@ func (m *Model) needsFrame(lvl int) bool {
 		return m.git.loading || m.git.highlight > m.motion.t || m.motion.t < m.motion.awake
 	}
 	if m.dialog != nil && m.dialog.review != "" {
-		return false
+		return m.matte() && m.motion.effects.last.kind == "present" && m.motion.t-m.motion.effects.last.at < transitionSeconds && m.reacting()
 	}
 	if m.motion.intro || m.working() || m.aux.cancel != nil || m.current() != nil && m.current().Naming {
 		return true
