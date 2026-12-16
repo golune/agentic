@@ -8,9 +8,9 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/discovery"
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/discovery"
+	"github.com/golune/agentic/internal/session"
 	"golang.org/x/sys/unix"
 )
 

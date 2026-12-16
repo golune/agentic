@@ -9,9 +9,9 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/theme"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/theme"
 )
 
 func (m *Model) sideRows() []session.Session {

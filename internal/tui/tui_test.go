@@ -11,9 +11,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/kilocode/agentic/internal/config"
-	"github.com/kilocode/agentic/internal/discovery"
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/config"
+	"github.com/golune/agentic/internal/discovery"
+	"github.com/golune/agentic/internal/session"
 )
 
 func model(t *testing.T) (*Model, chan session.Request) {

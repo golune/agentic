@@ -10,8 +10,8 @@ import (
 	"unicode"
 
 	"github.com/charmbracelet/x/ansi"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/theme"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/theme"
 )
 
 func isToolCall(msg session.Message) bool {

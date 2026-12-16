@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/session"
 )
 
 // A room owns dedicated agent processes. A user message is the only way to start a

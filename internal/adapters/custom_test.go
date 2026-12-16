@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/kilocode/agentic/internal/discovery"
+	"github.com/golune/agentic/internal/discovery"
 )
 
 func script(t *testing.T) string {

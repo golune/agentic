@@ -8,8 +8,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kilocode/agentic/internal/config"
-	"github.com/kilocode/agentic/internal/utility"
+	"github.com/golune/agentic/internal/config"
+	"github.com/golune/agentic/internal/utility"
 )
 
 type utilityState struct {

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/session"
 )
 
 func studio(t *testing.T) (*room, *process, *process) {

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/session"
 )
 
 func (r *room) busy() bool { return len(r.queue)+len(r.active) > 0 }

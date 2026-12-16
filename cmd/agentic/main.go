@@ -10,11 +10,11 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kilocode/agentic/internal/config"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/supervisor"
-	"github.com/kilocode/agentic/internal/tui"
-	"github.com/kilocode/agentic/internal/xdg"
+	"github.com/golune/agentic/internal/config"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/supervisor"
+	"github.com/golune/agentic/internal/tui"
+	"github.com/golune/agentic/internal/xdg"
 )
 
 func main() {

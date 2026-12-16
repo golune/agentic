@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/utility"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/utility"
 )
 
 // uniqueUUID never repeats a UUID that a known session or room already holds.

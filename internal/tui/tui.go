@@ -12,14 +12,14 @@ import (
 	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/config"
-	"github.com/kilocode/agentic/internal/discovery"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/theme"
-	"github.com/kilocode/agentic/internal/tui/anim"
-	"github.com/kilocode/agentic/internal/tui/list"
-	"github.com/kilocode/agentic/internal/utility"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/config"
+	"github.com/golune/agentic/internal/discovery"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/theme"
+	"github.com/golune/agentic/internal/tui/anim"
+	"github.com/golune/agentic/internal/tui/list"
+	"github.com/golune/agentic/internal/utility"
 )
 
 type Model struct {

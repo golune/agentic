@@ -11,7 +11,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/session"
 )
 
 func tuiGit(t *testing.T, dir string, args ...string) string {

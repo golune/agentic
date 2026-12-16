@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/utility"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/utility"
 )
 
 type utilityTransport func(*http.Request) (*http.Response, error)

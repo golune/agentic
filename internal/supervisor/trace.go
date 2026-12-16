@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"hash/fnv"
 
-	"github.com/kilocode/agentic/internal/acptrace"
+	"github.com/golune/agentic/internal/acptrace"
 )
 
 func payloadFingerprint(s string) string {

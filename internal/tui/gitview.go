@@ -11,8 +11,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/kilocode/agentic/internal/git"
-	"github.com/kilocode/agentic/internal/theme"
+	"github.com/golune/agentic/internal/git"
+	"github.com/golune/agentic/internal/theme"
 )
 
 func (m *Model) gitSpinner() string {

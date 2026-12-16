@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/kilocode/agentic/internal/discovery"
+	"github.com/golune/agentic/internal/discovery"
 )
 
 type Protocol = discovery.Protocol

@@ -5,9 +5,9 @@ import (
 	"time"
 
 	uv "github.com/charmbracelet/ultraviolet"
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/discovery"
-	"github.com/kilocode/agentic/internal/utility"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/discovery"
+	"github.com/golune/agentic/internal/utility"
 )
 
 // Session is a value snapshot, never a pointer to mutable process state.

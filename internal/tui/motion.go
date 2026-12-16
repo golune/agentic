@@ -11,8 +11,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
-	"github.com/kilocode/agentic/internal/theme"
-	"github.com/kilocode/agentic/internal/tui/style"
+	"github.com/golune/agentic/internal/theme"
+	"github.com/golune/agentic/internal/tui/style"
 )
 
 type motion struct {

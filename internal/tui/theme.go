@@ -13,7 +13,7 @@ import (
 	"charm.land/glamour/v2/styles"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/kilocode/agentic/internal/theme"
+	"github.com/golune/agentic/internal/theme"
 	"github.com/rivo/uniseg"
 )
 

@@ -9,8 +9,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kilocode/agentic/internal/config"
-	"github.com/kilocode/agentic/internal/theme"
+	"github.com/golune/agentic/internal/config"
+	"github.com/golune/agentic/internal/theme"
 )
 
 func TestCustomThemeRuntimeSwitchAndFramesArtwork(t *testing.T) {

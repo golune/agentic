@@ -13,10 +13,10 @@ import (
 	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/theme"
-	"github.com/kilocode/agentic/internal/tui/list"
-	"github.com/kilocode/agentic/internal/tui/style"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/theme"
+	"github.com/golune/agentic/internal/tui/list"
+	"github.com/golune/agentic/internal/tui/style"
 )
 
 type layout struct {

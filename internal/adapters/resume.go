@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/kilocode/agentic/internal/discovery"
+	"github.com/golune/agentic/internal/discovery"
 )
 
 // ValidSessionID accepts only conservative identifiers from terminal output or

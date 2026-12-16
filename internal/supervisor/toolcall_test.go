@@ -9,7 +9,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/session"
 )
 
 func toolTestProcess(id, thread string) *process {

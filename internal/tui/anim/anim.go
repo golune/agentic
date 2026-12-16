@@ -17,7 +17,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/lucasb-eyer/go-colorful"
 
-	"github.com/kilocode/agentic/internal/csync"
+	"github.com/golune/agentic/internal/csync"
 )
 
 const (

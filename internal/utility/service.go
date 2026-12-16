@@ -14,7 +14,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/kilocode/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/adapters"
 )
 
 type Config struct {

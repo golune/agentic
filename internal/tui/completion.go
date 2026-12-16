@@ -8,7 +8,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/kilocode/agentic/internal/tui/list"
+	"github.com/golune/agentic/internal/tui/list"
 	"github.com/rivo/uniseg"
 	"github.com/sahilm/fuzzy"
 )

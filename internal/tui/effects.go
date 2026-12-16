@@ -7,8 +7,8 @@ import (
 	"time"
 
 	uv "github.com/charmbracelet/ultraviolet"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/theme"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/theme"
 )
 
 // Short trails share the frame clock. Rapid typing and streaming replace

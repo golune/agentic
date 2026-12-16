@@ -3,8 +3,8 @@ package supervisor
 import (
 	"sync/atomic"
 
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/store"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/store"
 )
 
 func (h *hub) close() {

@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/xdg"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/xdg"
 	"modernc.org/sqlite"
 )
 

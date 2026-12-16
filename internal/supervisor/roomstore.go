@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/store"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/store"
 )
 
 // Persist launch recipes, never approvals, transcripts, drafts or live queues.

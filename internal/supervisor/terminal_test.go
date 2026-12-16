@@ -1,7 +1,7 @@
 package supervisor
 
 import (
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/session"
 	"strings"
 	"testing"
 )

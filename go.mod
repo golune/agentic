@@ -1,4 +1,4 @@
-module github.com/kilocode/agentic
+module github.com/golune/agentic
 
 go 1.27
 

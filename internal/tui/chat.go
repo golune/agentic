@@ -11,9 +11,9 @@ import (
 	"charm.land/glamour/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/kilocode/agentic/internal/acptrace"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/theme"
+	"github.com/golune/agentic/internal/acptrace"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/theme"
 )
 
 // As in Crush common/markdown.go and chat/assistant.go, keep the renderer

@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/kilocode/agentic/internal/discovery"
+	"github.com/golune/agentic/internal/discovery"
 )
 
 // CustomProtocol is one protocol selected for a custom integration. Args, when

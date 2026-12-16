@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/session"
 )
 
 func (s *hub) processByID(id string) *process {

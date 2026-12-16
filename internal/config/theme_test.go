@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/kilocode/agentic/internal/theme"
+	"github.com/golune/agentic/internal/theme"
 )
 
 func TestDefaultThemeIsMiku(t *testing.T) {

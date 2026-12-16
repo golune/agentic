@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/theme"
-	"github.com/kilocode/agentic/internal/utility"
-	"github.com/kilocode/agentic/internal/xdg"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/theme"
+	"github.com/golune/agentic/internal/utility"
+	"github.com/golune/agentic/internal/xdg"
 )
 
 // DefaultConfigFile is the default path to the Agentic config file.

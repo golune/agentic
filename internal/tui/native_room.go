@@ -5,8 +5,8 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/session"
 )
 
 func nativeMember(a session.Member) bool {

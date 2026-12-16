@@ -8,8 +8,8 @@ import (
 	"unicode"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/xdg"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/xdg"
 )
 
 type setupResult struct {

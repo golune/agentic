@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/session"
 )
 
 func TestRoomGeneratedName(t *testing.T) {

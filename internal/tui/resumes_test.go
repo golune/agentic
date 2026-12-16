@@ -5,9 +5,9 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/config"
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/config"
+	"github.com/golune/agentic/internal/session"
 )
 
 func resumeProposal() *adapters.ResumeTemplate {

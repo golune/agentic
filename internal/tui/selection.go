@@ -9,7 +9,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	uv "github.com/charmbracelet/ultraviolet"
-	"github.com/kilocode/agentic/internal/clipboard"
+	"github.com/golune/agentic/internal/clipboard"
 	"github.com/rivo/uniseg"
 )
 

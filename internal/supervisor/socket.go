@@ -11,9 +11,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/kilocode/agentic/internal/config"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/xdg"
+	"github.com/golune/agentic/internal/config"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/xdg"
 )
 
 // socketProtocol invalidates connections to an older background supervisor

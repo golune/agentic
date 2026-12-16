@@ -22,10 +22,10 @@ import (
 	"charm.land/cvt"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/creack/pty"
-	"github.com/kilocode/agentic/internal/adapters"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/store"
-	"github.com/kilocode/agentic/internal/utility"
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/store"
+	"github.com/golune/agentic/internal/utility"
 )
 
 type hub struct {

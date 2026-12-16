@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/utility"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/utility"
 )
 
 func TestEnhancementLifecycle(t *testing.T) {

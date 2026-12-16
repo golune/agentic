@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kilocode/agentic/internal/session"
-	"github.com/kilocode/agentic/internal/utility"
+	"github.com/golune/agentic/internal/session"
+	"github.com/golune/agentic/internal/utility"
 )
 
 func drain(t *testing.T, in chan string, want string) string {

@@ -2,7 +2,7 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/kilocode/agentic/internal/session"
+	"github.com/golune/agentic/internal/session"
 	"image"
 	"os"
 	"path/filepath"
