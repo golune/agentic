@@ -38,8 +38,7 @@ func accent(hex string, fallback color.Color) color.Color {
 func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 	c := &m.chat
 	if c.width != r.Dx() {
-		renderer, _ := glamour.NewTermRenderer(glamour.WithStyles(m.markdownStyle()), glamour.WithWordWrap(0), glamour.WithPreservedNewLines())
-		*c = chatCache{width: r.Dx(), renderer: renderer}
+		*c = chatCache{width: r.Dx()}
 	}
 	if c.dirty || !slices.Equal(m.Messages, c.messages) {
 		if c.dirty {
@@ -83,15 +82,22 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				c.blocks = append(c.blocks, block)
 				continue
 			}
-			if msg.Role == "Assistant" && !m.cfg.Config().PlainText && c.renderer != nil {
+			if msg.Role == "Assistant" && !m.cfg.Config().PlainText {
 				// A single plain paragraph needs wrapping only. Switch to the
 				// Markdown renderer as soon as a formatting construct arrives.
 				if !strings.ContainsAny(text, "\n\t#[]*~_`<>|\\-&!") && !strings.HasPrefix(text, "    ") {
 					markdown = true
 					text = "  " + strings.ReplaceAll(text, "\n", "\n  ")
-				} else if s, err := c.renderer.Render(text); err == nil {
-					markdown = true
-					text = strings.Trim(s, "\n")
+				} else {
+					if c.renderer == nil {
+						c.renderer, _ = glamour.NewTermRenderer(glamour.WithStyles(m.markdownStyle()), glamour.WithWordWrap(0), glamour.WithPreservedNewLines())
+					}
+					if c.renderer != nil {
+						if s, err := c.renderer.Render(text); err == nil {
+							markdown = true
+							text = strings.Trim(s, "\n")
+						}
+					}
 				}
 			}
 			head := m.styled(theme.ComponentAssistant, m.colors.Primary, true, "◆ "+msg.Role)

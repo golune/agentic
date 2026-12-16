@@ -128,6 +128,11 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 	switch q.Op {
 	case "select":
 		c.active = r.ID
+		if !r.configured && r.CWD != "" {
+			if err := r.configure(); err != nil {
+				c.notice = err.Error()
+			}
+		}
 	case "draft":
 		r.Draft = q.Text
 	case "approve", "deny":

@@ -67,7 +67,19 @@ func (j Journal) validate(room string) error {
 	}
 	seen := map[string]bool{}
 	for i, e := range j.Events {
-		if e.Version != Version || e.Room != room || !ident.MatchString(e.ID) || seen[e.ID] || e.Time.IsZero() || e.Sequence == 0 || i > 0 && e.Sequence != j.Events[i-1].Sequence+1 || !slices.Contains(kinds, e.Kind) || !label(e.From, 65) || !label(e.To, 65) || e.From == "" || e.To == "" || e.Reply != "" && !ident.MatchString(e.Reply) || !label(e.Payload.Transport, 16) || e.Payload.Turn < 0 || e.Payload.Turn > 36 {
+		if e.Version != Version || e.Room != room || !ident.MatchString(e.ID) || seen[e.ID] || e.Time.IsZero() || e.Sequence == 0 {
+			return ErrInvalid
+		}
+		if i > 0 && e.Sequence != j.Events[i-1].Sequence+1 {
+			return ErrInvalid
+		}
+		if !slices.Contains(kinds, e.Kind) || !label(e.From, 65) || !label(e.To, 65) || e.From == "" || e.To == "" {
+			return ErrInvalid
+		}
+		if e.Reply != "" && !ident.MatchString(e.Reply) {
+			return ErrInvalid
+		}
+		if !label(e.Payload.Transport, 16) || e.Payload.Turn < 0 || e.Payload.Turn > 36 {
 			return ErrInvalid
 		}
 		seen[e.ID] = true
@@ -92,7 +104,7 @@ func (j *Journal) add(e Event) error {
 	if len(j.Events) > History {
 		j.Events = j.Events[1:]
 	}
-	return j.validate(j.Room)
+	return nil
 }
 
 type Store struct{ Dir, Room string }
@@ -101,7 +113,11 @@ type Store struct{ Dir, Room string }
 // room. All writes replace a directory entry, never mutate an existing inode.
 func directory(parent int, name string, create bool) (int, error) {
 	if create {
-		if err := unix.Mkdirat(parent, name, 0700); err != nil && err != unix.EEXIST {
+		err := unix.Mkdirat(parent, name, 0700)
+		if err == nil {
+			err = unix.Fsync(parent)
+		}
+		if err != nil && err != unix.EEXIST {
 			return -1, err
 		}
 	}

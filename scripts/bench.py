@@ -34,6 +34,10 @@ for line in sys.stdin:
     print(json.dumps(dict(id=v.get('id'),result=result)),flush=True)
 """)
 mock.chmod(0o700)
+if "--attach" in sys.argv:
+    shell = home / "codex"
+    shell.write_text("#!/bin/sh\necho PTY_READY\nexec cat\n")
+    shell.chmod(0o700)
 fd, slave = pty.openpty()
 fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 96, 0, 0))
 env = dict(XDG_RUNTIME_DIR=str(home), HOME=str(home), TERM="xterm-256color", COLORTERM="truecolor",
@@ -88,6 +92,20 @@ try:
     supervisor = next(int(child)
                       for f in Path(f"/proc/{proc.pid}/task").glob("*/children")
                       for child in f.read_text().split())
+    if "--attach" in sys.argv:
+        send(b"/room Bench\r")
+        send(b"/add codex-pty\r\rShell\x13", .8)
+        attach, detach = [], []
+        for _ in range(10):
+            for samples, marker in ((attach, b"PTY_READY"), (detach, b"collaborative")):
+                start = time.monotonic()
+                os.write(fd, b"\x1b[18~")
+                read(2, marker)
+                samples.append((time.monotonic() - start) * 1000)
+                read(.12)
+        print("F7 attach / detach median ms", round(statistics.median(attach), 2),
+              round(statistics.median(detach), 2))
+        sys.exit()
     measure("dashboard")
     send(b"/room Bench\r")
     for name in (b"Alpha", b"Beta"):
@@ -114,6 +132,8 @@ try:
     assert (home / "calls").read_text() == "xxx"
     send(b"/stop\r")
 finally:
+    if "--attach" in sys.argv:
+        send(b"/disband confirm\r")
     send(b"\x11")
     proc.wait(timeout=5)
     os.close(fd)

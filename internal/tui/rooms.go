@@ -106,7 +106,7 @@ func (m *Model) roomCommand(name, arg string) {
 				if adapters.IsCustom(a.AgentID) {
 					kind = "  ·  Custom"
 				}
-				opts = append(opts, choice{a.Name, fmt.Sprintf("%s  ·  %s  ·  %s%s  ·  %s  ·  %s", a.Name, a.State, a.Agent+" "+string(adapters.For(a.AgentID).Protocol), kind, a.Model, shortPath(a.CWD))})
+				opts = append(opts, choice{a.Name, fmt.Sprintf("%s  ·  %s  ·  %s%s  ·  %s  ·  %s", a.Name, a.State, string(adapters.For(a.AgentID).Protocol)+" "+a.Profile.Role+" "+a.Agent, kind, a.Model, shortPath(a.CWD))})
 			}
 			m.show(name, "Room / "+name, opts)
 			m.dialog.hint = "Enter address member   Esc back"
@@ -211,6 +211,9 @@ func (m *Model) drawMembers(scr uv.Screen, s *session.Session) {
 			fg = c.Success
 		}
 		mark := " "
+		if a.Profile.Avatar != "" {
+			mark = a.Profile.Avatar
+		}
 		if m.inRail && m.participant == i {
 			mark = "›"
 		} else if slices.Contains(s.Running, a.Name) {
@@ -220,11 +223,11 @@ func (m *Model) drawMembers(scr uv.Screen, s *session.Session) {
 		if role == "" {
 			role = a.Agent
 		}
-		if a.Assignment != "" {
-			role += " · " + a.Assignment
+		if a.Assignment != "" && y+2 < r.Max.Y {
+			row(scr, x+2, y+2, w-2, paint(c.Muted, clean(a.Assignment)))
 		}
 		sw := min(w-4, ansi.StringWidth(state))
-		row(scr, x, y, w-sw-1, bold(c.Primary, mark+" "+clean(a.Name)))
+		row(scr, x, y, w-sw-1, bold(accent(a.Profile.Color, c.Primary), clean(mark+" "+a.Name)))
 		row(scr, x+w-sw, y, sw, paint(fg, state))
 		if y+1 < r.Max.Y {
 			row(scr, x+2, y+1, w-2, paint(c.Muted, clean(string(adapters.For(a.AgentID).Protocol)+" · "+role)))

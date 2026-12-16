@@ -35,6 +35,7 @@ func (m *Model) nativeSize() (int, int) {
 func (m *Model) resize() {
 	w, h := m.width, m.height
 	if w < 16 || h < 7 {
+		m.inRail, m.sidebar = false, false
 		m.layout = layout{}
 		return
 	}

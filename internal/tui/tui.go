@@ -628,6 +628,7 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 				return m.command("members", "")
 			}
 			m.menu = nil
+			m.argument = ""
 			m.inRail = !m.inRail
 			m.sidebar = m.inRail
 			return nil

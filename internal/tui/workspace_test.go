@@ -85,6 +85,16 @@ func TestParticipantNavigation(t *testing.T) {
 		t.Fatal("narrow roster")
 	}
 }
+func TestFoldKeepsFailuresAndAttention(t *testing.T) {
+	m, _ := model(t)
+	v := workspace()
+	v.Messages = []session.Message{{Role: "Assistant", Cycle: 2, Text: "hidden"}, {Role: "Error", Cycle: 2, Text: "failed command"}, {Role: "Attention", Cycle: 2, Text: "needs help"}}
+	m.Update(v)
+	m.folded = map[string]map[int]bool{m.Active: {2: true}}
+	if got := frame(t, m); strings.Contains(got, "hidden") || !strings.Contains(got, "failed command") || !strings.Contains(got, "needs help") {
+		t.Fatal(got)
+	}
+}
 func TestWorkspaceFrames(t *testing.T) {
 	t.Setenv("TERM", "xterm-256color")
 	t.Setenv("AGENTIC_ASCII", "0")

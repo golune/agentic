@@ -15,9 +15,10 @@ import (
 
 func (r *room) journal() collab.Store { return collab.Store{Dir: r.CWD, Room: r.ID} }
 func (r *room) configure() error {
+	// Legacy rooms may have no designated project.
 	if r.CWD == "" {
 		return nil
-	} // Legacy rooms without a designated project.
+	}
 	var team []collab.Participant
 	for _, p := range r.members {
 		role := strings.Join(strings.Fields(p.profile.Role), " ")
@@ -48,6 +49,9 @@ func (r *room) beginRequest(q session.Request) error {
 	to := "room"
 	if q.Target != "" {
 		to = "@" + r.member(q.Target).Title
+	}
+	if credential.MatchString(id) {
+		return errors.New("invalid request identifier")
 	}
 	if err := r.journal().Append(collab.Event{Kind: "request", ID: id, From: "user", To: to}); err != nil {
 		return err
