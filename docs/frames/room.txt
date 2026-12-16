@@ -1,0 +1,30 @@
+  ╭┬╮ Agentic                                                                                         0 solo · 1 shared
+ ⌂ Dashboard                Participants · F9             ◆ Launch                                                  idle
+ ⚙ Settings                                               collaborative   0 active   0 waiting
+                              Nova                  idle  14:07:23  ❯ You
+  SESSIONS                    ACP · Architect             @North Check the release build
+ ◆ Launch
+   idle · 3 members           North              working  14:07:24  ◆ North
+                              RPC · Reviewer                I’ll check the build and run the tests.
+
+                              Shell                  PTY  14:07:25  ▸ Command  F6
+                              PTY · Tester                go test ./...
+
+                                                          14:07:27  ↳ Result
+                                                          ok   example.org/workspace
+
+                                                          14:07:28  ✗ Inspect
+                                                            tool · failed
+                                                            Tool:
+                                                              tool
+                                                            Status:
+                                                              failed
+                                                            Error:
+                                                              fixture error
+
+
+
+                                                          ▌
+                                                          ▌› Message everyone  ·  /ask one member
+                                                          ▌
+  F7 terminal  F9 participants   /ask @name   /add   ^C stop   F5 manage

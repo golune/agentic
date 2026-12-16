@@ -98,7 +98,7 @@ func TestWorkspaceFrames(t *testing.T) {
 	for _, dim := range []struct {
 		name string
 		w, h int
-	}{{"dashboard", 92, 21}, {"room", 121, 26}, {"compact", 52, 19}} {
+	}{{"dashboard", 92, 21}, {"room", 121, 30}, {"compact", 52, 19}} {
 		m.Update(tea.WindowSizeMsg{Width: dim.w, Height: dim.h})
 		if dim.name != "dashboard" {
 			m.Update(v)
@@ -107,6 +107,11 @@ func TestWorkspaceFrames(t *testing.T) {
 		if dim.name == "room" && (!strings.Contains(s, "14:07:23") || !strings.Contains(s, "fixture error")) {
 			t.Fatal(s)
 		}
+		lines := strings.Split(s, "\n")
+		for i := range lines {
+			lines[i] = strings.TrimRight(lines[i], " ")
+		}
+		s = strings.TrimRight(strings.Join(lines, "\n"), "\n")
 		if os.Getenv("AGENTIC_CAPTURE") == "1" {
 			if err := os.WriteFile("../../docs/frames/"+dim.name+".txt", []byte(s+"\n"), 0644); err != nil {
 				t.Fatal(err)

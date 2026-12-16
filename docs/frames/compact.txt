@@ -1,0 +1,19 @@
+  ╭┬╮ Agentic                    0 solo · 1 shared
+ ◆ Launch                                      idle
+ collaborative   0 active   0 waiting
+ 14:07:27  ↳ Result
+ ok   example.org/workspace
+
+ 14:07:28  ✗ Inspect
+   tool · failed
+   Tool:
+     tool
+   Status:
+     failed
+   Error:
+     fixture error
+
+ ▌
+ ▌› Message everyone  ·  /ask one member
+ ▌
+  F7 terminal  F9 agents  /ask  /add  ^C stop
