@@ -95,7 +95,7 @@ func (m *Model) animate() tea.Cmd {
 		if m.motion.intro || m.working() || m.aux.cancel != nil || m.current() != nil && m.current().Naming {
 			return true
 		}
-		dashboard := m.Active == "" && m.dialog == nil
+		dashboard := !m.matte() && m.Active == "" && m.dialog == nil
 		return lvl >= 2 && (dashboard || m.reacting() || m.motion.t < m.motion.awake)
 	})
 }
@@ -156,37 +156,22 @@ func (m *Model) particles(scr uv.Screen, r image.Rectangle) {
 	}
 }
 func (m *Model) logo(scr uv.Screen, x, y, w int, progress float64) {
-	// Five-pixel display alphabet, paired into terminal cells.
-	glyphs := [][5]int{{14, 17, 31, 17, 17}, {15, 16, 23, 17, 15}, {31, 16, 30, 16, 31}, {17, 25, 21, 19, 17}, {31, 4, 4, 4, 4}, {31, 4, 4, 4, 31}, {15, 16, 16, 16, 15}}
-	if w < 41 {
-		row(scr, x, y, w, bold(m.glow(0), "A G E N T I C"))
+	if w < 20 {
+		row(scr, x, y, w, bold(m.colors.Primary, m.brand(w)))
 		return
 	}
-	for i, g := range glyphs {
-		for j := range 5 {
-			col := i*6 + j
-			if col >= int(progress*42) {
-				return
-			}
-			fg := m.glow(float64(col) / 12)
-			for k := range 3 {
-				mask := 1 << (4 - j)
-				n := 0
-				if g[k*2]&mask != 0 {
-					n++
-				}
-				if k < 2 && g[k*2+1]&mask != 0 {
-					n += 2
-				}
-				if n > 0 {
-					scr.SetCell(x+col, y+k, &uv.Cell{Width: 1, Content: string([]rune(" ▀▄█")[n]), Style: uv.Style{Fg: fg}})
-				}
-			}
-		}
+	for i, line := range m.signature() {
+		row(scr, x, y+i, w, bold(m.colors.Primary, line))
 	}
 }
 func (m *Model) startup(scr uv.Screen, r image.Rectangle) {
 	c := m.colors
+	if m.matte() {
+		x, y := max(1, (r.Dx()-22)/2), max(0, r.Dy()/2-2)
+		m.logo(scr, x, y, r.Dx()-x, 1)
+		row(scr, x, y+4, r.Dx()-x, paint(c.Muted, "Any key to skip"))
+		return
+	}
 	t := m.motion.t
 	m.particles(scr, r)
 	w, h := r.Dx(), r.Dy()

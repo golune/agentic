@@ -257,6 +257,7 @@ func TestMotionLifecycle(t *testing.T) {
 func TestCharacterThemeSwitch(t *testing.T) {
 	m, _ := model(t)
 	m.command("animations", "off")
+	m.command("theme", "miku")
 	original := m.View().Content
 	miku := m.character
 	if miku == nil {
@@ -565,9 +566,9 @@ func TestReactiveSettings(t *testing.T) {
 	if !m.reacting() {
 		t.Fatal("missing input feedback")
 	}
-	a := frame(t, m)
+	a := m.View().Content
 	m.motion.t += .22
-	if a == frame(t, m) {
+	if a == m.View().Content {
 		t.Fatal("stationary trails")
 	}
 	m.motion.t++

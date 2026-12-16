@@ -21,6 +21,12 @@ func studio(t *testing.T) (*room, *process, *process) {
 	for _, name := range []string{"A", "B"} {
 		r.members = append(r.members, &process{room: r, Session: session.Session{ID: name, Title: name, AgentName: "Mock", AgentID: "kilo-acp", CWD: t.TempDir(), Executable: "/mock", PID: 123, Status: "running", Model: "org/model"}, rpc: &conversation{thread: name, seq: 2}, in: make(chan string, 64)})
 	}
+	// Distinct repositories even when TMPDIR is inside the worktree.
+	for _, p := range r.members {
+		if err := os.Mkdir(filepath.Join(p.CWD, ".git"), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return r, r.members[0], r.members[1]
 }
 func complete(p *process, text string) {

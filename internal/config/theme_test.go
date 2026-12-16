@@ -8,9 +8,9 @@ import (
 	"github.com/golune/agentic/internal/theme"
 )
 
-func TestDefaultThemeIsMiku(t *testing.T) {
-	if cfg := DefaultConfig(); cfg.Theme != ThemeMiku {
-		t.Fatalf("default theme = %q, want %q", cfg.Theme, ThemeMiku)
+func TestDefaultThemeIsMatte(t *testing.T) {
+	if cfg := DefaultConfig(); cfg.Theme != ThemeMatte {
+		t.Fatalf("default theme = %q, want %q", cfg.Theme, ThemeMatte)
 	}
 	if _, err := NewService(filepath.Join(t.TempDir(), "empty.json")); err != nil {
 		t.Fatal(err)

@@ -16,7 +16,6 @@ import (
 	"github.com/golune/agentic/internal/session"
 	"github.com/golune/agentic/internal/theme"
 	"github.com/golune/agentic/internal/tui/list"
-	"github.com/golune/agentic/internal/tui/style"
 )
 
 type layout struct {
@@ -62,9 +61,9 @@ func (m *Model) resize() {
 	}
 	if m.Active == "" {
 		m.editor.Placeholder = "Enter to launch  ·  / for commands"
-		width := min(62, w-4)
+		width := min(76, w-4)
 		start := max(1, (w-width)/2)
-		if w >= 72 && h >= 17 && !m.cfg.Config().HideArt {
+		if w >= 72 && h >= 17 && !m.matte() && !m.cfg.Config().HideArt {
 			start = w/2 + 1
 			width = min(w-start-2, 65)
 		}
@@ -209,10 +208,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		m.startup(scr, b)
 		return nil
 	}
-	brand := style.ApplyBoldForegroundGrad(lipgloss.NewStyle(), "◆ Agentic", m.glow(0), m.glow(3.14))
-	if m.styles[theme.ComponentBrand].Set {
-		brand = m.styled(theme.ComponentBrand, m.glow(0), true, "◆ Agentic")
-	}
+	brand := m.styled(theme.ComponentBrand, c.Primary, true, m.brand(m.width-3))
 	live := 0
 	for _, s := range m.Sessions {
 		if s.PID > 0 {
@@ -239,7 +235,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	if m.width > ansi.StringWidth(right)+16 {
 		row(scr, m.width-2-ansi.StringWidth(right), 0, ansi.StringWidth(right), m.styled(theme.ComponentHeader, c.Muted, false, right))
 	}
-	if m.width >= 60 {
+	if !m.matte() && m.width >= 60 {
 		n := min(24, m.width-20-ansi.StringWidth(right))
 		row(scr, 15, 0, n, m.wave(n))
 		m.visualizer(scr, 16+n, min(16, m.width-19-n-ansi.StringWidth(right)))
@@ -349,6 +345,9 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	r.Min.X++
 	draw(scr, r, m.editor.View())
 	bar := m.glow(1)
+	if m.matte() && m.reacting() {
+		bar = blend(c.Muted, c.Primary, theme.Ease((m.motion.t-m.motion.effects.last.at)/m.duration()))
+	}
 	if m.sidebar {
 		bar = c.Muted
 	}
@@ -356,8 +355,10 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	for y := panel.Min.Y; y < panel.Max.Y; y++ {
 		row(scr, panel.Min.X, y, 1, paint(bar, "▌"))
 	}
-	m.trails(scr, image.Rect(panel.Min.X+1, panel.Min.Y, panel.Max.X, panel.Max.Y))
-	tint(scr, panel, m.compBG(theme.ComponentComposer, m.compBG(theme.ComponentEditor, c.Surface)), c.FG)
+	if !m.matte() {
+		m.trails(scr, image.Rect(panel.Min.X+1, panel.Min.Y, panel.Max.X, panel.Max.Y))
+	}
+	tint(scr, panel, m.compBG(theme.ComponentComposer, m.compBG(theme.ComponentEditor, m.raised())), c.FG)
 	if m.sidebar {
 		return nil
 	}
@@ -373,7 +374,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 func (m *Model) welcome(scr uv.Screen) {
 	r, c := m.layout.home, m.colors
 	x, w, y := r.Min.X, r.Dx(), r.Min.Y
-	if m.width >= 72 && m.height >= 17 && !m.cfg.Config().HideArt {
+	if m.width >= 72 && m.height >= 17 && !m.matte() && !m.cfg.Config().HideArt {
 		art := image.Rect(1, 1, x-2, m.layout.editor.Min.Y-1)
 		m.particles(scr, art)
 		if art.Dy() >= 18 && len(m.Sessions) > 0 {
@@ -529,9 +530,9 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	draw(scr, band, "")
 	tint(scr, band, m.compBG(theme.ComponentDialog, c.BG), c.FG)
 	draw(scr, r, "")
-	defer tint(scr, r, m.compBG(theme.ComponentDialog, c.Surface), c.FG)
+	defer tint(scr, r, m.compBG(theme.ComponentDialog, m.raised()), c.FG)
 	x, y, w := r.Min.X+2, r.Min.Y+1, r.Dx()-4
-	row(scr, x, y, w, m.styled(theme.ComponentDialog, c.Primary, true, clean(d.title)))
+	row(scr, x, y, w, m.section(d.title, w, d.items))
 	if d.review != "" {
 		lines := strings.Split(ansi.Hardwrap(d.review, w, true), "\n")
 		d.offset = min(d.offset, max(0, len(lines)-(r.Dy()-4)))

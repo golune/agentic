@@ -67,6 +67,7 @@ type Request struct {
 }
 
 type Message struct {
+	CreatedMs                          int64 `json:",omitempty"`
 	ID                                 uint64
 	Role, Text, Speaker, Avatar, Color string
 	Cycle, Turn                        int

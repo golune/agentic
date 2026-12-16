@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"charm.land/glamour/v2"
 	uv "github.com/charmbracelet/ultraviolet"
@@ -60,7 +61,8 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 			raw := strings.ReplaceAll(ansi.Strip(msg.Text), "\r\n", "\n")
 			text := raw
 			markdown := false
-			if m.folded[m.Active][msg.Cycle] && msg.Role != "You" {
+			failed := msg.Role == "Error" || toolFailed(msg)
+			if m.folded[m.Active][msg.Cycle] && msg.Role != "You" && !failed {
 				c.blocks = append(c.blocks, block)
 				continue
 			}
@@ -68,7 +70,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				block.toggle = true
 				key := m.Active + "\x00" + messageToolKey(msg)
 				block.toolKey = key
-				m.renderToolCall(&block, msg, m.toolOpen(key), r.Dx())
+				m.renderToolCall(&block, msg, failed || m.toolOpen(key), r.Dx())
 				if acptrace.Enabled() {
 					acptrace.Log(fmt.Sprintf(
 						"seq=0 layer=tui action=render subsystem=chat.block entry=%d agent=%q session=%q call=%q status=%q input_len=%d output_len=%d",
@@ -127,7 +129,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 					marker = "▸ "
 					text = ansi.Truncate(clean(text), r.Dx()-1, "…")
 				}
-				head = m.styled(theme.ComponentTool, m.colors.Success, true, marker+msg.Role) + m.styled(theme.ComponentMuted, m.colors.Muted, false, "  F6")
+				head = m.styled(theme.ComponentTool, m.colors.Info, true, marker+msg.Role) + m.styled(theme.ComponentMuted, m.colors.Muted, false, "  F6")
 			case "Reasoning":
 				block.toggle = true
 				head = m.styled(theme.ComponentReasoning, m.colors.Muted, false, "◌ Reasoning · F6")
@@ -135,14 +137,14 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 					text = ""
 				}
 			case "Error":
-				head = m.styled(theme.ComponentError, m.colors.Warning, true, "! Error")
+				head = m.styled(theme.ComponentError, m.colors.Error, true, "! Error")
 			case "Result":
 				head = m.styled(theme.ComponentSuccess, m.colors.Success, false, "↳ Result")
 			}
 			if msg.Speaker != "" && msg.Role != "Assistant" {
 				head += "  " + m.styled(theme.ComponentMuted, m.colors.Muted, false, clean(msg.Speaker))
 			}
-			block.addLine(ansi.Truncate(head, r.Dx(), "…"), sourceRow{header: true})
+			block.addLine(m.eventHeader(msg, head, r.Dx()), sourceRow{header: true})
 			if text != "" {
 				block.body(text, raw, r.Dx(), markdown)
 				// Closing Markdown delimiters can retroactively restyle a streamed
@@ -186,5 +188,36 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 	end := len(c.lines) - m.scroll
 	start := max(0, end-r.Dy())
 	draw(scr, r, strings.Join(c.lines[start:end], "\n"))
+	for i := start; i < end; i++ {
+		idx := c.rows[i].block
+		if c.lines[i] == "" {
+			continue
+		}
+		y := r.Min.Y + i - start
+		switch c.messages[idx].Role {
+		case "Command", "Tool", "Output", "Result", "Error", "You":
+			bg := m.colors.Surface
+			if c.rows[i].header {
+				bg = m.raised()
+			}
+			tint(scr, image.Rect(r.Min.X, y, r.Max.X, y+1), bg, m.colors.FG)
+		}
+	}
 	m.highlight(scr, r, start, end)
+}
+
+func toolFailed(msg session.Message) bool {
+	return strings.EqualFold(msg.ToolStatus, "failed") || msg.ToolError != "" || msg.ToolHasExit && msg.ToolExitCode != 0
+}
+
+func (m *Model) eventHeader(msg session.Message, title string, width int) string {
+	stamp := msg.CreatedMs
+	if msg.ToolStartedMs > 0 {
+		stamp = msg.ToolStartedMs
+	}
+	if stamp <= 0 || width < 21 {
+		return ansi.Truncate(title, max(1, width), "…")
+	}
+	clock := time.UnixMilli(stamp).Format("15:04:05")
+	return m.styled(theme.ComponentMuted, m.colors.Muted, false, clock+"  ") + ansi.Truncate(title, width-10, "…")
 }

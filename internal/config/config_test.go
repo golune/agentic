@@ -11,8 +11,8 @@ func TestDefaultConfig(t *testing.T) {
 	runtime := t.TempDir()
 	t.Setenv("XDG_RUNTIME_DIR", runtime)
 	c := DefaultConfig()
-	if c.Theme != ThemeMiku {
-		t.Fatalf("expected miku theme, got %s", c.Theme)
+	if c.Theme != ThemeMatte {
+		t.Fatalf("expected matte theme, got %s", c.Theme)
 	}
 	if c.OutputBufferMaxLines != 10000 {
 		t.Fatalf("expected 10000 buffer lines, got %d", c.OutputBufferMaxLines)
@@ -89,7 +89,7 @@ func TestOrchestrationConfigMigration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c := s.Config(); c.Defaults.Context != 12288 || c.Defaults.Mode != "collaborative" || c.Rounds != 2 || c.Duration != 850 {
+	if c := s.Config(); c.Defaults.Context != 12288 || c.Defaults.Mode != "collaborative" || c.Rounds != 2 || c.Duration != 160 {
 		t.Fatal("incompatible legacy settings")
 	}
 	write(`{"room_defaults":{"mode":"parallel","concurrent":2,"retain":5}}`)

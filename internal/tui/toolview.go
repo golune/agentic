@@ -133,6 +133,9 @@ func toolTarget(msg session.Message) string {
 }
 
 func toolStatus(msg session.Message) (icon string, label string, colorIdx int) {
+	if toolFailed(msg) {
+		return "✗", "failed", 2
+	}
 	switch strings.ToLower(msg.ToolStatus) {
 	case "completed":
 		return "✓", "completed", 1
@@ -154,7 +157,7 @@ func (m *Model) toolColor(idx int) color.Color {
 	case 1:
 		return m.compFG(theme.ComponentSuccess, m.colors.Success)
 	case 2:
-		return m.compFG(theme.ComponentError, m.colors.Warning)
+		return m.compFG(theme.ComponentError, m.colors.Error)
 	case 3:
 		return m.compFG(theme.ComponentMuted, m.colors.Muted)
 	default:
@@ -278,7 +281,7 @@ func (m *Model) renderToolCall(b *chatBlock, msg session.Message, open bool, wid
 			head += m.styled(theme.ComponentMuted, m.colors.Muted, false, " · "+name)
 		}
 	}
-	b.addLine(ansi.Truncate(head, max(1, width), "…"), sourceRow{header: true})
+	b.addLine(m.eventHeader(msg, head, width), sourceRow{header: true})
 
 	parts := []string{toolDisplayName(msg)}
 	if target := toolTarget(msg); target != "" {

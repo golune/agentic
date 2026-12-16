@@ -168,6 +168,9 @@ func appendMessage(h []session.Message, msg session.Message, delta bool) []sessi
 		}
 	}
 	if idx < 0 {
+		if msg.CreatedMs == 0 {
+			msg.CreatedMs = time.Now().UnixMilli()
+		}
 		msg.ID = messageID.Add(1)
 		idx = len(h)
 		h = append(h, msg)

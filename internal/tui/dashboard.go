@@ -31,10 +31,10 @@ type dashboard struct {
 
 func (m *Model) tabPosition() float64 {
 	d := m.dashboard
-	if m.level() < 2 || m.motion.t < d.changed || m.motion.t-d.changed >= .24 {
+	if m.level() < 2 || m.motion.t < d.changed || m.motion.t-d.changed >= transitionSeconds {
 		return float64(d.tab)
 	}
-	return d.from + (float64(d.tab)-d.from)*theme.Ease((m.motion.t-d.changed)/.24)
+	return d.from + (float64(d.tab)-d.from)*theme.Ease((m.motion.t-d.changed)/transitionSeconds)
 }
 
 func (m *Model) switchTab(tab dashboardTab) {
@@ -225,12 +225,12 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 			a := m.agents[i]
 			title, status = a.Name, string(adapters.For(a.ID).Protocol)
 		} else if tab == sharedTab {
-			title, status = "+ New shared session", "Mix"
+			title, status = "+ New shared session", "Create"
 			detail, path = "F5 Manage", "select room"
 			if i > 0 {
 				s := m.Rooms[i-1]
 				title, status = session.Short(s.Title)+" · "+s.Policy.Mode, s.State()
-				detail = fmt.Sprintf("%d live · %d queued", len(s.Running), len(s.Pending))
+				detail = fmt.Sprintf("%d active · %d queued", len(s.Running), len(s.Pending))
 				path = clean(roomLabel(s))
 				if len(s.Running) > 0 {
 					path = clean(s.Speaker) + " · " + path

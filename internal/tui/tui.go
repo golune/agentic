@@ -116,6 +116,7 @@ func (m *Model) theme() {
 	m.editor.SetStyles(textarea.Styles{Focused: s, Blurred: s})
 	m.spinner = anim.New(anim.Settings{NoScramble: true, Label: "working", LabelColor: c.Primary, GradColorA: c.Primary, GradColorB: m.compFG(theme.ComponentAccent, c.Accent)})
 	m.chat = chatCache{}
+	m.resize()
 	if !m.systemThemeActive() {
 		m.colorPolling = false
 	}

@@ -187,13 +187,13 @@ func TestThemeDiscoveryAndReload(t *testing.T) {
 	}
 }
 
-func TestDefaultShowcaseThemeIsMiku(t *testing.T) {
+func TestMatteDefaultAndMikuShowcase(t *testing.T) {
 	builtins := Builtins()
-	if len(builtins) == 0 || builtins[0].ID != Miku {
-		t.Fatalf("first built-in = %+v, want Hatsune Miku", builtins)
+	if len(builtins) == 0 || builtins[0].ID != Matte {
+		t.Fatalf("first built-in = %+v, want Matte", builtins)
 	}
 	d := Lookup(Miku)
-	if d.ID != Miku || d.Character == nil || !strings.Contains(d.Description, "Default showcase") {
+	if d.ID != Miku || d.Character == nil || !strings.Contains(d.Description, "Showcase") {
 		t.Fatalf("miku showcase = %+v", d)
 	}
 	for _, b := range builtins {

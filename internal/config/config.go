@@ -23,6 +23,7 @@ const DefaultConfigFile = "agentic.json"
 type Theme = theme.ID
 
 const (
+	ThemeMatte    = theme.Matte
 	ThemeMiku     = theme.Miku
 	ThemeTeto     = theme.Teto
 	ThemeKagamine = theme.Kagamine
@@ -89,8 +90,8 @@ type Config struct {
 func DefaultConfig() *Config {
 	return &Config{
 		Utility: utility.Defaults(), Selection: Selection{Enabled: true, AutoCopy: true, Backend: "auto", Notify: true, AutoScroll: true},
-		Version: 1, Defaults: session.DefaultPolicy(), Duration: 850, Rounds: 1, ComposerRows: 4, WheelLines: 3,
-		Theme: ThemeMiku, Animations: "maximal", FPS: 24,
+		Version: 1, Defaults: session.DefaultPolicy(), Duration: 160, Rounds: 1, ComposerRows: 4, WheelLines: 3,
+		Theme: ThemeMatte, Animations: "normal", FPS: 24,
 		SocketDir:            xdg.RuntimeDir(),
 		OutputBufferMaxLines: 10000,
 	}

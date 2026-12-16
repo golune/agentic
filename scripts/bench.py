@@ -107,8 +107,13 @@ try:
     measure("stream")
     read(2.5)
     assert (home / "calls").read_text() == "xx"
-finally:
     send(b"/disband confirm\r")
+    send(b"/new kilo-acp\r", .8)
+    send(b"single\r")
+    measure("single stream")
+    assert (home / "calls").read_text() == "xxx"
+    send(b"/stop\r")
+finally:
     send(b"\x11")
     proc.wait(timeout=5)
     os.close(fd)
