@@ -187,7 +187,8 @@ func (m *Model) railFirst() int { return max(0, m.participant-max(1, (m.layout.r
 func (m *Model) drawMembers(scr uv.Screen, s *session.Session) {
 	r, c := m.layout.rail, m.colors
 	x, w := r.Min.X+1, r.Dx()-2
-	row(scr, x, 1, w, m.section("Participants · F9", w, nil))
+	row(scr, x, 1, w, m.section("PARTICIPANTS   F9", w, nil))
+	row(scr, x, 2, w, paint(c.Muted, "Enter to ask / attach"))
 	for i := m.railFirst(); i < len(s.Members); i++ {
 		y := 3 + 3*(i-m.railFirst())
 		if y >= r.Max.Y {
@@ -222,6 +223,12 @@ func (m *Model) drawMembers(scr uv.Screen, s *session.Session) {
 		role := a.Profile.Role
 		if role == "" {
 			role = a.Agent
+		}
+		if a.PID == 0 && a.Assignment == "" {
+			a.Assignment = "Offline · /restore"
+		}
+		if a.Assignment == "" && a.Model != "" && a.Model != "default" {
+			a.Assignment = a.Model
 		}
 		if a.Assignment != "" && y+2 < r.Max.Y {
 			row(scr, x+2, y+2, w-2, paint(c.Muted, clean(a.Assignment)))

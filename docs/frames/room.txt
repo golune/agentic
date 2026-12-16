@@ -1,13 +1,13 @@
-  ╭┬╮ Agentic                                                                                         0 solo · 1 shared
- ⌂ Dashboard                Participants · F9             ◆ Launch                                                  idle
- ⚙ Settings                                               collaborative   0 active   0 waiting
-                              Nova                  idle  14:07:23  ❯ You
-  SESSIONS                    ACP · Architect             @North Check the release build
+ ╭─●─╮ Agentic                                                                                          0 solo · 1 room
+ ⌂ Dashboard                PARTICIPANTS   F9           Room  /  Launch                                             idle
+ ⚙ Settings                 Enter to ask / attach       collaborative   0 active   0 waiting
+                              Nova                idle    14:07:23  ❯ You
+  ROOMS                       ACP · Architect             @North Check the release build
  ◆ Launch
-   idle · 3 members           North            completed  14:07:24  ◆ North
-                              RPC · Reviewer                I’ll check the build and run the tests.
+   idle · 3 agents            North          completed  14:07:24  ◆ North
+                              RPC · Reviewer              I’ll check the build and run the tests.
 
-                              Shell                  PTY  14:07:25  ▸ Command  F6
+                              Shell                PTY    14:07:25  ▸ Command  F6
                               PTY · Tester                go test ./...
 
                                                           14:07:27  ↳ Result
@@ -24,7 +24,7 @@
 
 
 
-                                                          ▌
-                                                          ▌› Message everyone  ·  /ask one member
-                                                          ▌
+                                                        ▌
+                                                        ▌› Message everyone  ·  /ask one member
+                                                        ▌ Room · Launch  ·  collaborative
   F7 terminal  F9 participants   /ask @name   /add   ^C stop   F5 manage

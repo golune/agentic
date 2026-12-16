@@ -1,15 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="399" font-family="DejaVu Sans Mono,monospace" font-size="15" xml:space="preserve">
 <rect x="0" y="0" width="520" height="21" fill="#111111"/>
-<text x="20" y="16" fill="#f2f2f2" font-weight="bold">╭┬╮</text>
-<text x="60" y="16" fill="#f2f2f2" font-weight="bold">Agentic</text>
-<text x="330" y="16" fill="#a3a3a3">0</text>
-<text x="350" y="16" fill="#a3a3a3">solo</text>
-<text x="400" y="16" fill="#a3a3a3">·</text>
-<text x="420" y="16" fill="#a3a3a3">1</text>
-<text x="440" y="16" fill="#a3a3a3">shared</text>
+<text x="10" y="16" fill="#f2f2f2" font-weight="bold">╭─●─╮</text>
+<text x="70" y="16" fill="#f2f2f2" font-weight="bold">Agentic</text>
+<text x="350" y="16" fill="#a3a3a3">0</text>
+<text x="370" y="16" fill="#a3a3a3">solo</text>
+<text x="420" y="16" fill="#a3a3a3">·</text>
+<text x="440" y="16" fill="#a3a3a3">1</text>
+<text x="460" y="16" fill="#a3a3a3">room</text>
 <rect x="0" y="21" width="520" height="21" fill="#0b0b0b"/>
-<text x="10" y="37" fill="#f2f2f2" font-weight="bold">◆</text>
-<text x="30" y="37" fill="#f2f2f2" font-weight="bold">Launch</text>
+<text x="10" y="37" fill="#f2f2f2" font-weight="bold">Room</text>
+<text x="70" y="37" fill="#f2f2f2" font-weight="bold">/</text>
+<text x="100" y="37" fill="#f2f2f2" font-weight="bold">Launch</text>
 <text x="470" y="37" fill="#a3a3a3">idle</text>
 <rect x="0" y="42" width="10" height="21" fill="#0b0b0b"/>
 <rect x="10" y="42" width="500" height="21" fill="#111111"/>
@@ -32,50 +33,50 @@
 <rect x="0" y="105" width="10" height="21" fill="#0b0b0b"/>
 <rect x="10" y="105" width="500" height="21" fill="#171717"/>
 <rect x="510" y="105" width="10" height="21" fill="#0b0b0b"/>
-<text x="10" y="121" fill="#a3a3a3">14:07:25</text>
-<text x="110" y="121" fill="#a9bccc" font-weight="bold">▸</text>
-<text x="130" y="121" fill="#a9bccc" font-weight="bold">Command</text>
-<text x="220" y="121" fill="#a3a3a3">F6</text>
+<text x="30" y="121" fill="#a3a3a3">14:07:25</text>
+<text x="130" y="121" fill="#a9bccc" font-weight="bold">▸</text>
+<text x="150" y="121" fill="#a9bccc" font-weight="bold">Command</text>
+<text x="240" y="121" fill="#a3a3a3">F6</text>
 <rect x="0" y="126" width="10" height="21" fill="#0b0b0b"/>
 <rect x="10" y="126" width="500" height="21" fill="#111111"/>
 <rect x="510" y="126" width="10" height="21" fill="#0b0b0b"/>
-<text x="10" y="142" fill="#e8e8e8">go</text>
-<text x="40" y="142" fill="#e8e8e8">test</text>
-<text x="90" y="142" fill="#e8e8e8">./...</text>
+<text x="30" y="142" fill="#f2f2f2">go</text>
+<text x="60" y="142" fill="#f2f2f2">test</text>
+<text x="110" y="142" fill="#f2f2f2">./...</text>
 <rect x="0" y="147" width="520" height="21" fill="#0b0b0b"/>
 <rect x="0" y="168" width="10" height="21" fill="#0b0b0b"/>
 <rect x="10" y="168" width="500" height="21" fill="#171717"/>
 <rect x="510" y="168" width="10" height="21" fill="#0b0b0b"/>
-<text x="10" y="184" fill="#a3a3a3">14:07:27</text>
-<text x="110" y="184" fill="#91ba96">↳</text>
-<text x="130" y="184" fill="#91ba96">Result</text>
+<text x="30" y="184" fill="#a3a3a3">14:07:27</text>
+<text x="130" y="184" fill="#91ba96">↳</text>
+<text x="150" y="184" fill="#91ba96">Result</text>
 <rect x="0" y="189" width="10" height="21" fill="#0b0b0b"/>
 <rect x="10" y="189" width="500" height="21" fill="#111111"/>
 <rect x="510" y="189" width="10" height="21" fill="#0b0b0b"/>
-<text x="10" y="205" fill="#e8e8e8">ok</text>
-<text x="60" y="205" fill="#e8e8e8">example.org/workspace</text>
+<text x="30" y="205" fill="#91ba96">ok</text>
+<text x="80" y="205" fill="#91ba96">example.org/workspace</text>
 <rect x="0" y="210" width="520" height="21" fill="#0b0b0b"/>
 <rect x="0" y="231" width="10" height="21" fill="#0b0b0b"/>
 <rect x="10" y="231" width="500" height="21" fill="#171717"/>
 <rect x="510" y="231" width="10" height="21" fill="#0b0b0b"/>
-<text x="10" y="247" fill="#a3a3a3">14:07:28</text>
-<text x="110" y="247" fill="#d98282" font-weight="bold">✗</text>
-<text x="130" y="247" fill="#d98282" font-weight="bold">Read</text>
-<text x="180" y="247" fill="#d98282" font-weight="bold">release</text>
-<text x="260" y="247" fill="#d98282" font-weight="bold">notes</text>
+<text x="30" y="247" fill="#a3a3a3">14:07:28</text>
+<text x="130" y="247" fill="#d98282" font-weight="bold">✗</text>
+<text x="150" y="247" fill="#d98282" font-weight="bold">Read</text>
+<text x="200" y="247" fill="#d98282" font-weight="bold">release</text>
+<text x="280" y="247" fill="#d98282" font-weight="bold">notes</text>
 <rect x="0" y="252" width="10" height="21" fill="#0b0b0b"/>
 <rect x="10" y="252" width="500" height="21" fill="#171717"/>
 <rect x="510" y="252" width="10" height="21" fill="#0b0b0b"/>
-<text x="30" y="268" fill="#a3a3a3">read_file</text>
-<text x="130" y="268" fill="#a3a3a3">·</text>
-<text x="150" y="268" fill="#a3a3a3">failed</text>
+<text x="50" y="268" fill="#a3a3a3">read_file</text>
+<text x="150" y="268" fill="#a3a3a3">·</text>
+<text x="170" y="268" fill="#a3a3a3">failed</text>
 <rect x="0" y="273" width="10" height="21" fill="#0b0b0b"/>
 <rect x="10" y="273" width="500" height="21" fill="#111111"/>
 <rect x="510" y="273" width="10" height="21" fill="#0b0b0b"/>
-<text x="10" y="289" fill="#d98282">CHANGELOG.md</text>
-<text x="140" y="289" fill="#d98282">was</text>
-<text x="180" y="289" fill="#d98282">not</text>
-<text x="220" y="289" fill="#d98282">found</text>
+<text x="30" y="289" fill="#d98282">CHANGELOG.md</text>
+<text x="160" y="289" fill="#d98282">was</text>
+<text x="200" y="289" fill="#d98282">not</text>
+<text x="240" y="289" fill="#d98282">found</text>
 <rect x="0" y="294" width="520" height="21" fill="#0b0b0b"/>
 <rect x="0" y="315" width="10" height="21" fill="#0b0b0b"/>
 <rect x="10" y="315" width="500" height="21" fill="#171717"/>
@@ -96,6 +97,11 @@
 <rect x="10" y="357" width="500" height="21" fill="#171717"/>
 <rect x="510" y="357" width="10" height="21" fill="#0b0b0b"/>
 <text x="10" y="373" fill="#a3a3a3">▌</text>
+<text x="30" y="373" fill="#f2f2f2" font-weight="bold">Room</text>
+<text x="80" y="373" fill="#f2f2f2" font-weight="bold">·</text>
+<text x="100" y="373" fill="#f2f2f2" font-weight="bold">Launch</text>
+<text x="180" y="373" fill="#a3a3a3">·</text>
+<text x="210" y="373" fill="#a3a3a3">collaborative</text>
 <rect x="0" y="378" width="520" height="21" fill="#0b0b0b"/>
 <text x="20" y="394" fill="#a3a3a3">F7</text>
 <text x="50" y="394" fill="#a3a3a3">terminal</text>

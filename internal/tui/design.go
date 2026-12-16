@@ -17,11 +17,11 @@ func (m *Model) matte() bool         { return m.cfg.Config().Theme == theme.Matt
 func (m *Model) raised() color.Color { return blend(m.colors.Surface, m.colors.Selected, .4) }
 func asciiBrand() bool               { return os.Getenv("TERM") == "dumb" || os.Getenv("AGENTIC_ASCII") == "1" }
 func (m *Model) brand(width int) string {
-	mark := "╭┬╮"
+	mark := "╭─●─╮"
 	if asciiBrand() {
 		mark = `/|\`
 	}
-	if width < 11 {
+	if width < 13 {
 		return mark
 	}
 	return mark + " Agentic"

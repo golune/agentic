@@ -2,23 +2,38 @@ package tui
 
 import (
 	"fmt"
-	"github.com/golune/agentic/internal/adapters"
-	"github.com/golune/agentic/internal/session"
 	"image"
 	"strings"
 	"time"
+
+	"github.com/golune/agentic/internal/adapters"
+	"github.com/golune/agentic/internal/session"
 )
 
 func (m *Model) contextAt(pt image.Point) {
 	l := m.layout
+	if d := m.dialog; d != nil && d.items != nil && pt.In(l.items) {
+		switch d.name {
+		case "sessions", "switch", "processes", "resume":
+			if selectRow(d.items, l.items, pt) {
+				if item, ok := d.items.SelectedItem().(*CompletionItem); ok {
+					for _, s := range m.sideRows() {
+						if s.ID == item.Value() {
+							m.actions(s)
+							return
+						}
+					}
+				}
+			}
+		}
+	}
 	if m.dialog != nil || m.git != nil || m.menu != nil {
 		return
 	}
 	switch {
 	case pt.In(l.side) && pt.Y >= 5:
-		i := l.sideFirst + (pt.Y-5)/2
-		if rows := m.sideRows(); i < len(rows) {
-			m.actions(rows[i])
+		if v, ok := m.sideHit(pt.Y); ok {
+			m.actions(v)
 		}
 	case m.Active == "" && pt.In(l.home) && l.stride > 0 && dashboardTab((pt.X-l.home.Min.X+m.slideOffset())/l.home.Dx()) == m.dashboard.tab:
 		n := (pt.Y - l.home.Min.Y) / l.stride
@@ -34,8 +49,12 @@ func (m *Model) contextAt(pt image.Point) {
 				m.actions(m.Rooms[i-1])
 			}
 		}
-	case pt.Y == 1 && m.current() != nil:
-		m.activeActions()
+	case pt.Y == 1 && pt.X >= l.chat.Min.X && m.current() != nil:
+		if m.RoomID == "" {
+			m.actions(*m.current())
+		} else {
+			m.activeActions()
+		}
 	}
 }
 
@@ -56,7 +75,16 @@ func (m *Model) activeActions() {
 		m.actions(*s)
 		return
 	}
-	m.notice = "Right-click a saved session or room"
+	i := m.dashboard.cursor[m.dashboard.tab]
+	if m.dashboard.tab == resumeTab && i >= 0 && i < len(m.Sessions) {
+		m.actions(m.Sessions[i])
+		return
+	}
+	if m.dashboard.tab == sharedTab && i > 0 && i <= len(m.Rooms) {
+		m.actions(m.Rooms[i-1])
+		return
+	}
+	m.notice = "Select a saved session or room"
 }
 
 // Bind every callback to the original immutable ID, even if rows reorder.
@@ -120,6 +148,9 @@ func usageText(s session.Session) string {
 		if model == "" {
 			model = "agent default"
 		}
+		if name == "" {
+			name = id
+		}
 		fmt.Fprintf(&b, "\n%s   ·   %s   ·   %s\n%s", clean(name), adapters.For(id).Protocol, clean(model), state)
 		if pid > 0 {
 			fmt.Fprintf(&b, "   PID %d", pid)
@@ -174,7 +205,7 @@ func usageText(s session.Session) string {
 	} else {
 		report(s.AgentName, s.AgentID, s.Model, s.State(), s.PID, s.Tokens, s.Used, s.Window, s.Limits)
 	}
-	return b.String()
+	return strings.TrimSpace(b.String())
 }
 func (m *Model) usage(id string) {
 	for _, s := range m.sideRows() {

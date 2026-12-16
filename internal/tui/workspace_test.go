@@ -109,12 +109,44 @@ func TestWorkspaceFrames(t *testing.T) {
 	for _, dim := range []struct {
 		name string
 		w, h int
-	}{{"dashboard", 92, 21}, {"room", 121, 30}, {"compact", 52, 19}} {
+	}{{"dashboard", 92, 21}, {"room", 121, 30}, {"compact", 52, 19}, {"session", 110, 26}, {"usage", 110, 26}, {"context", 110, 26}, {"system", 104, 28}} {
 		m.Update(tea.WindowSizeMsg{Width: dim.w, Height: dim.h})
-		if dim.name != "dashboard" {
+		switch dim.name {
+		case "dashboard":
+		case "session":
+			single := active()
+			single.Sessions = single.Sessions[:1]
+			s := &single.Sessions[0]
+			s.Title, s.Model, s.AgentName, s.CWD = "Build verification", "example/code-medium", "RPC agent", "/work/agentic"
+			s.Tokens, s.Used, s.Window = 3240, 6400, 32000
+			single.Messages = append([]session.Message(nil), v.Messages...)
+			single.Messages[0].Text = "Check the release build"
+			single.Messages[1].Speaker = ""
+			m.Update(single)
+		case "usage":
+			m.command("status", "")
+			m.resize()
+		case "context":
+			m.dialog = nil
+			m.actions(m.Sessions[0])
+			m.resize()
+		case "system":
+			m.dialog = nil
+			t.Setenv("AGENTIC_DISTRO", "ubuntu")
+			m.Update(session.Snapshot{})
+			m.command("theme", "system")
+			m.motion.t = .5
+			m.notice = ""
+		default:
 			m.Update(v)
 		}
 		s := frame(t, m)
+		if dim.name == "usage" && !strings.Contains(s, "Thread tokens") {
+			t.Fatal(s)
+		}
+		if dim.name == "context" && !strings.Contains(s, "Remove session") {
+			t.Fatal(s)
+		}
 		if dim.name == "room" && (!strings.Contains(s, "14:07:23") || !strings.Contains(s, "CHANGELOG.md")) {
 			t.Fatal(s)
 		}

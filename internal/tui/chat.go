@@ -17,7 +17,7 @@ import (
 	"github.com/golune/agentic/internal/theme"
 )
 
-// As in Crush common/markdown.go and chat/assistant.go, keep the renderer
+// Keep the renderer
 // and stable prefix across deltas. Only structured messages are Markdown.
 type chatCache struct {
 	dirty    bool
@@ -57,6 +57,11 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				id = uint64(len(c.blocks) + 1)
 			}
 			block := chatBlock{id: id}
+			inset := 0
+			if r.Dx() >= 38 && msg.Role != "Assistant" && !(msg.Speaker != "" && isToolCall(msg)) {
+				inset = 2
+			}
+			width := r.Dx() - inset
 			raw := strings.ReplaceAll(ansi.Strip(msg.Text), "\r\n", "\n")
 			text := raw
 			markdown := false
@@ -69,7 +74,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				block.toggle = true
 				key := m.Active + "\x00" + messageToolKey(msg)
 				block.toolKey = key
-				m.renderToolCall(&block, msg, m.toolOpen(key), r.Dx())
+				m.renderToolCall(&block, msg, m.toolOpen(key), width)
 				if acptrace.Enabled() {
 					acptrace.Log(fmt.Sprintf(
 						"seq=0 layer=tui action=render subsystem=chat.block entry=%d agent=%q session=%q call=%q status=%q input_len=%d output_len=%d",
@@ -79,6 +84,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				if !m.cfg.Config().Compact {
 					block.addLine("", sourceRow{header: true})
 				}
+				block.inset(inset)
 				c.blocks = append(c.blocks, block)
 				continue
 			}
@@ -133,7 +139,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				marker := "▾ "
 				if !m.expanded[m.Active] {
 					marker = "▸ "
-					text = ansi.Truncate(clean(text), r.Dx()-1, "…")
+					text = ansi.Truncate(clean(text), width-1, "…")
 				}
 				head = m.styled(theme.ComponentTool, m.colors.Info, true, marker+msg.Role) + m.styled(theme.ComponentMuted, m.colors.Muted, false, "  F6")
 			case "Reasoning":
@@ -152,9 +158,9 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 			if msg.Speaker != "" && msg.Role != "Assistant" {
 				head += "  " + m.styled(theme.ComponentMuted, m.colors.Muted, false, clean(msg.Speaker))
 			}
-			block.addLine(m.eventHeader(msg, head, r.Dx()), sourceRow{header: true})
+			block.addLine(m.eventHeader(msg, head, width), sourceRow{header: true})
 			if text != "" {
-				block.body(text, raw, r.Dx(), markdown)
+				block.body(text, raw, width, markdown)
 				// Closing Markdown delimiters can retroactively restyle a streamed
 				// prefix. Keep the selected logical bytes until the selection clears.
 				if markdown && (m.sel.drag || m.sel.valid) {
@@ -163,7 +169,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 							pinned := a.visible + ansi.Strip(msg.Text[len(a.source):])
 							block.lines = block.lines[:1]
 							block.rows = block.rows[:1]
-							block.body(pinned, pinned, r.Dx(), false)
+							block.body(pinned, pinned, width, false)
 							m.sel.pinned = true
 							break
 						}
@@ -174,6 +180,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 			if !m.cfg.Config().Compact {
 				block.addLine("", sourceRow{header: true})
 			}
+			block.inset(inset)
 			c.blocks = append(c.blocks, block)
 		}
 		oldHeight := len(c.lines)
@@ -202,14 +209,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 			continue
 		}
 		y := r.Min.Y + i - start
-		switch c.messages[idx].Role {
-		case "Command", "Tool", "Output", "Result", "Error", "You":
-			bg := m.colors.Surface
-			if c.rows[i].header {
-				bg = m.raised()
-			}
-			tint(scr, image.Rect(r.Min.X, y, r.Max.X, y+1), bg, m.colors.FG)
-		}
+		m.eventSurface(scr, image.Rect(r.Min.X, y, r.Max.X, y+1), c.messages[idx], c.rows[i].header)
 	}
 	m.highlight(scr, r, start, end)
 }

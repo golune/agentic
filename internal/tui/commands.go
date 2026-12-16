@@ -480,7 +480,7 @@ func (m *Model) command(name, arg string) tea.Cmd {
 		}
 		m.show(name, "Sessions · "+name, opts)
 	case "about":
-		m.inspect("Agentic · maintained by golune\nhttps://github.com/golune/agentic\n\nTerminal orchestration for independently installed agents.\n\nSource available under FSL-1.1-MIT. See LICENSE and NOTICE for permitted use and version-specific future grants. Includes adapted Crush UI components and the fetch renderer. Character rights and dependency terms are separate. See ARTWORK.md and THIRD_PARTY_NOTICES.txt.")
+		m.inspect("Agentic · maintained by golune\nhttps://github.com/golune/agentic\n\nTerminal orchestration for independently installed agents.\n\nSource available under FSL-1.1-MIT. See LICENSE and NOTICE for permitted use and version-specific future grants. The workspace and motion design are Agentic’s. NOTICE traces retained UI adaptations and the fetch renderer. Character rights and dependency terms are separate. See ARTWORK.md and THIRD_PARTY_NOTICES.txt.")
 		m.dialog.title = "About Agentic"
 	case "help":
 		m.show("help", "Agentic · F2 commands · F3 sessions", commands)

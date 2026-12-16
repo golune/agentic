@@ -2,11 +2,11 @@ package supervisor
 
 import (
 	"errors"
-	"github.com/golune/agentic/internal/session"
-	"os"
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/golune/agentic/internal/session"
 )
 
 func TestRemoveLiveTerminal(t *testing.T) {
@@ -38,7 +38,7 @@ func TestRemoveLiveTerminal(t *testing.T) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if len(h.sessions) != 0 || c.active != "" || !errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) {
-		t.Fatal("process or view survived", os.Getpid())
+		t.Fatal("process or view survived")
 	}
 	if rows, err := h.store.LoadSessions(10); err != nil || len(rows) > 0 {
 		t.Fatal(rows, err)

@@ -1,0 +1,26 @@
+ ╭─●─╮ Agentic                                                                            1 session · 1 live
+ ⌂ Dashboard                Build verification  RPC agent  3240 tok  20% ctx                             idle
+ ⚙ Settings                   14:07:23  ❯ You
+                              Check the release build
+  SESSIONS
+ ● Build verification       14:07:24  ◆ Assistant
+   idle · agentic             I’ll check the build and run the tests.
+                              ▌
+                              ▌ Session   /   Build verification                                       7
+                              ▌ › Filter…
+                              ▌ ›Open
+                              ▌  Usage and process details
+                              ▌  Rename
+                              ▌  Stop process · keep session
+                              ▌  Restart with fresh history…
+                              ▌  Clear transcript…
+                              ▌  Remove session and stop process…
+                              ▌ ↑↓ choose   Enter select   Esc close
+                              ▌
+
+
+
+                            ▌
+                            ▌› Send a message…
+                            ▌ example/code-medium  ·  RPC  ·  /work/agentic  ·  Build verification
+  Enter send   / commands   F6 tools   ^L enhance   F3 switch   F10 actions

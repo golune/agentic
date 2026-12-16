@@ -7,6 +7,7 @@ import (
 
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/golune/agentic/internal/theme"
 )
 
 func (m *Model) drawArt(scr uv.Screen, r image.Rectangle, t float64, intro bool) {
@@ -123,6 +124,16 @@ func (m *Model) drawFetchArt(scr uv.Screen, r image.Rectangle, t float64, _ bool
 	slot, ok := fetchArtSlot(r)
 	if !ok {
 		return
+	}
+	if m.systemThemeActive() {
+		// Keep the distro recognizable throughout its motion cycle, even on a
+		// short screen. Reserve a fixed caption outside the animated relief.
+		if slot.Dy() >= 9 {
+			name := strings.TrimPrefix(theme.Lookup(theme.System).Label, "System · ")
+			row(scr, slot.Min.X+max(0, (slot.Dx()-ansi.StringWidth(name))/2), slot.Max.Y-1, slot.Dx(), bold(m.colors.Primary, name))
+			slot.Max.Y -= 2
+		}
+		t = .48 * math.Sin(t*1.45)
 	}
 	cells := m.artwork.RenderFetch(t, slot.Dx(), slot.Dy())
 	for y, line := range cells {

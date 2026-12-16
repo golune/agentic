@@ -19,7 +19,7 @@ import (
 // socketProtocol invalidates connections to an older background supervisor
 // after transcript storage or wire semantics change. Without this, a rebuilt
 // client can keep talking to a detached process that still runs old code.
-const socketProtocol = "5"
+const socketProtocol = "6"
 
 func socketPath(dir string) string {
 	return filepath.Join(dir, "agentic-v"+socketProtocol+".sock")

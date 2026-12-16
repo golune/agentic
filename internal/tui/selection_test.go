@@ -81,7 +81,7 @@ func TestCopyExactlyOnceOnRelease(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := m.chatArea()
-	x, y := r.Min.X, r.Min.Y+1
+	x, y := r.Min.X+m.chat.rows[1].pad, r.Min.Y+1
 	m.Update(tea.MouseClickMsg{X: x, Y: y, Button: tea.MouseLeft})
 	for i := 1; i < 5; i++ {
 		_, cmd := m.Update(tea.MouseMotionMsg{X: x + i, Y: y, Button: tea.MouseLeft})
@@ -116,7 +116,7 @@ func TestCopyExactlyOnceOnRelease(t *testing.T) {
 func TestSelectClickAndScroll(t *testing.T) {
 	m := selectModel(t, session.Message{Role: "Output", Text: strings.Repeat("a line\n", 50)})
 	r := m.chatArea()
-	pt := image.Pt(r.Min.X+2, r.Min.Y+2)
+	pt := image.Pt(r.Min.X+m.chat.rows[m.topRow()+2].pad+2, r.Min.Y+2)
 	m.beginSelection(pt)
 	if m.endSelection(pt) != nil || m.sel.valid {
 		t.Fatal("empty click")

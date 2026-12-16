@@ -44,10 +44,10 @@ func (m *Model) resize() {
 	if m.Active != "" && !m.collapsed && w >= 76 {
 		sw := min(27, w/4)
 		l.side = image.Rect(0, 1, sw, h-1)
-		l.sideFirst = max(0, m.index-max(1, (h-5)/2)+1)
+		l.sideFirst = max(0, m.index-max(1, (h-7)/2)+1)
 		x = sw + 1
 		if s := m.current(); s != nil && s.Shared && w >= 98 && h >= 10 && len(s.Members) > 0 {
-			l.rail = image.Rect(sw, 1, sw+min(30, w/4), h-1)
+			l.rail = image.Rect(sw, 1, sw+min(28, w/4), h-1)
 			x = l.rail.Max.X + 1
 			m.participant = min(m.participant, len(s.Members)-1)
 		}
@@ -223,6 +223,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	}
 	if m.motion.intro {
 		m.startup(scr, b)
+		row(scr, 1, 0, m.width-2, bold(c.Primary, m.brand(m.width-2)))
 		return nil
 	}
 	brand := m.styled(theme.ComponentBrand, c.Primary, true, m.brand(m.width-3))
@@ -240,7 +241,10 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		right = "Local workspace"
 	}
 	if len(m.Rooms) > 0 {
-		right = fmt.Sprintf("%d solo · %d shared", len(m.Sessions), len(m.Rooms))
+		right = fmt.Sprintf("%d solo · %d rooms", len(m.Sessions), len(m.Rooms))
+		if len(m.Rooms) == 1 {
+			right = fmt.Sprintf("%d solo · 1 room", len(m.Sessions))
+		}
 	}
 	if m.Active == "" && m.width >= 30 {
 		right = m.gear() + " Settings"
@@ -248,20 +252,18 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 			right = "F5 Manage    " + right
 		}
 	}
-	row(scr, 2, 0, m.width-3, brand)
-	if m.width > ansi.StringWidth(right)+16 {
+	row(scr, 1, 0, m.width-2, brand)
+	if m.width > ansi.StringWidth(right)+18 {
 		row(scr, m.width-2-ansi.StringWidth(right), 0, ansi.StringWidth(right), m.styled(theme.ComponentHeader, c.Muted, false, right))
 	}
-	if !m.matte() && m.width >= 60 {
-		n := min(24, m.width-20-ansi.StringWidth(right))
-		row(scr, 15, 0, n, m.wave(n))
-		m.visualizer(scr, 16+n, min(16, m.width-19-n-ansi.StringWidth(right)))
+	if !m.matte() && m.width >= 60 && m.working() {
+		m.visualizer(scr, 17, min(12, m.width-20-ansi.StringWidth(right)))
 	}
 	tint(scr, image.Rect(0, 0, m.width, 1), m.compBG(theme.ComponentHeader, c.Surface), c.FG)
 	footer := ""
 	if s := m.current(); s != nil {
 		m.drawSession(scr, s)
-		footer = "Enter send   / commands   F6 tools   ^L enhance   F3 switch"
+		footer = "Enter send   / commands   F6 tools   ^L enhance   F3 switch   F10 actions"
 		if s.Busy {
 			footer = "^C interrupt   F6 tools   F4 latest   F3 switch"
 		}
@@ -269,7 +271,7 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 			footer = "Enter send  / menu  F6 tools"
 		}
 		if m.native() {
-			footer = "F8 prompt   F2 commands   F3 sessions   ^T focus   F4 latest   ^Q quit"
+			footer = "F2 commands   F3 sessions   ^T focus   F4 latest   ^Q quit"
 			if m.width < 61 {
 				footer = "F2 menu  F3 switch  F4 live  ^Q quit"
 			}
@@ -306,9 +308,11 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 		}
 		if m.native() && m.TurnToken == "" && s.PID > 0 && m.cfg.Config().GlobalPrompt != "" {
 			footer = "F8 prefix  " + footer
+		} else if m.native() && m.Terminal == nil && m.PromptTicket != "" && s.PID > 0 {
+			footer = "F8 prompt  " + footer
 		}
 		if m.sidebar {
-			footer = "↑↓ navigate   Enter select   Esc return"
+			footer = "↑↓ navigate   Enter select   F10 actions   Esc return"
 			if !l.rail.Empty() {
 				footer = "→ participants   " + footer
 			}
@@ -322,6 +326,9 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	} else {
 		m.welcome(scr)
 		footer = "Tab switch   ↑↓ choose   Enter open   / commands   ^N new   ^Q quit"
+		if m.dashboard.tab != startTab && m.width >= 82 {
+			footer += "   F10 actions"
+		}
 		if m.width < 72 {
 			footer = "Tab switch  ↑↓ select  Enter open  / menu"
 		}
@@ -387,6 +394,9 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	if !m.matte() {
 		m.trails(scr, image.Rect(panel.Min.X+1, panel.Min.Y, panel.Max.X, panel.Max.Y))
 	}
+	if s := m.current(); s != nil {
+		m.metadata(scr, s, panel)
+	}
 	tint(scr, panel, m.compBG(theme.ComponentComposer, m.compBG(theme.ComponentEditor, m.raised())), c.FG)
 	if m.sidebar {
 		return nil
@@ -430,15 +440,25 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 		for i, label := range []string{"⌂ Dashboard", m.gear() + " Settings"} {
 			fg := m.compFG(theme.ComponentSidebar, c.FG)
 			if m.sidebar && !m.inRail && m.index == i-2 {
-				fg = m.compFG(theme.ComponentSelected, c.Primary)
+				fg = c.Primary
 				label = "› " + label
 			}
 			row(scr, 1, 1+i, w-2, m.styled(theme.ComponentSidebar, fg, true, label))
 		}
-		row(scr, 2, 4, w-3, m.styled(theme.ComponentSidebar, c.Muted, true, "SESSIONS"))
+		section := "SESSIONS"
+		if len(m.Rooms) > 0 && l.sideFirst >= len(m.Sessions) {
+			section = "ROOMS"
+		}
+		row(scr, 2, 4, w-3, m.styled(theme.ComponentSidebar, c.Muted, true, section))
+		if len(m.Rooms) > 0 && l.sideFirst < len(m.Sessions) {
+			y := m.sideY(len(m.Sessions)) - 1
+			if y < l.side.Max.Y {
+				row(scr, 2, y, w-3, m.styled(theme.ComponentSidebar, c.Muted, true, "ROOMS"))
+			}
+		}
 		rows := m.sideRows()
 		for i := l.sideFirst; i < len(rows); i++ {
-			y := 5 + 2*(i-l.sideFirst)
+			y := m.sideY(i)
 			if y >= l.side.Max.Y {
 				break
 			}
@@ -468,12 +488,15 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 			if y+1 < l.side.Max.Y {
 				detail := clean(filepath.Base(v.CWD))
 				if v.Shared {
-					detail = fmt.Sprintf("%d members", len(v.Members))
+					detail = fmt.Sprintf("%d agents", len(v.Members))
+					if len(v.Members) == 1 {
+						detail = "1 agent"
+					}
 				}
 				row(scr, 3, y+1, w-4, paint(c.Muted, v.State()+" · "+detail))
 			}
-			if v.ID == s.ID || m.sidebar && i == m.index {
-				tint(scr, image.Rect(0, y, w, min(y+2, l.side.Max.Y)), m.compBG(theme.ComponentSelected, c.Selected), c.FG)
+			if v.ID == s.ID || v.ID == m.RoomID || m.sidebar && !m.inRail && i == m.index {
+				tint(scr, image.Rect(0, y, w, min(y+2, l.side.Max.Y)), c.Selected, c.FG)
 			}
 		}
 		if !l.rail.Empty() {
@@ -482,9 +505,9 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 		tint(scr, l.side, m.compBG(theme.ComponentSidebar, c.Surface), c.FG)
 	}
 	r := l.chat
-	title := m.styled(theme.ComponentHeader, c.Primary, true, clean(session.Short(s.Title))) + "  " + m.styled(theme.ComponentMuted, c.Muted, false, clean(shortPath(s.CWD)+"  "+s.Model))
+	title := m.styled(theme.ComponentHeader, c.Primary, true, clean(session.Short(s.Title))) + "  " + m.styled(theme.ComponentMuted, c.Muted, false, clean(s.AgentName))
 	if s.Shared {
-		title = m.styled(theme.ComponentHeader, c.Primary, true, "◆ "+clean(session.Short(s.Title)))
+		title = m.styled(theme.ComponentHeader, c.Primary, true, "Room  /  "+clean(session.Short(s.Title)))
 		if s.Speaker != "" {
 			title += m.styled(theme.ComponentAccent, c.Accent, true, "   › "+clean(s.Speaker))
 		}
@@ -555,6 +578,7 @@ func (m *Model) drawSession(scr uv.Screen, s *session.Session) {
 		}
 	} else {
 		draw(scr, r, strings.Join(m.Lines, "\n"))
+		m.terminalSurface(scr, r)
 	}
 }
 func drawPicker(scr uv.Screen, r image.Rectangle, l *list.FilterableList) {
@@ -579,6 +603,33 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	defer tint(scr, r, m.compBG(theme.ComponentDialog, m.raised()), c.FG)
 	x, y, w := r.Min.X+2, r.Min.Y+1, r.Dx()-4
 	row(scr, x, y, w, m.section(d.title, w, d.items))
+	if d.name == "inspect" && d.token != "" {
+		lines := strings.Split(ansi.Hardwrap(d.review, w, true), "\n")
+		d.offset = min(d.offset, max(0, len(lines)-(r.Dy()-4)))
+		for j, line := range lines[d.offset:] {
+			yy := y + 1 + j
+			if yy >= r.Max.Y-2 {
+				break
+			}
+			fg := c.FG
+			switch {
+			case strings.HasPrefix(line, "Context   ━"):
+				fg = c.Primary
+			case strings.Contains(line, "unavailable") || strings.Contains(line, "not reported"):
+				fg = c.Muted
+			case strings.HasPrefix(line, "Limit"):
+				fg = c.Info
+			}
+			if j+d.offset == 0 || j+d.offset > 0 && lines[j+d.offset-1] == "" {
+				row(scr, x, yy, w, bold(c.Primary, line))
+				tint(scr, image.Rect(x-1, yy, x+w+1, yy+1), c.Selected, c.FG)
+			} else {
+				row(scr, x, yy, w, paint(fg, line))
+			}
+		}
+		row(scr, x, r.Max.Y-2, w, paint(c.Muted, "↑↓ scroll   Esc close   /resources for CPU and memory"))
+		return nil
+	}
 	if d.review != "" {
 		lines := strings.Split(ansi.Hardwrap(d.review, w, true), "\n")
 		d.offset = min(d.offset, max(0, len(lines)-(r.Dy()-4)))
@@ -721,9 +772,8 @@ func (m *Model) click(x, y int) (cmd tea.Cmd) {
 		return nil
 	}
 	if pt.In(l.side) && y >= 5 {
-		i := l.sideFirst + (y-5)/2
-		if i < len(m.sideRows()) {
-			m.selectSession(m.sideRows()[i].ID)
+		if v, ok := m.sideHit(y); ok {
+			m.selectSession(v.ID)
 		}
 	} else if pt.In(l.editor) {
 		m.sidebar = false

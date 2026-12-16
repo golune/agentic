@@ -16,7 +16,10 @@ import (
 )
 
 type motion struct {
-	animClock
+	running          bool
+	gen              uint64
+	due              time.Time
+	now              func() time.Time
 	effects          effects
 	start, pulse     time.Time
 	t, energy, awake float64
@@ -85,19 +88,43 @@ func (m *Model) animate() tea.Cmd {
 			fps = min(fps, 12)
 		}
 	}
-	return m.motion.ensure(time.Second/time.Duration(fps), func() bool {
-		if m.git != nil {
-			return m.git.loading || m.git.highlight > m.motion.t || m.motion.t < m.motion.awake
-		}
-		if m.dialog != nil && m.dialog.review != "" {
-			return false
-		}
-		if m.motion.intro || m.working() || m.aux.cancel != nil || m.current() != nil && m.current().Naming {
-			return true
-		}
-		dashboard := !m.matte() && m.Active == "" && m.dialog == nil
-		return lvl >= 2 && (dashboard || m.reacting() || m.motion.t < m.motion.awake)
-	})
+	a := &m.motion
+	if a.running && a.clock().Before(a.due.Add(time.Second)) {
+		return nil
+	}
+	a.running = false
+	if !m.needsFrame(lvl) {
+		return nil
+	}
+	interval := time.Second / time.Duration(fps)
+	a.due = a.clock().Add(interval)
+	a.gen++
+	a.running = true
+	next := animTickMsg{gen: a.gen}
+	return tea.Tick(interval, func(time.Time) tea.Msg { return next })
+}
+
+type animTickMsg struct{ gen uint64 }
+
+func (a *motion) clock() time.Time {
+	if a.now == nil {
+		return time.Now()
+	}
+	return a.now()
+}
+
+func (m *Model) needsFrame(lvl int) bool {
+	if m.git != nil {
+		return m.git.loading || m.git.highlight > m.motion.t || m.motion.t < m.motion.awake
+	}
+	if m.dialog != nil && m.dialog.review != "" {
+		return false
+	}
+	if m.motion.intro || m.working() || m.aux.cancel != nil || m.current() != nil && m.current().Naming {
+		return true
+	}
+	dashboard := !m.matte() && m.Active == "" && m.dialog == nil
+	return lvl >= 2 && (dashboard || m.reacting() || m.motion.t < m.motion.awake)
 }
 func blend(a, b color.Color, t float64) color.Color {
 	ar, ag, ab, _ := a.RGBA()

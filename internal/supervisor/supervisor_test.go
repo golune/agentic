@@ -9,7 +9,7 @@ import (
 )
 
 func TestSocketProtocolVersion(t *testing.T) {
-	if got := socketPath("/tmp/agentic"); !strings.HasSuffix(got, "agentic-v5.sock") {
+	if got := socketPath("/tmp/agentic"); !strings.HasSuffix(got, "agentic-v6.sock") {
 		t.Fatalf("old supervisor socket could be reused: %s", got)
 	}
 }

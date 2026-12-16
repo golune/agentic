@@ -436,6 +436,9 @@ func (s *hub) handle(c *client, r session.Request) error {
 			}
 			switch r.Op {
 			case "click":
+				if p.room == nil {
+					p.promptTicket = rand.Text()
+				}
 				p.vt.SendMouse(uv.MouseClickEvent(r.Mouse))
 			case "wheel":
 				p.vt.SendMouse(uv.MouseWheelEvent(r.Mouse))
@@ -454,7 +457,6 @@ func (s *hub) handle(c *client, r session.Request) error {
 			if err := p.send(r.Text, ""); err != nil {
 				return err
 			}
-			p.promptTicket = rand.Text()
 			s.nameFirst(p, r)
 			c.notice = "Prompt queued · check terminal for acceptance"
 		case "insert":
@@ -523,6 +525,9 @@ func (p *process) send(text, prefix string) error {
 	}
 	select {
 	case p.in <- text + "\r":
+		if p.room == nil {
+			p.promptTicket = rand.Text()
+		}
 		return nil
 	default:
 		return errors.New("agent input queue full")

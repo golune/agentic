@@ -35,17 +35,18 @@ var genericLogo = []string{
 
 var distroCatalog = map[string]Distro{
 	"ubuntu": {ID: "ubuntu", Name: "Ubuntu", Primary: "#E95420", Secondary: "#77216F", Logo: []string{
-		`      .-""""""-.      `,
-		`    .'  .----.  '.    `,
-		`   /  .'      '.  \   `,
-		`  |  /   .--.   \  |  `,
-		`  | |   /    \   | |  `,
-		`  | |  |  ()  |  | |  `,
-		`  | |   \    /   | |  `,
-		`  |  \   '--'   /  |  `,
-		`   \  '.      .'  /   `,
-		`    '.  '----'  .'    `,
-		`      '-......-'      `,
+		"               MMMMM ",
+		"        MMMMM  MMMMM ",
+		"     MMMM   MMM      ",
+		"   MMM         MMM   ",
+		"     M           MM  ",
+		" MMM   M         MM  ",
+		" MMM   M         MM  ",
+		"     M           MM  ",
+		"   MMM         MMM   ",
+		"     MMMM   MMM      ",
+		"        MMMMM  MMMMM ",
+		"               MMMMM ",
 	}},
 	"debian": {ID: "debian", Name: "Debian", Primary: "#D70A53", Secondary: "#A80030", Logo: []string{
 		`        .-"""""-.       `,
@@ -632,6 +633,32 @@ func systemLogoGradient(p Palette, scheme TerminalScheme) []color.Color {
 
 var systemThemes sync.Map // key: detection identity -> Definition
 
+// Normalize the distro drawings to a tight, centered silhouette before
+// generating the relief. Keep the original catalogue available for export.
+func reliefLogo(lines []string) []string {
+	first, last := 0, len(lines)
+	for first < last && strings.TrimSpace(lines[first]) == "" {
+		first++
+	}
+	for last > first && strings.TrimSpace(lines[last-1]) == "" {
+		last--
+	}
+	left, right := len(strings.Join(lines, "")), 0
+	for _, line := range lines[first:last] {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		left = min(left, len(line)-len(strings.TrimLeft(line, " ")))
+		right = max(right, len(strings.TrimRight(line, " ")))
+	}
+	out := make([]string, 0, last-first)
+	for _, line := range lines[first:last] {
+		line += strings.Repeat(" ", max(0, right-len(line)))
+		out = append(out, line[left:right])
+	}
+	return out
+}
+
 // SystemDefinition builds the System theme for the current distribution. A
 // cached definition is reused per detected identity so repeated lookups are
 // cheap and comparable during a frame.
@@ -644,7 +671,7 @@ func SystemDefinition() Definition {
 	}
 	p := PaletteForDistroScheme(d, scheme)
 	art := &Artwork{
-		Kind: "fetch", Logo: d.Logo, Outer: p.Accent, Inner: p.Primary,
+		Kind: "fetch", Logo: reliefLogo(d.Logo), Outer: p.Accent, Inner: p.Primary,
 		ShadingMode: "blocks", Light: "top-left", Spin: "xy", Speed: .85,
 		Size: 1, Depth: 1.2, FPS: 24, Colors: systemLogoGradient(p, scheme),
 	}

@@ -1,5 +1,5 @@
-// Package tui adapts Crush's single-model event routing, editor and layered
-// screen rendering to a collection of independently supervised terminals.
+// Package tui composes Agentic workspaces, structured conversations and native
+// terminals. NOTICE records upstream event routing and editor influences.
 package tui
 
 import (
@@ -18,7 +18,6 @@ import (
 	"github.com/golune/agentic/internal/discovery"
 	"github.com/golune/agentic/internal/session"
 	"github.com/golune/agentic/internal/theme"
-
 	"github.com/golune/agentic/internal/tui/list"
 	"github.com/golune/agentic/internal/utility"
 )
@@ -447,9 +446,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 	case animTickMsg:
-		if !m.motion.accept(v) {
+		if !m.motion.running || v.gen != m.motion.gen {
 			return m, nil
 		}
+		m.motion.running = false
 		m.reuseBackdrop = m.dialog != nil
 		m.motion.step()
 		return m, m.animate()
@@ -657,7 +657,7 @@ func (m *Model) key(k tea.KeyPressMsg) tea.Cmd {
 			m.insertPrompt("")
 			return nil
 		}
-		if m.direct() && m.Terminal == nil {
+		if m.direct() && m.Terminal == nil && m.PromptTicket != "" {
 			m.nativePrompt("")
 			return nil
 		}
