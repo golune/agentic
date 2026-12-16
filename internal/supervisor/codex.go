@@ -28,6 +28,9 @@ type conversation struct {
 	approvals               []approval
 }
 type approval struct {
+	created     int64
+	kind        string
+	questions   []session.Question
 	id          json.RawMessage
 	allow, deny string
 	token       string
@@ -64,8 +67,7 @@ func (p *process) transportFailure(err error) {
 	p.Status, p.Detail = "error", err.Error()
 	p.Initializing, p.Busy = false, false
 	if p.rpc != nil {
-		p.rpc.approvals = nil
-		p.nextApproval()
+		p.expireAll()
 	}
 	if p.rpc != nil || p.room != nil {
 		p.add("Error", "Agent transport · "+err.Error(), false)
@@ -122,14 +124,14 @@ func (p *process) submit(visible, text string) error {
 	return nil
 }
 func (p *process) interrupt() error {
+	p.alternative = ""
 	if p.ACP() {
 		for _, q := range p.rpc.approvals {
 			if err := p.acpReply(q.id, ""); err != nil {
 				return err
 			}
 		}
-		p.rpc.approvals = nil
-		p.nextApproval()
+		p.expireAll()
 		return p.writeRPC(object{"method": "session/cancel", "params": object{"sessionId": p.rpc.thread}})
 	}
 	for len(p.rpc.approvals) > 0 {
@@ -230,30 +232,11 @@ func (p *process) nextApproval() {
 	}
 }
 func (p *process) decide(token string, allow bool) error {
-	if token == "" || token != p.RequestID {
-		return errors.New("approval expired")
-	}
-	d := "decline"
+	op := "deny"
 	if allow {
-		d = "accept"
+		op = "approve"
 	}
-	q := p.rpc.approvals[0]
-	var err error
-	if p.ACP() {
-		opt := q.deny
-		if allow {
-			opt = q.allow
-		}
-		err = p.acpReply(q.id, opt)
-	} else {
-		err = p.writeRPC(object{"id": q.id, "result": object{"decision": d}})
-	}
-	if err != nil {
-		return err
-	}
-	p.rpc.approvals = p.rpc.approvals[1:]
-	p.nextApproval()
-	return nil
+	return p.resolve(session.Request{Op: op, Token: token})
 }
 
 func (p *process) receive(b []byte) {
@@ -277,6 +260,7 @@ func (p *process) receive(b []byte) {
 				Last, Total        struct{ TotalTokens, InputTokens, OutputTokens int64 }
 				ModelContextWindow int64
 			}
+			Questions []session.Question
 			RequestID json.RawMessage
 			Turn      struct {
 				ID, Status string
@@ -324,8 +308,7 @@ func (p *process) receive(b []byte) {
 			return
 		}
 		a.turn = ""
-		a.approvals = nil
-		p.nextApproval()
+		p.expireAll()
 		if p.Initializing {
 			p.Initializing = false
 			p.Status = "error"
@@ -447,13 +430,13 @@ func (p *process) receive(b []byte) {
 		if v.Turn.Status == "interrupted" {
 			p.Phase = "interrupted"
 		}
-		if v.Turn.Status == "failed" {
+		if v.Turn.Status == "failed" || v.Turn.Error != nil {
 			p.Phase = "failed"
 		}
 		p.Busy = false
 		p.finishUsage()
 		a.turn = ""
-		a.approvals = nil
+		p.finishRequests()
 		p.nextApproval()
 		if v.Turn.Error != nil {
 			p.add("Error", v.Turn.Error.Message, false)
@@ -504,6 +487,14 @@ func (p *process) receive(b []byte) {
 		if v.Item.Type == "agentMessage" && v.Item.Text != "" && !streamed {
 			p.add("Assistant", v.Item.Text, false)
 		}
+	case "item/tool/requestUserInput":
+		if v.ThreadID != "" && v.ThreadID != a.thread || v.TurnID != "" && a.turn != "" && a.turn != v.TurnID || !p.Busy {
+			if err := p.writeRPC(object{"id": m.ID, "result": object{"answers": object{}}}); err != nil {
+				p.transportFailure(err)
+			}
+			return
+		}
+		p.question(m.ID, v.Questions, rand.Text())
 	case "item/commandExecution/requestApproval", "item/fileChange/requestApproval":
 		// Keep the full request visible. Never infer consent from composer input.
 		var raw struct{ Params json.RawMessage }
@@ -517,7 +508,7 @@ func (p *process) receive(b []byte) {
 			}
 			return
 		}
-		if len(raw.Params) > 8192 || len(a.approvals) >= 16 {
+		if (v.ThreadID != "" && v.ThreadID != a.thread) || (v.TurnID != "" && a.turn != "" && a.turn != v.TurnID) || len(raw.Params) > 8192 || len(a.approvals) >= 16 {
 			if err := p.writeRPC(object{"id": m.ID, "result": object{"decision": "decline"}}); err != nil {
 				p.transportFailure(err)
 				return
@@ -530,11 +521,11 @@ func (p *process) receive(b []byte) {
 			p.transportFailure(err)
 			return
 		}
-		a.approvals = append(a.approvals, approval{id: m.ID, token: rand.Text(), text: m.Method + "\n" + detail.String()})
-		p.nextApproval()
+		p.enqueue(approval{id: m.ID, token: rand.Text(), kind: m.Method, text: m.Method + "\n" + detail.String()})
 	case "serverRequest/resolved":
 		for i, q := range a.approvals {
 			if string(q.id) == string(v.RequestID) {
+				p.record(q.kind, "expired")
 				a.approvals = append(a.approvals[:i], a.approvals[i+1:]...)
 				break
 			}

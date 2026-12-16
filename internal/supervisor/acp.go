@@ -75,8 +75,7 @@ func (p *process) receiveACP(b []byte) {
 			p.Initializing = false
 		}
 		p.Busy = false
-		a.approvals = nil
-		p.nextApproval()
+		p.expireAll()
 		return
 	}
 	switch m.Method {
@@ -166,7 +165,7 @@ func (p *process) receiveACP(b []byte) {
 			p.finishUsage()
 			p.Initializing = false
 			p.Busy = false
-			a.approvals = nil
+			p.finishRequests()
 			p.nextApproval()
 		}
 	case "session/update":
@@ -229,8 +228,8 @@ func (p *process) receiveACP(b []byte) {
 			return
 		}
 		q.text = detail.String()
-		a.approvals = append(a.approvals, q)
-		p.nextApproval()
+		q.kind = "session/request_permission"
+		p.enqueue(q)
 	default:
 		if m.ID != nil {
 			if err := p.writeRPC(object{"id": m.ID, "error": object{"code": -32601, "message": "unsupported client request"}}); err != nil {

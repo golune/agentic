@@ -153,13 +153,6 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 		}
 	case "draft":
 		r.Draft = q.Text
-	case "approve", "deny":
-		for _, p := range r.members {
-			if q.Token != "" && q.Token == p.RequestID && p.PID > 0 {
-				return p.decide(q.Token, q.Op == "approve")
-			}
-		}
-		return errors.New("approval expired")
 	case "interrupt":
 		return r.cancel("interrupted")
 	case "pause":

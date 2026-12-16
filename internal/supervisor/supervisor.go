@@ -4,6 +4,7 @@ package supervisor
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -49,6 +50,7 @@ type hub struct {
 	limit      int
 }
 type process struct {
+	alternative                    string
 	started                        time.Time
 	promptTicket                   string
 	removing                       bool
@@ -150,6 +152,7 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 			s.ensureRoomHistory(room)
 		}
 		for _, p := range room.members {
+			p.projectInbox(&f)
 			if p.ID == v.active && !p.Structured() {
 				view := p.Session
 				if view.Model == "" {
@@ -170,6 +173,7 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 		}
 	}
 	for _, p := range s.sessions {
+		p.projectInbox(&f)
 		view := p.Session
 		if view.Model == "" {
 			view.Model = p.reportedModel
@@ -197,6 +201,7 @@ func (s *hub) snapshot(v *client) session.Snapshot {
 		}
 		p.frame(&f, v.position(p.ID))
 	}
+	slices.SortFunc(f.Inbox, func(a, b session.Attention) int { return cmp.Compare(a.Created, b.Created) })
 	return f
 }
 
@@ -209,6 +214,12 @@ func (s *hub) handle(c *client, r session.Request) error {
 	}
 	if r.CustomAgents != nil {
 		adapters.SetCustomAgents(adapters.CloneCustomAgents(*r.CustomAgents))
+	}
+	switch r.Op {
+	case "delegate":
+		return s.delegate(c, r)
+	case "approve", "deny", "grant", "answer":
+		return s.routeDecision(r)
 	}
 	if ok, err := s.workspaceRequest(c, r); ok {
 		return err
@@ -437,11 +448,6 @@ func (s *hub) handle(c *client, r session.Request) error {
 			}
 			s.nameFirst(p, r)
 			return nil
-		case "approve", "deny":
-			if p.rpc == nil || p.PID == 0 {
-				return errors.New("no request")
-			}
-			return p.decide(r.Token, r.Op == "approve")
 		case "click", "wheel", "release", "motion":
 			if r.Op == "wheel" && p.vt != nil && (!p.mouse() || r.Mouse.Mod.Contains(uv.ModAlt) || c.position(p.ID).offset > 0) {
 				if p.vt.IsAltScreen() && !r.Mouse.Mod.Contains(uv.ModAlt) && c.position(p.ID).offset == 0 {
@@ -742,6 +748,7 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 	if !p.Structured() && p.vt != nil {
 		transcript = p.transcript(32 * 1024)
 	}
+	p.expireAll()
 	close(p.done)
 	if p.vt != nil {
 		_ = p.vt.Close()

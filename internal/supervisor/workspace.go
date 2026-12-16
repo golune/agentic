@@ -95,6 +95,9 @@ func (s *hub) workspaceRequest(c *client, q session.Request) (bool, error) {
 		v.Desk = old
 		return true, err
 	}
+	if q.Op == "access" {
+		target.record("access", q.Text+" · old grants revoked")
+	}
 	if q.Op == "shelve" {
 		target.restart = false
 		s.terminate(target)
@@ -128,4 +131,31 @@ func (p *process) finishUsage() {
 			s.storeErr = err
 		}
 	}
+}
+
+// Delegation is initiated only by a user-confirmed control in a focused chat.
+// Never interpret model output as an operation or write to a target PTY.
+func (s *hub) delegate(c *client, r session.Request) error {
+	var source, target *process
+	for _, p := range s.sessions {
+		if p.ID == r.ID {
+			source = p
+		}
+		if p.ID == r.Target {
+			target = p
+		}
+	}
+	if c.active != r.ID || source == nil || !source.Desk.Chat || source == target || target == nil || target.rpc == nil || target.PID <= 0 || !target.Structured() || target.Permission != "" || target.Desk.Archived || target.Desk.Access != r.Token {
+		return errors.New("delegation unavailable or target policy changed")
+	}
+	if r.Text == "" || len(r.Text) > 16384 || credential.MatchString(r.Text) {
+		return errors.New("missing, sensitive or excessive prompt")
+	}
+	if err := target.send(r.Text, ""); err != nil {
+		return err
+	}
+	source.record("delegate", "submitted to "+target.ID)
+	target.record("task", "received from "+source.ID)
+	s.nameFirst(target, r)
+	return nil
 }

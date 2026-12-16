@@ -393,6 +393,9 @@ func (s *Store) SaveHistory(kind, id string, messages []session.Message) error {
 	}
 	for i, m := range messages {
 		data, err := jsonMarshal(m)
+		if err == nil && session.Credential.Match(data) {
+			data, err = jsonMarshal(session.Message{ID: m.ID, CreatedMs: m.CreatedMs, Role: "System", Text: "Sensitive message omitted from local history"})
+		}
 		if err != nil {
 			return err
 		}

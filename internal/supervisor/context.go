@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
-	"regexp"
+
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -15,7 +15,7 @@ import (
 
 // Never forward an entire reply containing a recognizable secret. Free-form
 // prose cannot be guaranteed secret-free, so shared agents must be trusted.
-var credential = regexp.MustCompile(`(?i)(-----BEGIN [A-Z ]*PRIVATE KEY|bearer\s+\S+|(?:password|passwd|secret|credential|api[_-]?key|token|authorization)["']?\s*[:=]|(?:sk-|gh[pousr]_|github_pat_|AKIA|xox[baprs]-)[a-z0-9_-]{8,}|://[^/\s:]+:[^/\s@]+@)`)
+var credential = session.Credential
 
 func clip(text string, n int) string {
 	if len(text) <= n {
