@@ -18,7 +18,7 @@ sandbox = tempfile.TemporaryDirectory(prefix="b")
 home = Path(sandbox.name)
 mock = home / "kilo"
 mock.write_text("""#!/usr/bin/env python3
-import json,sys,time
+import json,os,sys,time
 for line in sys.stdin:
     v=json.loads(line)
     m=v.get('method')
@@ -26,6 +26,12 @@ for line in sys.stdin:
     if m=='initialize':result={'protocolVersion':1}
     if m=='session/new':result={'sessionId':'s'}
     if m=='session/prompt':
+        if os.getenv("TEST_CHAT"):
+            print(json.dumps(dict(id='check',method='session/request_permission',
+                params=dict(sessionId='s',toolCall=dict(title='ReviewLocalTest'),
+                options=[dict(kind='allow_once',optionId='once'),dict(kind='reject_once',optionId='no')]))),flush=True)
+            answer=json.loads(sys.stdin.readline())
+            assert answer['result']['outcome']==dict(outcome='selected',optionId='once')
         with open('calls','a') as f: f.write('x')
         for i in range(60):
             print(json.dumps(dict(method='session/update',params=dict(sessionId='s',update=dict(sessionUpdate='agent_message_chunk',content=dict(type='text',text='word '))))),flush=True)
@@ -42,6 +48,10 @@ fd, slave = pty.openpty()
 fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 96, 0, 0))
 env = dict(XDG_RUNTIME_DIR=str(home), HOME=str(home), TERM="xterm-256color", COLORTERM="truecolor",
            LANG="C.UTF-8", PATH=str(home) + ":/usr/bin:/bin")
+
+
+if "--chat" in sys.argv:
+    env["TEST_CHAT"] = "1"
 
 
 def read(seconds, target=None):
@@ -106,6 +116,22 @@ try:
         print("F7 attach / detach median ms", round(statistics.median(attach), 2),
               round(statistics.median(detach), 2))
         sys.exit()
+    if "--chat" in sys.argv:
+        # Chat library, new, project context, integration, current directory.
+        send(b"/chat\r")
+        send(b"\r")
+        send(b"\x1b[B\r")
+        send(b"\r")
+        send(b"\x13", .8)
+        os.write(fd, b"Check the release\r")
+        read(3, b"pending")
+        os.write(fd, b"\x1b[1;2C")
+        read(3, b"ReviewLocalTest")
+        send(b"\r")
+        send(b"\x1b[B\r")
+        measure("chat stream")
+        assert (home / "calls").read_text() == "x"
+        sys.exit()
     measure("dashboard")
     send(b"/room Bench\r")
     for name in (b"Alpha", b"Beta"):
@@ -134,8 +160,16 @@ try:
 finally:
     if "--attach" in sys.argv:
         send(b"/disband confirm\r")
+    if "--chat" in sys.argv:
+        send(b"\x1b")
+        send(b"/stop\r")
     send(b"\x11")
-    proc.wait(timeout=5)
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        proc.terminate()
+        proc.wait(timeout=5)
+        raise
     os.close(fd)
     os.close(slave)
     sandbox.cleanup()

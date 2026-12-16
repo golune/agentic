@@ -46,7 +46,7 @@ func (p *process) projectInbox(f *session.Snapshot) {
 		return
 	}
 	for _, q := range p.rpc.approvals {
-		f.Inbox = append(f.Inbox, session.Attention{ID: q.token, SessionID: p.ownerSession().ID, Member: p.Title, Directory: p.CWD, Transport: string(adapters.For(p.AgentID).Protocol), Kind: q.kind, Description: q.text, Created: q.created, Questions: q.questions})
+		f.Inbox = append(f.Inbox, session.Attention{CanGrant: p.room == nil && p.Desk.Access == "scoped" && q.kind != "question" && p.fingerprint(q) != "", ID: q.token, SessionID: p.ownerSession().ID, Member: p.Title, Directory: p.CWD, Transport: string(adapters.For(p.AgentID).Protocol), Kind: q.kind, Description: q.text, Created: q.created, Questions: q.questions})
 	}
 }
 

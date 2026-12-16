@@ -15,6 +15,7 @@ type Question struct {
 	Options              []struct{ Label, Description string }
 }
 type Attention struct {
+	CanGrant                                                       bool
 	ID, SessionID, Member, Transport, Description, Directory, Kind string
 	Created                                                        int64
 	Questions                                                      []Question

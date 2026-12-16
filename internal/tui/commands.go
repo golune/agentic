@@ -70,6 +70,7 @@ var commands = append([]choice{
 }, collaboration...)
 
 type dialog struct {
+	sessionList        bool
 	run                func(string) tea.Cmd
 	accept             func(string)
 	form               *creation

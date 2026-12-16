@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="520" height="399" font-family="DejaVu Sans Mono,monospace" font-size="15" xml:space="preserve">
-<rect x="0" y="0" width="520" height="21" fill="#1e1e20"/>
+<rect x="0" y="0" width="520" height="21" fill="#242426"/>
 <text x="20" y="16" fill="#f2f2f7" font-weight="bold">⌂</text>
 <text x="50" y="16" fill="#f2f2f7" font-weight="bold">Workspace</text>
 <text x="350" y="16" fill="#aeaeb2" font-weight="bold">0</text>
@@ -79,12 +79,12 @@
 <text x="240" y="289" fill="#ff7169">found</text>
 <rect x="0" y="294" width="520" height="21" fill="#171719"/>
 <rect x="0" y="315" width="20" height="21" fill="#171719"/>
-<rect x="20" y="315" width="480" height="21" fill="#1e1e20"/>
+<rect x="20" y="315" width="480" height="21" fill="#28282b"/>
 <rect x="500" y="315" width="20" height="21" fill="#171719"/>
-<text x="10" y="331" fill="#1e1e20">╭</text>
-<text x="500" y="331" fill="#1e1e20">╮</text>
+<text x="10" y="331" fill="#28282b">╭</text>
+<text x="500" y="331" fill="#28282b">╮</text>
 <rect x="0" y="336" width="10" height="21" fill="#171719"/>
-<rect x="10" y="336" width="500" height="21" fill="#1e1e20"/>
+<rect x="10" y="336" width="500" height="21" fill="#28282b"/>
 <rect x="510" y="336" width="10" height="21" fill="#171719"/>
 <text x="20" y="352" fill="#70b7ff" font-weight="bold">›</text>
 <text x="40" y="352" fill="#aeaeb2">Message</text>
@@ -94,15 +94,15 @@
 <text x="300" y="352" fill="#aeaeb2">one</text>
 <text x="340" y="352" fill="#aeaeb2">member</text>
 <rect x="0" y="357" width="20" height="21" fill="#171719"/>
-<rect x="20" y="357" width="480" height="21" fill="#1e1e20"/>
+<rect x="20" y="357" width="480" height="21" fill="#28282b"/>
 <rect x="500" y="357" width="20" height="21" fill="#171719"/>
-<text x="10" y="373" fill="#1e1e20">╰</text>
+<text x="10" y="373" fill="#28282b">╰</text>
 <text x="30" y="373" fill="#70b7ff" font-weight="bold">Room</text>
 <text x="80" y="373" fill="#70b7ff" font-weight="bold">·</text>
 <text x="100" y="373" fill="#70b7ff" font-weight="bold">Launch</text>
 <text x="180" y="373" fill="#aeaeb2">·</text>
 <text x="210" y="373" fill="#aeaeb2">collaborative</text>
-<text x="500" y="373" fill="#1e1e20">╯</text>
+<text x="500" y="373" fill="#28282b">╯</text>
 <rect x="0" y="378" width="520" height="21" fill="#171719"/>
 <text x="20" y="394" fill="#aeaeb2">F7</text>
 <text x="50" y="394" fill="#aeaeb2">terminal</text>

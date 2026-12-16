@@ -1,6 +1,6 @@
   ⌂  Workspace    ◌ AgenticChat    ≡ Library                       F5 Manage    ⚙ Settings
 
-  Navigate                Overview   /work/猫
+  Navigate                Overview   /work/agentic
 
   ◌  AgenticChat          ╭ Working          ╮ ╭ Review           ╮ ╭ Completed        ╮
   ≡  Library              ╰ 0 active         ╯ ╰ 0 pending        ╯ ╰ 0 turns          ╯

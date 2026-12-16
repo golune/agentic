@@ -103,3 +103,21 @@ func TestCatalogExcludesOtherEndpoints(t *testing.T) {
 		t.Fatal(list)
 	}
 }
+
+func TestIdeasOnlyUseSuppliedContext(t *testing.T) {
+	s := fixture(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/models" {
+			_, _ = io.WriteString(w, candidates)
+			return
+		}
+		b, _ := io.ReadAll(r.Body)
+		if !strings.Contains(string(b), "Suggest three") || !strings.Contains(string(b), "Explore better search") || strings.Contains(string(b), "/home/") {
+			t.Errorf("unexpected context %s", b)
+		}
+		_, _ = io.WriteString(w, `{"choices":[{"message":{"content":"Add local filters"},"finish_reason":"stop"}]}`)
+	})
+	out, err := s.Run(t.Context(), Defaults(), Ideas, "Explore better search", "")
+	if err != nil || out != "Add local filters" {
+		t.Fatal(out, err)
+	}
+}

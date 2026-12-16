@@ -6,17 +6,17 @@
  ★ Build verification     14:07:24  ◆ Assistant
    idle · agentic           I’ll check the build and run the tests.
  ◌ Refine workspace sea…
-   offline · search       ╭                                                                       ╮
+   offline · search         14:07:25  ▸ Command  F6
+                          ╭                                                                       ╮
                             Builder   /   RPC   ·   Command
                             Build verification   ·   /work/agentic
 
                             Run the release tests?
 
                               go test ./...
-
-                            Enter for responses    Esc defer
-                            ↑↓ inspect   Enter continue   Esc cancel
+                            ↑↓ inspect   Enter responses   Esc defer
                           ╰                                                                       ╯
+
 
                           ╭ + Context   Access      Coordinate                            ↑ Send  ╮
                             Message your agent…

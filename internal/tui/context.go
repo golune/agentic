@@ -13,8 +13,7 @@ import (
 func (m *Model) contextAt(pt image.Point) {
 	l := m.layout
 	if d := m.dialog; d != nil && d.items != nil && pt.In(l.items) {
-		switch d.name {
-		case "sessions", "switch", "processes", "resume":
+		if d.sessionList || d.name == "sessions" || d.name == "switch" || d.name == "processes" || d.name == "resume" {
 			if selectRow(d.items, l.items, pt) {
 				if item, ok := d.items.SelectedItem().(*CompletionItem); ok {
 					for _, s := range m.sideRows() {
@@ -31,6 +30,10 @@ func (m *Model) contextAt(pt image.Point) {
 		return
 	}
 	switch {
+	case pt.X < m.homeRail() && pt.Y >= 13 && pt.Y < m.height-4:
+		if i := (pt.Y - 13) / 2; i < len(m.recent) {
+			m.actions(m.recent[i])
+		}
 	case pt.In(l.side) && pt.Y >= 5:
 		if v, ok := m.sideHit(pt.Y); ok {
 			m.actions(v)
@@ -96,12 +99,17 @@ func (m *Model) actions(s session.Session) {
 		kind = "Room"
 		opts = append(opts, choice{"activity", "Inspect collaboration timeline"}, choice{"duplicate", "Duplicate settings"}, choice{"restore", "Start offline members"}, choice{"archive", "Archive and stop members"}, choice{"disband", "Remove room and stop members…"})
 	} else {
-		if s.PID == 0 {
+		if s.Desk.Archived {
+			opts = append(opts, choice{"unarchive", "Unarchive"})
+		} else if s.PID == 0 {
 			opts = append(opts, choice{"resume", "Resume session"})
 		} else {
 			opts = append(opts, choice{"stop", "Stop process · keep session"})
 		}
-		opts = append(opts, choice{"restart", "Restart with fresh history…"}, choice{"clear", "Clear transcript…"}, choice{"forget", "Remove session and stop process…"})
+		if !s.Desk.Archived {
+			opts = append(opts, choice{"restart", "Restart with fresh history…"})
+		}
+		opts = append(opts, choice{"clear", "Clear transcript…"}, choice{"forget", "Remove session and stop process…"})
 	}
 	pin := "Pin"
 	if s.Desk.Pinned {
@@ -109,9 +117,7 @@ func (m *Model) actions(s session.Session) {
 	}
 	opts = append(opts, choice{"pin", pin}, choice{"accent", "Session color"}, choice{"chat", "Open AgenticChat from here"})
 	if !s.Shared {
-		if s.Desk.Archived {
-			opts = append(opts, choice{"unarchive", "Unarchive"})
-		} else {
+		if !s.Desk.Archived {
 			opts = append(opts, choice{"shelve", "Archive and stop…"})
 		}
 		if s.Structured() {

@@ -103,6 +103,7 @@ func TestWorkspaceFrames(t *testing.T) {
 	if m.animate() != nil {
 		t.Fatal("idle dashboard clock")
 	}
+	m.cwd = "/work/agentic"
 	v := workspace()
 	stamp := time.Date(2026, 1, 1, 14, 7, 23, 0, time.Local).UnixMilli()
 	v.Messages = []session.Message{{CreatedMs: stamp, Role: "You", Text: "@North Check the release build"}, {CreatedMs: stamp + 1000, Role: "Assistant", Speaker: "North", Text: "I’ll check the build and run the tests."}, {CreatedMs: stamp + 2000, Role: "Command", Text: "go test ./..."}, {CreatedMs: stamp + 4000, Role: "Result", Text: "ok   example.org/workspace"}, {CreatedMs: stamp + 5000, Role: "Tool", ToolName: "read_file", ToolTitle: "Read release notes", ToolStatus: "failed", ToolError: "CHANGELOG.md was not found"}}
@@ -154,6 +155,7 @@ func TestWorkspaceFrames(t *testing.T) {
 		default:
 			m.Update(v)
 		}
+		m.motion.t += 1 // Export the settled frame after navigation.
 		s := frame(t, m)
 		if dim.name == "usage" && !strings.Contains(s, "Thread tokens") {
 			t.Fatal(s)

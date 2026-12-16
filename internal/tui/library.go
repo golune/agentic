@@ -88,7 +88,7 @@ func (m *Model) library(filter string) {
 	for _, s := range rows {
 		archived := s.Archived || s.Desk.Archived
 		live := s.PID > 0 || slices.ContainsFunc(s.Members, func(a session.Member) bool { return a.PID > 0 })
-		if archived != (filter == "archived") || filter == "active" && !live || filter == "chat" && !s.Desk.Chat || filter == "busy" && !s.Busy || filter == "attention" && s.Permission == "" || filter == "pinned" && !s.Desk.Pinned {
+		if archived != (filter == "archived") || filter == "active" && !live || filter == "chat" && !s.Desk.Chat || filter == "busy" && !s.Busy || filter == "attention" && !slices.ContainsFunc(m.Inbox, func(q session.Attention) bool { return q.SessionID == s.ID }) || filter == "pinned" && !s.Desk.Pinned {
 			continue
 		}
 		label := session.Short(s.Title)
@@ -130,6 +130,7 @@ func (m *Model) library(filter string) {
 			}
 		}
 	})
+	m.dialog.sessionList = true
 }
 func dateOf(ms int64) string {
 	if ms <= 0 {

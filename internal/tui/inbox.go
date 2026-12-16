@@ -112,7 +112,8 @@ func (m *Model) openRequest(q session.Attention) {
 			}
 		}
 	}
-	m.dialog.review = cleanLines(session.Short(s.Title) + "   ·   " + q.Directory + "\n\n" + details + "\n\nEnter for responses    Esc defer")
+	m.dialog.review = cleanLines(session.Short(s.Title) + "   ·   " + q.Directory + "\n\n" + details)
+	m.dialog.hint = "↑↓ inspect   Enter responses   Esc defer"
 	m.dialog.accept = func(string) {
 		opts := []choice{{"defer", "Later    Keep pending"}}
 		if len(q.Questions) > 0 {
@@ -122,7 +123,7 @@ func (m *Model) openRequest(q session.Attention) {
 			if !s.Shared {
 				opts = append(opts, choice{"instead", "Deny and send instructions after successful turn…"})
 			}
-			if s.Desk.Access == "scoped" {
+			if q.CanGrant && s.Desk.Access == "scoped" {
 				opts = append(opts, choice{"grant", "Approve and remember this exact operation"})
 			}
 		}
