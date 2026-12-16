@@ -232,7 +232,7 @@ func (s *Service) Save() error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name())
+	defer func() { _ = os.Remove(f.Name()) }()
 	_, err = f.Write(data)
 	if closeErr := f.Close(); err == nil {
 		err = closeErr

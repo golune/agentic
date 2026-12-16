@@ -38,7 +38,7 @@ func (s *Store) ImportLegacySessions(path string) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	for i, v := range legacy {
 		if v.ID == "" {
 			continue
@@ -84,7 +84,7 @@ func (s *Store) ImportLegacyRooms(path string) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	for _, raw := range entries {
 		var meta struct {
 			ID, UUID, Title string

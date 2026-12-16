@@ -53,7 +53,7 @@ func generateNative(ctx context.Context, bin, path string, args []string) (Proje
 	if err != nil {
 		return ProjectFile{}, err
 	}
-	defer os.RemoveAll(dir)
+	defer func() { _ = os.RemoveAll(dir) }()
 	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Dir = dir
 	cmd.Env = []string{"HOME=" + dir, "PATH=" + os.Getenv("PATH"), "XDG_CONFIG_HOME=" + filepath.Join(dir, ".config"), "XDG_DATA_HOME=" + filepath.Join(dir, ".local/share")}
@@ -74,7 +74,7 @@ func (f ProjectFile) Create(dir string) error {
 	if err != nil {
 		return err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 	return f.create(root, 0600)
 }
 func (f ProjectFile) create(root *os.Root, mode os.FileMode) error {

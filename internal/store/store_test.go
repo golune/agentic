@@ -62,7 +62,7 @@ func TestOpenPRAGMAsAndPermissions(t *testing.T) {
 		}
 	}
 	for _, c := range conns {
-		c.Close()
+		_ = c.Close()
 	}
 }
 

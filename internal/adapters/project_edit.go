@@ -48,7 +48,7 @@ func snapshot(root *os.Root, path string) (projectSnapshot, error) {
 	if err != nil {
 		return empty, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	info, err := f.Stat()
 	if err != nil {
 		return empty, err
@@ -91,7 +91,7 @@ func replace(root *os.Root, path string, before, after projectSnapshot) error {
 	if err := (ProjectFile{tmp, after.text}).create(root, 0600); err != nil {
 		return err
 	}
-	defer root.Remove(tmp)
+	defer func() { _ = root.Remove(tmp) }()
 	if err := root.Chmod(tmp, after.mode); err != nil {
 		return err
 	}
@@ -118,12 +118,12 @@ func (p *RTKPlan) Apply() (err error) {
 	if err != nil {
 		return err
 	}
-	defer state.Close()
+	defer func() { _ = state.Close() }()
 	lock, err := state.OpenFile(".lock", os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0600)
 	if err != nil {
 		return err
 	}
-	defer lock.Close()
+	defer func() { _ = lock.Close() }()
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
 		return err
 	}
@@ -139,7 +139,7 @@ func (p *RTKPlan) Apply() (err error) {
 	if err != nil {
 		return err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 	for path, before := range p.files {
 		if err = checkSnapshot(root, path, before); err != nil {
 			return err

@@ -221,10 +221,11 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 		}
 		row(scr, r.Min.X, y, 1, m.styled(markStyle, fg, true, mark))
 		var title, status, detail, path string
-		if tab == startTab {
+		switch tab {
+		case startTab:
 			a := m.agents[i]
 			title, status = a.Name, string(adapters.For(a.ID).Protocol)
-		} else if tab == sharedTab {
+		case sharedTab:
 			title, status = "+ New shared session", "Create"
 			detail, path = "F5 Manage", "select room"
 			if i > 0 {
@@ -236,7 +237,7 @@ func (m *Model) drawHomeList(scr uv.Screen, r image.Rectangle, tab dashboardTab)
 					path = clean(s.Speaker) + " · " + path
 				}
 			}
-		} else {
+		default:
 			s := m.Sessions[i]
 			title, status = session.Short(s.Title), s.State()
 			if status == "PTY" {

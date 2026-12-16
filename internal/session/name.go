@@ -67,7 +67,7 @@ func isUUID(s string) bool {
 			return false
 		}
 		for _, r := range g {
-			if !('0' <= r && r <= '9' || 'a' <= r && r <= 'f') {
+			if ('0' > r || r > '9') && ('a' > r || r > 'f') {
 				return false
 			}
 		}

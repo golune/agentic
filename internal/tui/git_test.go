@@ -66,10 +66,6 @@ func tuiSnapshot(id, cwd, agent string) session.Snapshot {
 	}
 }
 
-func setTUISnapshot(m *Model, snap session.Snapshot) {
-	m.Update(snap)
-}
-
 func loadGitDashboard(t *testing.T, m *Model) *gitDashboard {
 	t.Helper()
 	cmd := m.command("git", "status")
@@ -392,13 +388,6 @@ func TestGitDashboardContentAndDashboardCloseViaSessionChange(t *testing.T) {
 	d2 := loadGitDashboard(t, m)
 	if d2.snap.Root != other {
 		t.Fatalf("new session resolved wrong repo: %q", d2.snap.Root)
-	}
-}
-
-func (d *gitDashboard) cancelInspectForTest() {
-	if d.inspectCancel != nil {
-		d.inspectCancel()
-		d.inspectCancel = nil
 	}
 }
 

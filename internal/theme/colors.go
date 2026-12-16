@@ -37,12 +37,10 @@ func ParseColor(text string) (color.Color, error) {
 	if named, ok := namedColors[s]; ok {
 		return named, nil
 	}
-	if strings.HasPrefix(s, "#") {
-		s = s[1:]
-	}
+	s = strings.TrimPrefix(s, "#")
 	if len(s) == 3 || len(s) == 6 {
 		for _, r := range s {
-			if !(r >= '0' && r <= '9' || r >= 'a' && r <= 'f') {
+			if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
 				return nil, fmt.Errorf("invalid color %q", text)
 			}
 		}

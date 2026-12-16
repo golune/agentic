@@ -74,7 +74,7 @@ func discover() []Provider {
 				continue
 			}
 			err = json.NewDecoder(io.LimitReader(f, 1<<20)).Decode(&auth)
-			f.Close()
+			_ = f.Close()
 			if err != nil {
 				continue
 			}
@@ -185,7 +185,7 @@ func (s Service) call(ctx context.Context, p Provider, path string, body, out an
 		}
 		return &Error{p.Name, 0, "Provider unavailable"}
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != 200 {
 		reason := map[int]string{401: "Sign in again", 403: "Access denied", 402: "Quota exhausted", 429: "Rate limited or quota exhausted", 400: "Model rejected the request", 404: "Model unavailable"}[res.StatusCode]
 		if reason == "" {

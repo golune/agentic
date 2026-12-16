@@ -25,7 +25,7 @@ func TestExtractSessionStrictJSON(t *testing.T) {
 	} {
 		s := fixture(t, func(w http.ResponseWriter, r *http.Request) {
 			if strings.HasSuffix(r.URL.Path, "/models") {
-				io.WriteString(w, candidates)
+				_, _ = io.WriteString(w, candidates)
 				return
 			}
 			b, _ := io.ReadAll(r.Body)
@@ -65,7 +65,7 @@ func TestExtractSessionPlanFieldsValidated(t *testing.T) {
 	} {
 		s := fixture(t, func(w http.ResponseWriter, r *http.Request) {
 			if strings.HasSuffix(r.URL.Path, "/models") {
-				io.WriteString(w, candidates)
+				_, _ = io.WriteString(w, candidates)
 				return
 			}
 			_ = json.NewEncoder(w).Encode(map[string]any{

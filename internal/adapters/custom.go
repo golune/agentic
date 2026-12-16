@@ -268,44 +268,32 @@ func ResolveExecutable(input string) (string, error) {
 			input = filepath.Join(home, input[2:])
 		}
 	}
-	var candidates []string
-	if strings.ContainsAny(input, `/\`) {
-		abs, err := filepath.Abs(input)
+	candidate := input
+	if !strings.ContainsAny(input, `/\`) {
+		path, err := exec.LookPath(input)
 		if err != nil {
-			return "", err
+			return "", fmt.Errorf("%s was not found on PATH · install it or enter an absolute path", input)
 		}
-		candidates = []string{abs}
-	} else {
-		if filepath.IsAbs(input) {
-			candidates = []string{input}
-		} else {
-			path, err := exec.LookPath(input)
-			if err != nil {
-				return "", fmt.Errorf("%s was not found on PATH · install it or enter an absolute path", input)
-			}
-			if abs, err := filepath.Abs(path); err == nil {
-				path = abs
-			}
-			candidates = []string{path}
-		}
+		candidate = path
 	}
-	for _, candidate := range candidates {
-		info, err := os.Stat(candidate)
-		if err != nil {
-			if errors.Is(err, os.ErrNotExist) {
-				return "", fmt.Errorf("executable not found: %s", candidate)
-			}
-			return "", err
-		}
-		if !info.Mode().IsRegular() {
-			return "", fmt.Errorf("executable is not a regular file: %s", candidate)
-		}
-		if info.Mode()&0o111 == 0 {
-			return "", fmt.Errorf("file is not executable: %s", candidate)
-		}
-		return filepath.Clean(candidate), nil
+	candidate, err := filepath.Abs(candidate)
+	if err != nil {
+		return "", err
 	}
-	return "", fmt.Errorf("executable not found: %s", input)
+	info, err := os.Stat(candidate)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return "", fmt.Errorf("executable not found: %s", candidate)
+		}
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("executable is not a regular file: %s", candidate)
+	}
+	if info.Mode()&0o111 == 0 {
+		return "", fmt.Errorf("file is not executable: %s", candidate)
+	}
+	return candidate, nil
 }
 
 func validCustomID(id string) bool {

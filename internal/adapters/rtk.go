@@ -207,7 +207,7 @@ func PlanRTK(ctx context.Context, id, dir, stateDir, action string) (*RTKPlan, e
 	if err != nil {
 		return nil, err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 	p := &RTKPlan{dir: dir, state: filepath.Join(stateDir, "rtk", digest(dir)+".json"), files: map[string]projectSnapshot{}, owned: receipt{}}
 	if b, err := os.ReadFile(p.state); err == nil {
 		p.prior = string(b)

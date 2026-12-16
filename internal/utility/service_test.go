@@ -31,14 +31,14 @@ func fixture(t *testing.T, handler http.HandlerFunc) Service {
 func TestFreeSelectionAndPrivacy(t *testing.T) {
 	s := fixture(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/models" {
-			io.WriteString(w, candidates)
+			_, _ = io.WriteString(w, candidates)
 			return
 		}
 		b, _ := io.ReadAll(r.Body)
 		if r.URL.Path != "/chat/completions" || !strings.Contains(string(b), `"model":"flash:free"`) || strings.Contains(string(b), "/private") || strings.Contains(string(b), `"tools"`) || !strings.Contains(string(b), "test-repo") {
 			t.Errorf("unexpected payload %s", b)
 		}
-		fmt.Fprint(w, `{"choices":[{"message":{"content":"Fix resizing in chat"},"finish_reason":"stop"}]}`)
+		_, _ = fmt.Fprint(w, `{"choices":[{"message":{"content":"Fix resizing in chat"},"finish_reason":"stop"}]}`)
 	})
 	c := Defaults()
 	out, err := s.Run(t.Context(), c, Enhance, "fix chat", "/private/test-repo")
@@ -71,10 +71,10 @@ func TestFailures(t *testing.T) {
 	for _, text := range []string{`{"content":"/quit"}`, `{"content":"bad\u001b[31m"}`, `{"content":"ok","tool_calls":[{}]}`, `{"content":""}`, `{"content":"@other task"}`} {
 		s := fixture(t, func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path == "/models" {
-				fmt.Fprint(w, candidates)
+				_, _ = fmt.Fprint(w, candidates)
 				return
 			}
-			fmt.Fprintf(w, `{"choices":[{"message":%s,"finish_reason":"stop"}]}`, text)
+			_, _ = fmt.Fprintf(w, `{"choices":[{"message":%s,"finish_reason":"stop"}]}`, text)
 		})
 		if _, err := s.Run(t.Context(), Defaults(), Enhance, "fix", ""); err == nil {
 			t.Fatal(text)

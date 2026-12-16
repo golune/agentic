@@ -188,9 +188,7 @@ func (i *Inspector) Inspect(ctx context.Context, c Context) (*Snapshot, error) {
 	}
 	snap.Remotes = remotes
 	if tags, err := c.Run(ctx, "tag", "--list"); err == nil {
-		for _, line := range splitLines(tags) {
-			snap.Tags = append(snap.Tags, line)
-		}
+		snap.Tags = append(snap.Tags, splitLines(tags)...)
 	}
 	if stash, err := c.Run(ctx, "stash", "list", "--format=%gd"); err == nil {
 		snap.Stashes = len(splitLines(stash))

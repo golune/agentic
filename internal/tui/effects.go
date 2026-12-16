@@ -147,7 +147,7 @@ func (m *Model) trails(scr uv.Screen, area image.Rectangle) {
 		}
 		glyphs, fg := m.signalStyle(t.kind)
 		cycle := []rune(glyphs)
-		progress := 1 - math.Pow(1-age, 2)
+		progress := 1 - (1-age)*(1-age)
 		length := 5
 		if m.level() == 3 {
 			length = 10
@@ -199,7 +199,7 @@ func (m *Model) visualizer(scr uv.Screen, left, width int) {
 		v := .5 + .5*math.Cos(phase)
 		ch := seq[(int(m.motion.t*14)+i)%len(seq)]
 		if kind == "completed" {
-			v = math.Pow(v, 3)
+			v = v * v * v
 		}
 		scr.SetCell(left+i, 0, &uv.Cell{Content: string(ch), Width: 1, Style: uv.Style{Fg: blend(m.colors.Surface, fg, .12+.88*v)}})
 	}

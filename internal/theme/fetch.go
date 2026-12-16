@@ -310,7 +310,7 @@ func buildFetch(a *Artwork) *fetchModel {
 					}
 					for k := range layers {
 						t := float32(k)/float32(layers-1) - .5
-						p := fetchPoint{x: ox, y: oy, z: t * 2 * zr, side: !(k == 0 || k == layers-1)}
+						p := fetchPoint{x: ox, y: oy, z: t * 2 * zr, side: k != 0 && k != layers-1}
 						switch k {
 						case 0:
 							p.nx, p.ny, p.nz = gnx[row][col], gny[row][col], -gnz[row][col]

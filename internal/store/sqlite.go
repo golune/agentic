@@ -64,7 +64,7 @@ func Open(dir string) (*Store, error) {
 func (s *Store) Close() {
 	for _, db := range []*sql.DB{s.Sessions, s.Rooms, s.History} {
 		if db != nil {
-			db.Close()
+			_ = db.Close()
 		}
 	}
 }
@@ -81,7 +81,7 @@ func (c connector) Connect(context.Context) (driver.Conn, error) {
 		return nil, err
 	}
 	if err := secureDatabaseFiles(c.path); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, err
 	}
 	return conn, nil
@@ -138,7 +138,7 @@ func openDB(path string) (*sql.DB, error) {
 		return nil, err
 	} else {
 		if err = file.Chmod(0o600); err != nil {
-			file.Close()
+			_ = file.Close()
 			return nil, err
 		}
 		if err = file.Close(); err != nil {
@@ -151,11 +151,11 @@ func openDB(path string) (*sql.DB, error) {
 	db.SetMaxOpenConns(4)
 	db.SetMaxIdleConns(2)
 	if err := db.Ping(); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, err
 	}
 	if err := secureDatabaseFiles(path); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, err
 	}
 	return db, nil
@@ -254,7 +254,7 @@ func (s *Store) LoadSessions(limit int) ([]SessionRecord, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []SessionRecord
 	for rows.Next() {
 		var r SessionRecord
@@ -272,7 +272,7 @@ func (s *Store) SaveSessions(records []SessionRecord) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	for i, r := range records {
 		_, err := tx.Exec(`INSERT INTO sessions
 			(id, uuid, title, agent_id, agent_name, executable, cwd, model, untitled, agent_session, pty_session, position, updated_at)
@@ -310,7 +310,7 @@ func (s *Store) LoadRooms() ([]RoomRecord, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []RoomRecord
 	for rows.Next() {
 		var r RoomRecord
@@ -328,7 +328,7 @@ func (s *Store) SaveRooms(records []RoomRecord) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	keep := make([]any, 0, len(records))
 	for _, r := range records {
 		_, err := tx.Exec(`INSERT INTO rooms (id, uuid, title, recipe, updated_at)
@@ -359,7 +359,7 @@ func (s *Store) LoadHistory(kind, id string) ([]session.Message, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	var out []session.Message
 	for rows.Next() {
 		var data []byte
@@ -381,7 +381,7 @@ func (s *Store) SaveHistory(kind, id string, messages []session.Message) error {
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.Exec(`INSERT INTO histories (kind, id, updated_at) VALUES (?, ?, strftime('%s','now'))
 		ON CONFLICT(kind, id) DO UPDATE SET updated_at=excluded.updated_at`, kind, id); err != nil {
 		return err

@@ -129,7 +129,7 @@ func Parse(data []byte, path string) (Definition, error) {
 		return Definition{}, &ValidationError{Source: path, Message: "id must be at most 64 characters"}
 	}
 	for _, r := range id {
-		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' && r != '_' {
 			return Definition{}, &ValidationError{Source: path, Message: fmt.Sprintf("id %q may only use lowercase letters, digits, - and _", id)}
 		}
 	}
