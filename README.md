@@ -21,6 +21,8 @@
 
 Agentic runs multiple coding CLIs in one full-screen terminal dashboard. Each session has an independent process, directory, model setting, draft and output. You can leave the dashboard and reconnect from another terminal on the same machine.
 
+Agentic is an independent project maintained at [github.com/golune/agentic](https://github.com/golune/agentic). Its Go module is `github.com/golune/agentic`. Kilo Code and Kilo Gateway are optional third-party integrations, not the project's identity or owner.
+
 [Captured terminal frames](docs/frames.md) · [Git integration](docs/git.md) · [Architecture audit](docs/audit.md) · [License and credits](#licensing-and-acknowledgments)
 
 ## Contents
@@ -57,20 +59,15 @@ CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o agentic ./cmd/agentic
 ./agentic
 ```
 
-For a user-local installation, run `go install ./cmd/agentic` and put `$(go env GOPATH)/bin` on PATH if you haven't set GOBIN. The reference checkout is optional. The application has no browser or JavaScript runtime dependency. Individual agents may have their own requirements.
+For a user-local installation from the canonical repository, run `go install github.com/golune/agentic/cmd/agentic@latest`; from a checkout, `go install ./cmd/agentic` also works. Put `$(go env GOPATH)/bin` on PATH if you haven't set GOBIN. The reference checkout is optional. The application has no browser or JavaScript runtime dependency. Individual agents may have their own requirements.
 
 Read the [manual](man/agentic.1) with `man ./man/agentic.1`. Install it with `make install-man PREFIX="$HOME/.local"`. When upgrading, finish any running work and close the old supervisor before using new room commands. It exits automatically after all agents and dashboards close.
 
 ![Agentic dashboard with fixture agents](docs/frames/home.png)
 
-<details>
-<summary>Character artwork credits and licensing</summary>
-
-Hatsune Miku, Kagamine Rin and Kagamine Len © Crypton Future Media, Inc. 2007. Character use under the [Piapro Character License](https://piapro.jp/license/pcl). GUMI © INTERNET Co., Ltd. Character use under [INTERNET's character guidelines](https://www.ssw.co.jp/products/vocal/character_guideline.html). See [artwork terms and credits](ARTWORK.md).
+Hatsune Miku, Kagamine Rin and Kagamine Len © Crypton Future Media, Inc. 2007. These fan animations depict Crypton Future Media, Inc.'s characters under the [Piapro Character License](https://piapro.jp/license/pcl). GUMI (Megpoid) © INTERNET Co., Ltd.; character use under [INTERNET's character guidelines](https://www.ssw.co.jp/products/vocal/character_guideline.html). See [artwork terms and credits](ARTWORK.md).
 
 Kasane Teto © 線, 小山乃舞世 and TWINDRILL. Character use under the [Kasane Teto character terms](https://kasaneteto.jp/guideline/character.html), which adapt the [Piapro Character License](https://piapro.jp/license/pcl) with Teto-specific amendments. See the [official guidance](https://kasaneteto.jp/guideline/) and [artwork terms and credits](ARTWORK.md).
-
-</details>
 
 ## Dashboard
 
@@ -186,6 +183,8 @@ All visual styling flows through [internal/theme](internal/theme): built-in and 
 | Rin | Portal | Len |
 |---|---|---|
 | ![Rin](docs/frames/rin.png) | ![Golden portal](docs/frames/portal.png) | ![Len](docs/frames/len.png) |
+
+Kagamine Rin and Kagamine Len © Crypton Future Media, Inc. 2007. Fan artwork under the [Piapro Character License](https://piapro.jp/license/pcl). See [ARTWORK.md](ARTWORK.md).
 
 Character art appears on the dashboard at 72 × 17 or larger. Smaller layouts keep all three tabs and give the available space to the list. Reduced motion makes tab changes immediate and holds each character theme on a still frame, with Rin shown for Kagamine.
 
@@ -362,8 +361,8 @@ Click **⚙ Settings** on the dashboard or below **Dashboard** in the sidebar, o
 * `internal/adapters` declares protocol and launch capabilities. Supervisor protocol handlers translate ACP and Codex events into session snapshots. The UI selects a presentation by capability. Integrations are compiled in.
 * A detached copy of the same binary owns processes and communicates via a private Unix socket. It inherits the environment of the dashboard that started it. It exits after five seconds with no clients or live agents. All clients viewing a PTY share its dimensions and input.
 * Each PTY has one reader and a Charm CVT terminal emulator. Only the selected grid is transferred, with output bursts coalesced at roughly 32 ms. Alternate-screen agents own their internal scrollback. Structured messages use Glamour and Chroma with cached completed blocks.
-* User settings live in `$XDG_CONFIG_HOME/agentic/agentic.json` (normally `~/.config/agentic/agentic.json`). The old project-local file is ignored. `socket_dir` defaults to `~/.local/state/agentic/run` and must be private (0700). It holds the socket and launch metadata for up to 20 recent sessions. Configure `output_buffer_max_lines` from 1 to 10,000 (default 10,000) before starting the supervisor. This bounds each PTY history ring. The live emulator is capped at 500 × 200 cells. Structured history retains up to 128 messages, roughly 256 KiB, with 64 KiB per message.
-* Live conversations, approvals and saved drafts stay in supervisor memory. **Restarting or relaunching creates a fresh agent process.** Recent metadata does not restore the agent's underlying thread. Agents may keep their own histories. A reboot or logout that terminates user processes ends supervision.
+* User settings live in `$XDG_CONFIG_HOME/agentic/agentic.json` (normally `~/.config/agentic/agentic.json`). The old project-local file is ignored. Session metadata, room definitions and structured transcripts persist in private SQLite databases (`sessions.db`, `rooms.db`, `history.db`) under Agentic's XDG data directory; pending approvals and drafts stay in supervisor memory. `socket_dir` defaults to `~/.local/state/agentic/run` and must be private (0700). It holds the socket and launch metadata for up to 20 recent sessions. Configure `output_buffer_max_lines` from 1 to 10,000 (default 10,000) before starting the supervisor. This bounds each PTY history ring. The live emulator is capped at 500 × 200 cells. Structured history retains up to 128 messages, roughly 256 KiB, with 64 KiB per message.
+* **Restarting or relaunching creates a fresh agent process.** Recent metadata and Agentic's saved transcripts do not restore the external agent's underlying thread; agents may keep their own histories. A reboot or logout that terminates user processes ends supervision.
 
 ## Verification and performance
 
@@ -401,7 +400,7 @@ Isolated real CLI checks covered Kilo's mouse-driven command list and Codex's al
 
 ## Licensing and acknowledgments
 
-Agentic is an independent, source-available orchestration environment currently distributed free of charge, without a paid Agentic product or hosted service.. It is not itself a coding agent, and it does not bundle, replace or require the agents it integrates. Crush is one optional PTY integration: users can run Crush directly, through Agentic, or alongside other agents. Agentic does adapt some Crush UI components; those contributions and the independent supervision, discovery, room, utility and Git code are documented separately in the [licensing audit](docs/licensing.md).
+Agentic is an independent, source-available orchestration environment currently distributed free of charge, without a paid Agentic product or hosted service. It is not itself a coding agent, and it does not bundle, replace or require the agents it integrates. Crush is one optional PTY integration: users can run Crush directly, through Agentic, or alongside other agents. Agentic does adapt some Crush UI components; those contributions and the independent supervision, discovery, room, utility, Git and local SQLite code are documented separately in the [licensing audit](docs/licensing.md).
 
 The primary software license is **[FSL-1.1-MIT](LICENSE)**. It grants rights for a Permitted Purpose, which is any purpose other than a Competing Use. A Competing Use is making the Software available to others in a commercial product or service that substitutes for the Software, substitutes for another qualifying product or service, or offers the same or substantially similar functionality. Agentic is currently distributed free of charge with no paid Agentic product or hosted service. That is a factual description of the current distribution, not a legal conclusion that every possible use is outside Competing Use. The [FSL overview](https://fsl.software/) and the [licensing audit](docs/licensing.md) explain the distinction and the remaining uncertainties.
 
@@ -422,7 +421,9 @@ Agentic adds independent multi-agent supervision, reconnectable sessions, agent 
 
 Keep the [license](LICENSE), [attribution and version inventory](NOTICE), [upstream license](third_party/crush/LICENSE.md) and [third-party license texts](THIRD_PARTY_NOTICES.txt) with source and binary distributions. Retain copyright notices and check the terms of each component.
 
-Include [ARTWORK.md](ARTWORK.md) with the character themes and screenshots. The character depictions have separate terms from the software. Crypton's Piapro Character License covers qualifying non-commercial fan creations. INTERNET permits qualifying free fan distribution of GUMI by individuals and fan circles. Organizations need separate permission. These rights do not expand when software becomes MIT-licensed.
+Include [ARTWORK.md](ARTWORK.md) with the character themes and screenshots. The character depictions have separate terms from the software. Crypton's Piapro Character License covers qualifying non-commercial fan creations. INTERNET permits qualifying free non-commercial fan distribution of GUMI by individuals and fan circles; organizations and commercial or promotional uses need separate permission. Kasane Teto has its own terms adopting the PCL form with Teto-specific amendments. These rights do not expand when software becomes MIT-licensed.
+
+The portal effect is procedural code. Historical notes record an unidentified third-party animated clip as a motion reference; no clip, frame or branding asset is retained in the repository or history. See [ARTWORK.md](ARTWORK.md) and the [licensing audit](docs/licensing.md).
 
 </details>
 
