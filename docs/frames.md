@@ -6,9 +6,15 @@ the resulting cells in DejaVu Sans Mono, without the hardware cursor.
 The simulated messages and CLI names demonstrate routing and layout.
 
 Hatsune Miku, Kagamine Rin and Kagamine Len © Crypton Future Media, Inc.
-2007. Character use under the [Piapro Character License](https://piapro.jp/license/pcl).
-GUMI © INTERNET Co., Ltd. Kasane Teto by 線, 小山乃舞世 and TWINDRILL.
-See [separate artwork terms](../ARTWORK.md).
+2007. These fan animations depict Crypton Future Media, Inc.'s characters under
+the [Piapro Character License](https://piapro.jp/license/pcl). GUMI (Megpoid)
+© INTERNET Co., Ltd. Kasane Teto © 線, 小山乃舞世 and TWINDRILL. See
+[separate artwork terms](../ARTWORK.md).
+
+All captures were generated from terminal cells. The PNG files contain only
+image data and a background color chunk; no EXIF, text metadata, footage or
+font files are embedded. Screenshots that include a character remain subject
+to the corresponding character terms in [ARTWORK.md](../ARTWORK.md).
 
 ## Hatsune Miku startup and welcome at 96 × 24
 

@@ -109,6 +109,12 @@ with each of the following conditions:
   public order and morals.
 - **Guidelines (PCL Article 3.2(6)).** Agentic intends to follow the Crypton
   character guidelines and the credit guidance referenced in Article 3.4.
+  The [Crypton FAQ](https://piapro.jp/faq) states that making a game or other
+  program with Crypton's characters is not restricted beyond compliance with
+  the PCL and the character guidelines. Crypton's guidelines also require
+  an individual contract for any corporate use, for-profit use by an
+  individual or unincorporated group (including advertising, promotion and
+  publicity), and non-commercial use beyond hobby or school-education scale.
 - **Credit display (PCL Article 3.3).** Agentic displays the character
   credits in this document and in [README.md](README.md), [NOTICE](NOTICE) and
   the relevant screenshot pages, in a reasonably visible and clear manner
@@ -122,11 +128,19 @@ with each of the following conditions:
   Agentic does not infringe third-party intellectual property through the
   embedding.
 
-3.4. **Credit guidance.** The PCL calls for a display affixed to derivative
-works in accordance with the guidelines. Agentic therefore includes the
-character names and Crypton credit lines in this document, in the README's
-artwork block and in `NOTICE`. The applicable guidance is published at
-[Piapro's character guidelines](https://piapro.jp/license/character_guideline).
+3.4. **Credit guidance.** PCL Article 3.3 and the current
+[Crypton character guidelines](https://piapro.jp/license/character_guideline)
+(Japanese text updated 2026-03-10) call for a PCL credit on the work or its
+description in a reasonably visible manner. The guidance identifies four
+elements: a statement that the work is used under the PCL, the PCL URL, the
+character name, and Crypton Future Media's company name. Agentic provides a
+credit with all four elements in this document, in the README artwork credit
+block and image captions, in [docs/frames.md](docs/frames.md), and in
+`NOTICE`: a statement that the fan animations depict Hatsune Miku, Kagamine
+Rin and Kagamine Len under the Piapro Character License, the PCL URL
+<https://piapro.jp/license/pcl>, the character names, and Crypton Future
+Media, Inc. The PCL calls this a reasonable-effort display; Agentic also
+makes the credit visible rather than hiding it behind collapsed text.
 
 3.5. **No CC BY-NC claim.** Crypton separately offers
 [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/) for specified
@@ -167,10 +181,14 @@ third-party rights. Agentic operates within this permission as follows:
   GUMI are published as free fan material. No fee is charged for access to
   them, and they are not used for advertising, sponsorship, promotion or
   other commercial benefit.
-- **Use cases.** Agentic's free online distribution and self-made application
-  fall within the individual fan examples published at the [INTERNET use
-  cases page](https://www.ssw.co.jp/products/character_usecase/), subject to
-  all limitations in the guidelines.
+- **Use cases.** INTERNET's [individual and doujin use cases](https://www.ssw.co.jp/products/character_usecase/)
+  list free internet distribution of self-made works, self-made games and
+  apps distributed on app stores as possible individual uses, subject to all
+  limitations in the guidelines. Agentic's free non-commercial distribution
+  of its self-made application is evaluated against those examples. The use
+  cases also say any use by a corporation requires prior inquiry, and a
+  sponsorship contract involving a corporation requires prior inquiry even
+  for an individual.
 - **Image, public order and third-party rights.** The GUMI theme depicts the
   character in a non-derogatory, non-obscene pose and does not inherently
   infringe third-party rights. It contains no third-party music, audio,
@@ -180,16 +198,20 @@ third-party rights. Agentic operates within this permission as follows:
   the character, and does not use the character as a costume.
 
 4.4. **Uses requiring separate permission (guideline Article 3).** INTERNET
-requires separate prior permission for commercial use, for tangible or
-three-dimensional objects and costumes, and for publication or distribution
-by a company or other organization. For purposes of the guidelines,
-"commercial" includes obtaining consideration from a third party and obtaining
-a benefit through promotion or otherwise, whether or not consideration is
-charged. Agentic is not a commercial offering, does not sell the Artwork, and
-does not present itself as an organization. If distribution changes to an
-organization, involves compensation, sponsorship or promotion, or otherwise
-falls outside the individual non-commercial permission, the distributor must
-obtain separate permission from INTERNET through its [licensing contact](https://www2.ssw.co.jp/qsales/qlicense.asp)
+requires separate prior permission for commercial use and for publication or
+distribution by a company or other organization. Guideline Article 3(2)
+addresses tangible objects, three-dimensional objects and costumes; its note
+permits qualifying non-commercial use by individuals within the guideline
+without prior inquiry, while use outside that scope requires separate
+permission. For purposes of the guidelines, "commercial" includes obtaining
+consideration from a third party in tangible, image or software works and
+obtaining a benefit through promotion or otherwise, whether or not
+consideration is charged. Agentic is not a commercial offering, does not sell
+the Artwork, does not make physical items, and does not present itself as an
+organization. If distribution changes to an organization, involves
+compensation, sponsorship or promotion, or otherwise falls outside the
+individual non-commercial permission, the distributor must obtain separate
+permission from INTERNET through its [licensing contact](https://www2.ssw.co.jp/qsales/qlicense.asp)
 before publishing or distributing the Artwork. A free download alone does not
 establish eligibility for a use that requires separate permission.
 
@@ -236,12 +258,11 @@ permitted, without separate permission, individual illustrations posted by
 the creator on social media; personally made goods, manga and illustration
 collections distributed at doujin events or through print-on-demand services;
 personally made videos posted to video sites and monetized; and personally
-made cosplay costumes and cosplay. Figures, dolls, plush toys and similar
-physical items displayed or sold at events require a copyright-use permission
-application to the circle whether free or paid. Works that are markedly
-contrary to public order and morals — including violence, gambling, crime
-and prostitution, and uses that cause widespread discomfort, encourage
-criminal acts or disturb public morals — are prohibited.
+made cosplay costumes and cosplay. Figures, dolls, plush toys, doll clothing and modification parts require a
+copyright-use permission application to the circle whether free or paid.
+Works that are markedly contrary to public order and morals — including
+violence, gambling, crime and prostitution, and uses that cause widespread
+discomfort, encourage criminal acts or disturb public morals — are prohibited.
 
 5.5. **How Agentic operates.** Agentic is an independent, free, non-commercial
 fan project. Its Teto theme is an original procedural pixel animation created
@@ -256,18 +277,43 @@ verify their own compliance with the Teto character terms and guidance,
 including any separate rights of other artists, before reusing or
 redistributing the Teto depictions.
 
+5.6. **Software and repository distribution.** Teto's official character
+terms expressly list illustrations, goods, videos and cosplay, and adopt the
+PCL form for pictures, CG, figures, cosplay and performance. They do not
+expressly mention software applications, source repositories or GitHub
+distribution. Agentic relies on its free individual non-commercial fan use
+and original procedural illustration; it does not claim an express software
+distribution permission from the Teto circle. If this project moves to an
+organization, commercial promotion, paid distribution or a scope that may
+exceed the guidelines, obtain rights-holder confirmation or professional
+legal advice before distributing the Teto artwork.
+
 ## Article 6 — Portal effect and third-party references
 
-6.1. The Kagamine theme's portal effect uses original geometry and colors
-drawn in code. A third-party animated television clip bearing an Adult Swim
-mark informed the vortex motion.
+6.1. The Kagamine theme's portal effect is implemented as procedural Go code
+in `internal/theme/kagamine.go`. Historical project notes recorded that an
+unidentified third-party animated television clip bearing an Adult Swim mark
+informed the vortex motion. The repository records no clip title, creator,
+URL or frame, retains no clip or GIF asset, and contains no GIF file in any
+reachable or unreachable committed tree. The exact clip therefore cannot be
+identified from repository evidence.
 
-6.2. Agentic claims no rights in that clip, its choreography, the Adult Swim
+6.2. The implementation draws its own elliptical spiral shading, ring
+geometry, colors, orbiting particles and scaling/rotation transition in code;
+it does not embed footage, frames, logos, trademarks or other identifiable
+assets from the clip. The earlier notes are treated as an unverified motion
+reference, not a license or an admission that protected expression was
+copied. Whether the choreography is similar to protected expression in the
+unidentified clip cannot be verified without the clip itself.
+
+6.3. Agentic claims no rights in the clip, its choreography, the Adult Swim
 mark or any related branding. No affiliation, endorsement or sponsorship by
 the clip's owners or Adult Swim is claimed or implied. The reference is
-recorded for provenance and transparency. Before any distribution that
-relies on protected expression in that reference, the distributor must verify
-its provenance and any needed permission independently.
+recorded for provenance and transparency. If the clip is later identified,
+compare the implementation with it and replace the effect with an
+independently designed alternative if the comparison shows copied protected
+expression. Before any distribution relying on protected expression in that
+reference, verify its provenance and any needed permission independently.
 
 ## Article 7 — Procedural and fetch artwork
 
@@ -297,8 +343,11 @@ notices with copies of the Software.
 8.1. The captured terminal frames in [docs/frames](docs/frames) and previews
 embedded in [README.md](README.md) and other documentation were generated
 from local fixture runs with DejaVu Sans Mono. They contain rendered glyphs,
-with no font files attached. Screenshots that include a character depiction
-remain subject to the corresponding Character Terms in Articles 3–5.
+with no font files attached. All 20 PNG files were checked: they contain only
+PNG image, background-color and end chunks, with no EXIF, text metadata,
+official artwork, footage or branding assets. Screenshots that include a
+character depiction remain subject to the corresponding Character Terms in
+Articles 3–5.
 
 8.2. [ARTWORK.md](ARTWORK.md) must accompany the character themes, rendered
 frames and screenshots wherever they appear, including in source and binary

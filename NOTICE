@@ -63,9 +63,21 @@ Charmbracelet, Inc. and its copyright notice is retained in LICENSE. For
 original Agentic contributions, LICENSE adds a separate notice for Agentic
 Contributors; that addition does not claim ownership of Crush material, and
 the retained Charmbracelet notice does not claim ownership of original
-Agentic contributions. The precise legal identity of the party offering
-original Agentic contributions under the FSL is a documentation matter to
-confirm before public release.
+Agentic contributions.
+
+Repository evidence: all 309 reachable commits at HEAD 6fb19de are authored
+and committed by golune <wizard@cuck.stream>, and the configured remote is
+golune/agentic. The tree contains no CONTRIBUTING file, contributor license
+agreement, copyright assignment or other authorization document. The
+pre-rewrite history used Agentic <agentic@local> metadata and is not part of
+the reachable branch, so commit authorship alone does not establish legal
+copyright ownership or authority to license. The exact legal person or entity offering original Agentic
+contributions under the FSL is unresolved. Before public release, the
+maintainer must confirm that identity and authority and document how future
+external contributions are licensed and attributed; until then, external
+contributions should not be accepted as covered by the existing notice.
+See docs/licensing.md for the proposed clarification wording and the full
+history review.
 
 Crush
 -----
@@ -148,7 +160,8 @@ Character and illustration credits
 Hatsune Miku, © Crypton Future Media, Inc. 2007
 Kagamine Rin, © Crypton Future Media, Inc. 2007
 Kagamine Len, © Crypton Future Media, Inc. 2007
-Character use in these fan animations under the Piapro Character License
+These fan animations depict Crypton Future Media, Inc.'s characters under
+the Piapro Character License (PCL).
 https://piapro.jp/license/pcl
 https://piapro.net/intl/en_for_creators.html
 https://piapro.jp/license/character_guideline
@@ -186,15 +199,19 @@ Character Owner is claimed.
   violating public order and morals, or infringing third-party rights.
   Agentic operates as a free individual fan project without charge,
   promotion or commercial benefit, and does not make physical merchandise
-  or costumes. Commercial uses, organizational uses and tangible or
-  three-dimensional items require separate prior permission from INTERNET.
+  or costumes. INTERNET's guideline permits qualifying non-commercial
+  physical works by individuals and fan circles within its scope without
+  prior inquiry; commercial uses, organizational uses and physical works
+  outside that scope require separate prior permission from INTERNET.
 - **Kasane Teto.** Teto is credited to 線, 小山乃舞世 and TWINDRILL and is
   governed by Teto's own character terms and guidance, which adopt the form
   of the PCL with Teto-specific amendments. Other characters' licenses do
   not govern Teto. Agentic uses an original procedural animation, charges no
   fee, makes no physical items, ships no audio or voicebank, and does not
-  produce antisocial content. Teto's terms control; users and distributors
-  must verify their own compliance.
+  produce antisocial content. Teto's character terms do not expressly
+  mention software or source repositories; Teto's terms control, and the
+  maintainer should obtain rights-holder confirmation or legal advice before
+  relying on them for commercial, organizational or other changed use.
 
 See docs/licensing.md for the asset review, including screenshots and
 the portal effect.
@@ -203,19 +220,20 @@ Go and third-party components
 -----------------------------
 
 Redistribute THIRD_PARTY_NOTICES.txt alongside this NOTICE and LICENSE.
-That file contains the dependency texts, Go notices, the CVT NOTICE,
-and supplemental data, font and component notices. Each dependency
-retains its own license; no third-party component is relicensed by
-Agentic's root grant. Redistributors must carry the applicable copyright,
-permission and disclaimer texts, the Go patent grants, Unicode notices,
-the font's OFL and applicable non-endorsement conditions, and the CVT
-Apache-2.0 LICENSE and NOTICE. See go.mod and go.sum for the dependency
-pins.
+That file contains all 43 linked module license texts, Go notices, the CVT
+NOTICE, the modernc/SQLite notices and inherited third-party texts, and
+supplemental data, font and component notices. Each dependency retains its
+own license; no third-party component is relicensed by Agentic's root
+grant. Redistributors must carry the applicable copyright, permission and
+disclaimer texts, the Go patent grants, Unicode notices, the font's OFL and
+applicable non-endorsement conditions, the CVT Apache-2.0 LICENSE and
+NOTICE, and the modernc.org/libc, modernc.org/memory, modernc.org/mathutil
+and SQLite notices. See go.mod and go.sum for the dependency pins.
 
 Go standard library and runtime, go1.27.3 — BSD-3-Clause and PATENTS
 https://github.com/golang/go/tree/go1.27.3
 
-Go module inventory (Linux amd64)
+Go module inventory (Linux amd64, 43 linked modules)
 
 charm.land/bubbles/v2 v2.2.1 — MIT
     https://github.com/charmbracelet/bubbles
@@ -277,6 +295,12 @@ github.com/creack/pty v1.1.24 — MIT
 github.com/dlclark/regexp2 v1.11.0 — MIT
     https://github.com/dlclark/regexp2
 
+github.com/dustin/go-humanize v1.1.0 — MIT
+    https://github.com/dustin/go-humanize
+
+github.com/google/uuid v1.6.0 — BSD-3-Clause
+    https://github.com/google/uuid
+
 github.com/gorilla/css v1.0.1 — BSD-3-Clause
     https://github.com/gorilla/css
 
@@ -294,6 +318,9 @@ github.com/microcosm-cc/bluemonday v1.0.27 — BSD-3-Clause
 
 github.com/muesli/cancelreader v0.2.2 — MIT
     https://github.com/muesli/cancelreader
+
+github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec — BSD-3-Clause
+    https://github.com/remyoudompheng/bigfft
 
 github.com/rivo/uniseg v0.4.7 — MIT
     https://github.com/rivo/uniseg
@@ -316,7 +343,7 @@ github.com/zeebo/xxh3 v1.1.0 — BSD-2-Clause
 golang.org/x/net v0.39.0 — BSD-3-Clause and PATENTS
     https://go.googlesource.com/net
 
-golang.org/x/sync v0.22.0 — BSD-3-Clause and PATENTS
+golang.org/x/sync v0.24.0 — BSD-3-Clause and PATENTS
     https://go.googlesource.com/sync
 
 golang.org/x/sys v0.50.0 — BSD-3-Clause and PATENTS
@@ -325,23 +352,47 @@ golang.org/x/sys v0.50.0 — BSD-3-Clause and PATENTS
 golang.org/x/text v0.24.0 — BSD-3-Clause and PATENTS
     https://go.googlesource.com/text
 
+modernc.org/libc v1.80.1 — BSD-3-Clause (includes Go, musl libc, go-netdb and NixOS/nixpkgs notices)
+    https://modernc.org/libc
+
+modernc.org/mathutil v1.7.1 — BSD-3-Clause (includes mersenne notice)
+    https://modernc.org/mathutil
+
+modernc.org/memory v1.12.1 — BSD-3-Clause (includes LICENSE-GO, LICENSE-MMAP-GO and LICENSE-LOGO reference)
+    https://modernc.org/memory
+
+modernc.org/sqlite v1.64.0 — BSD-3-Clause; SQLite 3.54.1 public domain (sqlite-vec MIT notice retained from module)
+    https://modernc.org/sqlite
+
 Additional upstream material
 ----------------------------
 
-Chroma includes Pygments-derived styles and lexers and a Liberation Mono
-font in its SVG formatter. The latter has its own SIL OFL 1.1 notice.
+Chroma includes Pygments-derived styles and lexers, and its SVG formatter
+(linked by the build) carries a Liberation Mono font header with its own
+SIL OFL 1.1 notice. The Pygments BSD-2-Clause notice and AUTHORS are
+included; exact historical Pygments import revisions are not established
+by Chroma v2.14.0.
 https://github.com/alecthomas/chroma/tree/v2.14.0
-https://github.com/pygments/pygments/tree/2.18.0 (BSD-2-Clause notice)
+https://github.com/pygments/pygments/tree/2.18.0 (reference notice)
 https://github.com/liberation-fonts/liberation-fonts
 
-regexp2 credits the .NET regular expression engine (MIT) and Go.
+regexp2 is a port of the .NET regular expression engine and also borrows
+from Go. Its MIT license and the Microsoft Reference Source MIT notice are
+included.
 https://github.com/dlclark/regexp2/tree/v1.11.0
 https://github.com/microsoft/referencesource
 
-Unicode data used by text segmentation, emoji and width libraries
+Unicode data used by text segmentation, emoji and width libraries is
+covered by the Unicode License v3 and the earlier Unicode notice included
+in THIRD_PARTY_NOTICES.txt.
 https://www.unicode.org/license.txt
 https://spdx.org/licenses/Unicode-DFS-2016.html
 
-The Pygments and Microsoft notices are provided as additional credits.
-Exact original import revisions are not established by the consuming
-modules. The source version for the font notice is Chroma v2.14.0.
+modernc.org/libc carries Go, musl libc, go-netdb and NixOS/nixpkgs notices
+in its LICENSE-3RD-PARTY.md (reproduced in THIRD_PARTY_NOTICES.txt).
+modernc.org/memory carries LICENSE-GO, LICENSE-MMAP-GO and a LICENSE-LOGO
+attribution reference; modernc.org/mathutil carries the mersenne LICENSE;
+modernc.org/sqlite embeds SQLite 3.54.1 under its public-domain dedication
+and carries a sqlite-vec MIT notice (the vec package is not imported by
+Agentic). The SQLite and sqlite-vec texts are included in
+THIRD_PARTY_NOTICES.txt.
