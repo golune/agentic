@@ -4,7 +4,7 @@
                               Nova                  idle  14:07:23  ❯ You
   SESSIONS                    ACP · Architect             @North Check the release build
  ◆ Launch
-   idle · 3 members           North              working  14:07:24  ◆ North
+   idle · 3 members           North            completed  14:07:24  ◆ North
                               RPC · Reviewer                I’ll check the build and run the tests.
 
                               Shell                  PTY  14:07:25  ▸ Command  F6
@@ -13,14 +13,14 @@
                                                           14:07:27  ↳ Result
                                                           ok   example.org/workspace
 
-                                                          14:07:28  ✗ Inspect
-                                                            tool · failed
-                                                            Tool:
-                                                              tool
-                                                            Status:
-                                                              failed
-                                                            Error:
-                                                              fixture error
+                                                          14:07:28  ✗ Read release notes
+                                                            read_file · failed
+                                                          CHANGELOG.md was not found
+
+
+
+
+
 
 
 

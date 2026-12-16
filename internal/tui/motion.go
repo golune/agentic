@@ -81,13 +81,13 @@ func (m *Model) animate() tea.Cmd {
 		if lvl == 1 {
 			fps = min(fps, 5)
 		}
-		if lvl == 2 {
+		if lvl == 2 && !m.matte() {
 			fps = min(fps, 12)
 		}
 	}
 	return m.motion.ensure(time.Second/time.Duration(fps), func() bool {
 		if m.git != nil {
-			return true
+			return m.git.loading || m.git.highlight > m.motion.t || m.motion.t < m.motion.awake
 		}
 		if m.dialog != nil && m.dialog.review != "" {
 			return false

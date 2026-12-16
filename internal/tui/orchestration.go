@@ -79,6 +79,10 @@ func (m *Model) manage() {
 	if r := m.selectedRoom(); r != nil {
 		opts = append([]choice{{"profile", "Members  ·  provider / model / roles"}, {"mode", "Orchestration  ·  " + r.Policy.Mode}, {"budget", "Limits and context"}, {"rename", "Rename " + session.Short(r.Title)}, {"duplicate", "Duplicate settings"}, {"archive", "Archive and stop"}, {"restore", "Restore offline members"}, {"delete", "Delete " + session.Short(r.Title)}}, opts...)
 	}
+	if s := m.current(); s != nil && s.Shared {
+		opts = append([]choice{{"activity", "Timeline  ·  requests and handoffs"}, {"members", "Address a participant  ·  F9"}}, opts...)
+	}
+	opts = append(opts, choice{"agent", "Integrations  ·  inspect installed and custom agents"}, choice{"utility", "Inference  ·  providers and models"}, choice{"about", "About Agentic  ·  licenses and credits"})
 	m.show("manage", "Workspace   /   F5", opts)
 }
 func (m *Model) selectedRoom() *session.Session {

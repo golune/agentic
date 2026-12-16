@@ -72,8 +72,8 @@ done
 	}
 	defer func() {
 		data, _ := os.ReadFile(filepath.Join(home, "pids"))
-		if n := len(strings.Fields(string(data))); n != 2 {
-			t.Errorf("expected exactly two launches, got %d", n)
+		if n := len(strings.Fields(string(data))); n != 3 {
+			t.Errorf("expected exactly three launches, got %d", n)
 		}
 	}()
 	for pass := 0; pass < 2; pass++ {
@@ -173,6 +173,22 @@ done
 				step("", "F2 menu")
 				step("\x1bOQ", "Agentic  /  Commands")
 				step("detach\r", "Start a session")
+				size(120, 28)
+				vt.Resize(120, 28)
+				cmd.Process.Signal(unix.SIGWINCH)
+				step("/room Studio\r", "/add an agent")
+				step("/add codex-pty\r", "Directory")
+				step("\rShell\x13", "Participants")
+				step("/ask @Shell\r", "Ready codex")
+				step("check\r", "reply check")
+				step("\x1b[18~", "Participants")
+				step("/ask @Shell review\r", "F8 deliver")
+				step("still-here\r", "reply still-here")
+				if strings.Contains(vt.String(), "reply review") {
+					t.Fatal("unreviewed PTY input")
+				}
+				step("\x1b[18~", "Participants")
+				step("/disband confirm\r", "Start a session")
 			} else {
 				step("", "Ready kilo 世界")
 				step("\x1bOQstop\r", "1 live")

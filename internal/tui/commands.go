@@ -63,6 +63,7 @@ var commands = append([]choice{
 	{"git", "Git dashboard and repository actions"},
 	{"clear", "Clear visible history"},
 	{"help", "Keyboard and commands"},
+	{"about", "Project, licenses and credits"},
 	{"quit", "Close dashboard"},
 }, collaboration...)
 
@@ -445,6 +446,9 @@ func (m *Model) command(name, arg string) tea.Cmd {
 			return func() tea.Msg { return resources(sessions) }
 		}
 		m.show(name, "Sessions · "+name, opts)
+	case "about":
+		m.inspect("Agentic · maintained by golune\nhttps://github.com/golune/agentic\n\nTerminal orchestration for independently installed agents.\n\nSource available under FSL-1.1-MIT. See LICENSE and NOTICE for permitted use and version-specific future grants. Includes adapted Crush UI components and the fetch renderer. Character rights and dependency terms are separate. See ARTWORK.md and THIRD_PARTY_NOTICES.txt.")
+		m.dialog.title = "About Agentic"
 	case "help":
 		m.show("help", "Agentic · F2 commands · F3 sessions", commands)
 	case "settings":

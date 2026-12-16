@@ -292,6 +292,18 @@ func (m *Model) renderToolCall(b *chatBlock, msg session.Message, open bool, wid
 	summaryLine := "  " + m.styled(theme.ComponentMuted, m.colors.Muted, false, clean(summary))
 	b.addLine(ansi.Truncate(summaryLine, max(1, width), "…"), sourceRow{header: true})
 
+	if !open && toolFailed(msg) {
+		detail := cleanToolText(msg.ToolError)
+		if detail == "" {
+			detail = cleanToolText(msg.ToolOutput)
+		}
+		if msg.ToolHasExit {
+			detail = fmt.Sprintf("Exit %d  %s", msg.ToolExitCode, detail)
+		}
+		if detail != "" {
+			b.body(paint(m.colors.Error, detail), detail, width, false)
+		}
+	}
 	if open {
 		if detail := toolDetailText(msg); detail != "" {
 			b.body(detail, detail, width, false)

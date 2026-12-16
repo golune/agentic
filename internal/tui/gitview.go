@@ -32,7 +32,7 @@ func (m *Model) gitSection(title string, width int) string {
 	}
 	rule := strings.Repeat("─", ruleWidth)
 	if rule != "" {
-		if m.level() >= 2 && !m.cfg.Config().QuietEffects {
+		if !m.matte() && m.level() >= 2 && !m.cfg.Config().QuietEffects {
 			rule = paint(m.glow(0), rule)
 		} else {
 			rule = paint(m.colors.Muted, rule)
@@ -124,7 +124,7 @@ func (m *Model) gitSparkline(width int, freq []git.DayCount) string {
 			idx = min(len(glyphs)-1, max(0, (d.Count*len(glyphs)-1)/maxCount))
 		}
 		glyph := string(glyphs[idx])
-		if m.level() >= 2 && !m.cfg.Config().QuietEffects {
+		if !m.matte() && m.level() >= 2 && !m.cfg.Config().QuietEffects {
 			phase := float64(i) * .55
 			b.WriteString(paint(m.glow(phase), glyph))
 		} else {
@@ -239,7 +239,7 @@ func (m *Model) gitLines(width int) []string {
 	}
 	// Animated repository indicator; static under reduced motion.
 	indicator := paint(m.colors.Primary, "●")
-	if m.level() >= 2 && !m.cfg.Config().QuietEffects {
+	if !m.matte() && m.level() >= 2 && !m.cfg.Config().QuietEffects {
 		indicator = paint(m.glow(0), "●")
 	}
 	if d.highlight > m.motion.t {
@@ -415,15 +415,15 @@ func (m *Model) overlayGit(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	d, c, l := m.git, m.colors, m.layout
 	r := l.modal
 	draw(scr, r, "")
-	tint(scr, r, m.compBG(theme.ComponentDialog, c.Surface), c.FG)
+	defer tint(scr, r, m.compBG(theme.ComponentDialog, m.raised()), c.FG)
 	x, y, w := r.Min.X+2, r.Min.Y+1, max(1, r.Dx()-4)
-	title := "◆ Git"
+	title := "Git"
 	if d.snap != nil {
 		title += " · " + clean(d.snap.Name)
 	} else if d.dir != "" {
 		title += " · " + clean(lastPath(d.dir))
 	}
-	left := m.styled(theme.ComponentDialog, c.Primary, true, title)
+	left := m.section(title, w, nil)
 	if d.loading && m.level() >= 1 {
 		left = paint(m.glow(0), m.gitSpinner()+" ") + left
 	}
@@ -441,10 +441,10 @@ func (m *Model) overlayGit(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		row(scr, x+w-sw, y, sw, m.styled(theme.ComponentMuted, c.Muted, false, status))
 	}
 	// Animated margin and subtle header rule.
-	border := m.compFG(theme.ComponentBorder, c.Primary)
+	border := m.compFG(theme.ComponentBorder, c.Border)
 	for i := 0; i < r.Dy(); i++ {
 		col := border
-		if m.level() >= 2 && !m.cfg.Config().QuietEffects {
+		if !m.matte() && m.level() >= 2 && !m.cfg.Config().QuietEffects {
 			col = m.glow(float64(i) * .45)
 		}
 		row(scr, r.Min.X, r.Min.Y+i, 1, paint(col, "▌"))
@@ -452,10 +452,10 @@ func (m *Model) overlayGit(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 	}
 	ruleWidth := max(0, r.Dx()-4)
 	rule := strings.Repeat("─", ruleWidth)
-	if m.level() >= 2 && !m.cfg.Config().QuietEffects {
+	if !m.matte() && m.level() >= 2 && !m.cfg.Config().QuietEffects {
 		rule = styleRuleGradient(m, rule)
 	} else {
-		rule = paint(m.compFG(theme.ComponentBorder, c.Muted), rule)
+		rule = paint(m.compFG(theme.ComponentBorder, c.Border), rule)
 	}
 	row(scr, x, y+1, w, rule)
 

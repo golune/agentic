@@ -94,6 +94,9 @@ func (c *CompletionItem) SetFocused(focused bool) {
 
 // Render implements [list.Item].
 func (c *CompletionItem) Render(width int) string {
+	if c.cache == nil || len(c.cache) >= 4 {
+		c.cache = make(map[int]string)
+	}
 	return renderItem(
 		c.normalStyle,
 		c.focusedStyle,
@@ -143,7 +146,11 @@ func renderItem(
 	}
 
 	// Render full-width text with background.
-	content := style.Padding(0, 1).Width(width).Render(text)
+	prefix := " "
+	if focused {
+		prefix = "›"
+	}
+	content := style.Width(width).Render(prefix + text)
 
 	// Apply match highlighting using StyleRanges.
 	if len(match.MatchedIndexes) > 0 {

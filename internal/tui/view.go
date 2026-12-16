@@ -103,8 +103,12 @@ func (m *Model) resize() {
 		sizeList(m.menu, l.menu)
 	}
 	if d := m.dialog; d != nil {
-		width := min(68, w-l.side.Dx()-2)
+		width := min(76, w-l.side.Dx()-2)
 		height := 5
+		summary := m.overview(d)
+		if summary != "" {
+			height++
+		}
 		if d.items != nil {
 			height += max(1, min(10, d.items.Len()))
 		}
@@ -122,6 +126,9 @@ func (m *Model) resize() {
 		left, top := area.Min.X+area.Dx()/2-width/2, area.Dy()/2-height/2
 		l.modal = image.Rect(left, top, left+width, top+height)
 		d.field.SetWidth(width - 7)
+		if summary != "" {
+			top++
+		}
 		l.items = image.Rect(left+2, top+3, left+width-2, top+height-2)
 		if d.items != nil {
 			sizeList(d.items, l.items)
@@ -253,7 +260,13 @@ func (m *Model) draw(scr uv.Screen, b image.Rectangle) *tea.Cursor {
 	footer := ""
 	if s := m.current(); s != nil {
 		m.drawSession(scr, s)
-		footer = "^L enhance   Alt+L utility   / commands   F6 tools   ^C stop   ^Q quit"
+		footer = "Enter send   / commands   F6 tools   ^L enhance   F3 switch"
+		if s.Busy {
+			footer = "^C interrupt   F6 tools   F4 latest   F3 switch"
+		}
+		if m.width < 48 && !s.Busy {
+			footer = "Enter send  / menu  F6 tools"
+		}
 		if m.native() {
 			footer = "F2 commands   F3 sessions   ^T focus   F4 latest   ^Q quit"
 			if m.width < 61 {
@@ -579,10 +592,16 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		row(scr, x, r.Max.Y-2, w, m.styled(theme.ComponentWarning, c.Warning, false, hint))
 		return nil
 	}
-	m.trails(scr, image.Rect(r.Min.X+1, r.Min.Y, r.Max.X, r.Max.Y))
+	if !m.matte() {
+		m.trails(scr, image.Rect(r.Min.X+1, r.Min.Y, r.Max.X, r.Max.Y))
+	}
 	// Animate only the dialog margin, keeping the field and list stationary.
 	for i := 0; i < r.Dy(); i++ {
-		row(scr, r.Min.X, r.Min.Y+i, 1, paint(m.compFG(theme.ComponentBorder, m.glow(float64(i)*.45)), "▌"))
+		row(scr, r.Min.X, r.Min.Y+i, 1, paint(m.compFG(theme.ComponentBorder, m.panelAccent(i)), "▌"))
+	}
+	if summary := m.overview(d); summary != "" {
+		y++
+		row(scr, x, y, w, paint(c.Muted, ansi.Truncate(clean(summary), w, "…")))
 	}
 	row(scr, x, y+1, w, d.field.View())
 	if d.items != nil {
@@ -600,6 +619,9 @@ func (m *Model) overlay(scr uv.Screen, _ image.Rectangle) *tea.Cursor {
 		}
 	}
 	hint := "Enter select   Esc cancel"
+	if d.items != nil {
+		hint = "↑↓ choose   Enter select   Esc close"
+	}
 	if d.hint != "" {
 		hint = d.hint
 	}

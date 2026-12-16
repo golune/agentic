@@ -70,7 +70,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 				block.toggle = true
 				key := m.Active + "\x00" + messageToolKey(msg)
 				block.toolKey = key
-				m.renderToolCall(&block, msg, failed || m.toolOpen(key), r.Dx())
+				m.renderToolCall(&block, msg, m.toolOpen(key), r.Dx())
 				if acptrace.Enabled() {
 					acptrace.Log(fmt.Sprintf(
 						"seq=0 layer=tui action=render subsystem=chat.block entry=%d agent=%q session=%q call=%q status=%q input_len=%d output_len=%d",

@@ -32,7 +32,7 @@ func (m *Model) wake() {
 	if !a.running && !a.intro {
 		a.start = a.clock().Add(-time.Duration(a.t * float64(time.Second)))
 	}
-	a.awake = a.t + max(.3, m.duration())
+	a.awake = a.t + max(transitionSeconds, m.duration())
 }
 func (m *Model) react(kind string) {
 	m.wake()

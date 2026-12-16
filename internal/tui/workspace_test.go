@@ -13,7 +13,7 @@ import (
 func workspace() session.Snapshot {
 	return session.Snapshot{Active: "room", Rooms: []session.Session{{ID: "room", Title: "Launch", Shared: true, Status: "running", Policy: session.DefaultPolicy(), Members: []session.Member{
 		{Name: "Nova", ID: "a", AgentID: "kilo-acp", State: "idle", PID: 1, Profile: session.Profile{Role: "Architect"}},
-		{Name: "North", ID: "b", AgentID: "codex-rpc", State: "working", PID: 2, Profile: session.Profile{Role: "Reviewer"}},
+		{Name: "North", ID: "b", AgentID: "codex-rpc", State: "completed", PID: 2, Profile: session.Profile{Role: "Reviewer"}},
 		{Name: "Shell", ID: "c", AgentID: "freebuff", State: "PTY", PID: 3, Profile: session.Profile{Role: "Tester"}},
 	}}}}
 }
@@ -87,6 +87,7 @@ func TestParticipantNavigation(t *testing.T) {
 }
 func TestWorkspaceFrames(t *testing.T) {
 	t.Setenv("TERM", "xterm-256color")
+	t.Setenv("AGENTIC_ASCII", "0")
 	m, _ := model(t)
 	m.motion.t = 10
 	if m.animate() != nil {
@@ -94,7 +95,7 @@ func TestWorkspaceFrames(t *testing.T) {
 	}
 	v := workspace()
 	stamp := time.Date(2026, 1, 1, 14, 7, 23, 0, time.Local).UnixMilli()
-	v.Messages = []session.Message{{CreatedMs: stamp, Role: "You", Text: "@North Check the release build"}, {CreatedMs: stamp + 1000, Role: "Assistant", Speaker: "North", Text: "I’ll check the build and run the tests."}, {CreatedMs: stamp + 2000, Role: "Command", Text: "go test ./..."}, {CreatedMs: stamp + 4000, Role: "Result", Text: "ok   example.org/workspace"}, {CreatedMs: stamp + 5000, Role: "Tool", ToolTitle: "Inspect", ToolStatus: "failed", ToolError: "fixture error"}}
+	v.Messages = []session.Message{{CreatedMs: stamp, Role: "You", Text: "@North Check the release build"}, {CreatedMs: stamp + 1000, Role: "Assistant", Speaker: "North", Text: "I’ll check the build and run the tests."}, {CreatedMs: stamp + 2000, Role: "Command", Text: "go test ./..."}, {CreatedMs: stamp + 4000, Role: "Result", Text: "ok   example.org/workspace"}, {CreatedMs: stamp + 5000, Role: "Tool", ToolName: "read_file", ToolTitle: "Read release notes", ToolStatus: "failed", ToolError: "CHANGELOG.md was not found"}}
 	for _, dim := range []struct {
 		name string
 		w, h int
@@ -104,7 +105,7 @@ func TestWorkspaceFrames(t *testing.T) {
 			m.Update(v)
 		}
 		s := frame(t, m)
-		if dim.name == "room" && (!strings.Contains(s, "14:07:23") || !strings.Contains(s, "fixture error")) {
+		if dim.name == "room" && (!strings.Contains(s, "14:07:23") || !strings.Contains(s, "CHANGELOG.md")) {
 			t.Fatal(s)
 		}
 		lines := strings.Split(s, "\n")
@@ -113,8 +114,14 @@ func TestWorkspaceFrames(t *testing.T) {
 		}
 		s = strings.TrimRight(strings.Join(lines, "\n"), "\n")
 		if os.Getenv("AGENTIC_CAPTURE") == "1" {
+			captureSVG(t, m, dim.name)
 			if err := os.WriteFile("../../docs/frames/"+dim.name+".txt", []byte(s+"\n"), 0644); err != nil {
 				t.Fatal(err)
+			}
+		} else {
+			data, err := os.ReadFile("../../docs/frames/" + dim.name + ".txt")
+			if err != nil || string(data) != s+"\n" {
+				t.Fatalf("frame %s changed: %v\n%s", dim.name, err, s)
 			}
 		}
 	}

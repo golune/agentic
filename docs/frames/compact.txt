@@ -1,17 +1,17 @@
   ╭┬╮ Agentic                    0 solo · 1 shared
  ◆ Launch                                      idle
  collaborative   0 active   0 waiting
+   I’ll check the build and run the tests.
+
+ 14:07:25  ▸ Command  F6
+ go test ./...
+
  14:07:27  ↳ Result
  ok   example.org/workspace
 
- 14:07:28  ✗ Inspect
-   tool · failed
-   Tool:
-     tool
-   Status:
-     failed
-   Error:
-     fixture error
+ 14:07:28  ✗ Read release notes
+   read_file · failed
+ CHANGELOG.md was not found
 
  ▌
  ▌› Message everyone  ·  /ask one member

@@ -219,13 +219,17 @@ func TestPTYSessionExtractionAndInferenceFallback(t *testing.T) {
 	t.Setenv("OPENAI_API_KEY", "fixture")
 	h.capturePTYSession(p2, "To continue this chat use the reported session.\n")
 	deadline := time.Now().Add(2 * time.Second)
-	for p2.ptySession == "" && time.Now().Before(deadline) {
+	for {
 		h.mu.Lock()
-		time.Sleep(10 * time.Millisecond)
+		id := p2.ptySession
 		h.mu.Unlock()
-	}
-	if p2.ptySession != "inferred-1234" {
-		t.Fatalf("inference fallback failed: %q calls=%d", p2.ptySession, calls.Load())
+		if id == "inferred-1234" {
+			break
+		}
+		if id != "" || time.Now().After(deadline) {
+			t.Fatalf("inference fallback failed: %q calls=%d", id, calls.Load())
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 
