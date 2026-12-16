@@ -319,6 +319,29 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.TurnToken != "" && m.TurnToken != v.TurnToken && m.dialog != nil && m.dialog.name == "confirmTurn" {
 			m.dialog = nil
 		}
+		// Preserve focus by ID when another dashboard adds or removes a row.
+		if !changed && (len(m.Sessions) != len(v.Sessions) || len(m.Rooms) != len(v.Rooms)) {
+			target := v.Active
+			if v.RoomID != "" {
+				target = v.RoomID
+			}
+			if m.sidebar && m.index >= 0 && m.index < len(m.sideRows()) {
+				target = m.sideRows()[m.index].ID
+			}
+			if !m.sidebar || m.index >= 0 {
+				m.index = max(0, min(m.index, len(v.Sessions)+len(v.Rooms)-1))
+				for i, s := range v.Sessions {
+					if s.ID == target {
+						m.index = i
+					}
+				}
+				for i, s := range v.Rooms {
+					if s.ID == target {
+						m.index = len(v.Sessions) + i
+					}
+				}
+			}
+		}
 		m.Snapshot = v
 		if d := m.dialog; d != nil && d.name == "inspect" && d.token != "" {
 			d.review = "Session removed"

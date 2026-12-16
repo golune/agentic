@@ -58,7 +58,7 @@ func (m *Model) drawChat(scr uv.Screen, r image.Rectangle) {
 			}
 			block := chatBlock{id: id}
 			inset := 0
-			if r.Dx() >= 38 && msg.Role != "Assistant" && !(msg.Speaker != "" && isToolCall(msg)) {
+			if r.Dx() >= 38 && msg.Role != "Assistant" && (msg.Speaker == "" || !isToolCall(msg)) {
 				inset = 2
 			}
 			width := r.Dx() - inset

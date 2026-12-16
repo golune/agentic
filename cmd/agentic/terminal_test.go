@@ -159,6 +159,12 @@ done
 				if strings.Contains(vt.String(), "Send a message") {
 					t.Fatal("native composer")
 				}
+				step("\x1b[19~", "Terminal prompt")
+				step("reviewed request\r", "Verify an empty agent prompt")
+				if strings.Contains(vt.String(), "reply reviewed request") {
+					t.Fatal("prompt escaped review")
+				}
+				step("\r", "reply reviewed request")
 				step("query/q\r", "progress")
 				step("", "complete ✓")
 				step("", "cwd "+home+"/test space")
@@ -186,16 +192,16 @@ done
 				}
 				step("/room Studio\r", "/add an agent")
 				step("/add codex-pty\r", "Directory")
-				step("\rShell\x13", "Participants")
+				step("\rShell\x13", "PARTICIPANTS")
 				step("/ask @Shell\r", "Ready codex")
 				step("check\r", "reply check")
-				step("\x1b[18~", "Participants")
+				step("\x1b[18~", "PARTICIPANTS")
 				step("/ask @Shell review\r", "F8 deliver")
 				step("still-here\r", "reply still-here")
 				if strings.Contains(vt.String(), "reply review") {
 					t.Fatal("unreviewed PTY input")
 				}
-				step("\x1b[18~", "Participants")
+				step("\x1b[18~", "PARTICIPANTS")
 				step("/disband confirm\r", "Start a session")
 			} else {
 				step("", "Ready kilo 世界")
