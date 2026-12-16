@@ -63,12 +63,15 @@ func run() error {
 			done <- nil
 			return
 		}
-		defer conn.Close()
+		defer func() { _ = conn.Close() }()
 		enc := json.NewEncoder(conn)
 		for r := range out {
-			conn.SetWriteDeadline(time.Now().Add(3 * time.Second))
+			if err := conn.SetWriteDeadline(time.Now().Add(3 * time.Second)); err != nil {
+				done <- err
+				return
+			}
 			if err := enc.Encode(r); err != nil {
-				conn.Close()
+				_ = conn.Close()
 				done <- err
 				return
 			}

@@ -21,6 +21,7 @@ import (
 
 	"charm.land/cvt"
 	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/creack/pty"
 	"github.com/golune/agentic/internal/adapters"
 	"github.com/golune/agentic/internal/session"
@@ -120,7 +121,7 @@ func (s *hub) idle() bool {
 }
 func (s *hub) checkIdle() {
 	if s.listener != nil && s.idle() {
-		s.listener.SetDeadline(time.Now())
+		_ = s.listener.SetDeadline(time.Now())
 	}
 }
 func (c *client) signal() {
@@ -262,7 +263,7 @@ func (s *hub) handle(c *client, r session.Request) error {
 				n++
 			}
 		}
-		c.notice = fmt.Sprintf("Sent to %d sessions", n)
+		c.notice = fmt.Sprintf("Queued for %d sessions", n)
 		return nil
 	}
 	if r.Op == "resize" {
@@ -325,7 +326,9 @@ func (s *hub) handle(c *client, r session.Request) error {
 					p.rows = nil
 					p.head = 0
 					p.vt.ClearScrollback()
-					p.vt.WriteString("\x1b[2J\x1b[H")
+					if _, err := p.vt.WriteString("\x1b[2J\x1b[H"); err != nil {
+						return err
+					}
 				}
 			}
 			if p.rpc != nil {
@@ -436,11 +439,12 @@ func (s *hub) handle(c *client, r session.Request) error {
 				return p.interrupt()
 			}
 			*c.position(p.ID) = position{}
-			if r.Op == "paste" {
+			switch r.Op {
+			case "paste":
 				p.vt.Paste(r.Text)
-			} else if r.Op == "interrupt" {
+			case "interrupt":
 				p.vt.SendText("\x03")
-			} else {
+			default:
 				p.vt.SendKey(r.Key)
 			}
 		default:
@@ -460,9 +464,6 @@ func (p *process) send(text, prefix string) error {
 	if p.rpc != nil {
 		return p.submit(text, prefixed(prefix, text))
 	}
-	if len(p.in) >= cap(p.in)-8 {
-		return errors.New("agent input queue full")
-	}
 	if prefix != "" && !strings.HasPrefix(strings.TrimSpace(text), "/") {
 		text = prefixed(prefix, text)
 	}
@@ -471,13 +472,17 @@ func (p *process) send(text, prefix string) error {
 		return err
 	}
 	text = p.forPaste(text)
+	// Keep reviewed text and its terminating key together. A full writer
+	// queue must leave the review ticket valid for a deliberate retry.
 	if strings.Contains(text, "\n") {
-		p.vt.Paste(text)
-		p.vt.SendText("\r")
-	} else {
-		p.vt.SendText(text + "\r")
+		text = ansi.BracketedPasteStart + text + ansi.BracketedPasteEnd
 	}
-	return nil
+	select {
+	case p.in <- text + "\r":
+		return nil
+	default:
+		return errors.New("agent input queue full")
+	}
 }
 
 func (s *hub) launch(p *process) (err error) {
@@ -549,7 +554,7 @@ func (s *hub) launch(p *process) (err error) {
 		p.ptyInferred = false
 	}
 	p.in, p.done = make(chan string, 128), make(chan struct{})
-	go writeInput(input, p.in, p.done)
+	go s.writeInput(p, input, p.in, p.done)
 	if p.rpc != nil {
 		p.initialize()
 	} else {
@@ -576,14 +581,28 @@ func terminalInput(vt *cvt.Emulator, in chan<- string, done <-chan struct{}) {
 		}
 	}
 }
-func writeInput(w io.WriteCloser, in <-chan string, done <-chan struct{}) {
-	defer w.Close()
+func (s *hub) writeInput(p *process, w io.WriteCloser, in <-chan string, done <-chan struct{}) {
+	defer func() { _ = w.Close() }()
 	for {
 		select {
 		case <-done:
 			return
 		case b := <-in:
-			if _, err := io.WriteString(w, b); err != nil {
+			n, err := io.WriteString(w, b)
+			if err == nil && n != len(b) {
+				err = io.ErrShortWrite
+			}
+			if err != nil {
+				s.mu.Lock()
+				if p.done == done && p.PID != 0 && p.Status == "running" {
+					p.transportFailure(err)
+					if p.room != nil {
+						p.clearTurn()
+						p.room.advance(p)
+					}
+					s.notify()
+				}
+				s.mu.Unlock()
 				return
 			}
 		}
@@ -607,7 +626,7 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 				s.mu.Unlock()
 			}
 			if scan.Err() != nil {
-				cmd.Process.Kill()
+				_ = cmd.Process.Kill()
 			}
 			return
 		}
@@ -635,18 +654,18 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 	select {
 	case <-finished:
 	case <-time.After(300 * time.Millisecond):
-		r.Close()
+		_ = r.Close()
 		<-finished
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var transcript string
 	if !p.Structured() && p.vt != nil {
-		transcript = p.terminal.transcript(32 * 1024)
+		transcript = p.transcript(32 * 1024)
 	}
 	close(p.done)
 	if p.vt != nil {
-		p.vt.Close()
+		_ = p.vt.Close()
 	}
 	if err != nil && p.Status != "stopping" {
 		p.Status, p.Detail = "error", err.Error()
@@ -672,7 +691,9 @@ func (s *hub) pump(p *process, r io.ReadCloser, cmd *exec.Cmd) {
 	}
 	if p.restart {
 		p.restart = false
-		s.launch(p)
+		if err := s.launch(p); err != nil && p.room != nil {
+			p.room.note(p.Title + " · restart failed · " + err.Error())
+		}
 	}
 	s.notify()
 	s.checkIdle()
@@ -683,13 +704,13 @@ func (s *hub) terminate(p *process) {
 		return
 	}
 	p.Status = "stopping"
-	syscall.Kill(-p.PID, syscall.SIGTERM)
+	_ = syscall.Kill(-p.PID, syscall.SIGTERM)
 	cmd := p.cmd
 	time.AfterFunc(2*time.Second, func() {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if p.cmd == cmd && p.PID != 0 {
-			syscall.Kill(-p.PID, syscall.SIGKILL)
+			_ = syscall.Kill(-p.PID, syscall.SIGKILL)
 		}
 	})
 }

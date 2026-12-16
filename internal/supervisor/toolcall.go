@@ -304,12 +304,13 @@ func parseRawOutput(raw json.RawMessage) (text, errText string, exitCode int, ha
 			if len(v) == 0 || bytes.Equal(v, []byte("null")) {
 				continue
 			}
-			if v[0] == '"' {
+			switch v[0] {
+			case '"':
 				var s string
 				if json.Unmarshal(v, &s) == nil && s != "" {
 					return s
 				}
-			} else if v[0] == '{' || v[0] == '[' {
+			case '{', '[':
 				if t := contentText(v); t != "" {
 					return t
 				}

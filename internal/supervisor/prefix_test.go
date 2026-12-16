@@ -10,7 +10,7 @@ import (
 
 func TestNativeGlobalPrompt(t *testing.T) {
 	p := &process{Session: session.Session{AgentID: "freebuff", PID: 123, ID: "p", Status: "running"}, terminal: newTerminal(80, 20, 10), in: make(chan string, 32), done: make(chan struct{})}
-	defer p.vt.Close()
+	defer func() { _ = p.vt.Close() }()
 	defer close(p.done)
 	go terminalInput(p.vt, p.in, p.done)
 	h := hub{sessions: []*process{p}}
@@ -62,8 +62,9 @@ func TestNativeGlobalPrompt(t *testing.T) {
 	expect("use rtk  hello\r")
 	broadcast("/help")
 	expect("/help\r")
-	p.vt.WriteString("\x1b[?2004h")
+	if _, err := p.vt.WriteString("\x1b[?2004h"); err != nil {
+		t.Fatal(err)
+	}
 	broadcast("hello")
-	expect("\x1b[200~use rtk\n\nhello\x1b[201~")
-	expect("\r")
+	expect("\x1b[200~use rtk\n\nhello\x1b[201~\r")
 }

@@ -96,7 +96,9 @@ func TestParallelCancelConflictAndPause(t *testing.T) {
 		t.Fatal("ignored pause")
 	}
 	r.Paused = false
-	r.dispatch()
+	if err := r.dispatch(); err != nil {
+		t.Fatal(err)
+	}
 	complete(b, "done")
 	b.CWD = dir
 	if err := r.start(q); err != nil {
@@ -108,7 +110,9 @@ func TestParallelCancelConflictAndPause(t *testing.T) {
 	if r.history[len(r.history)-2].Text != "ac" {
 		t.Fatal("interleaved chunks")
 	}
-	r.cancel("interrupted")
+	if err := r.cancel("interrupted"); err != nil {
+		t.Fatal(err)
+	}
 	for _, p := range r.members {
 		found := false
 		for len(p.in) > 0 {

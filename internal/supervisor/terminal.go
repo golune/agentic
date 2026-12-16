@@ -66,7 +66,10 @@ func (t *terminal) mouse() bool {
 	return t.modes[ansi.ModeMouseX10] || t.modes[ansi.ModeMouseNormal] || t.modes[ansi.ModeMouseHighlight] || t.modes[ansi.ModeMouseButtonEvent] || t.modes[ansi.ModeMouseAnyEvent]
 }
 func (s *hub) writeTerminal(p *process, b []byte) {
-	p.vt.Write(b)
+	if _, err := p.vt.Write(b); err != nil {
+		p.Detail = err.Error()
+		return
+	}
 	s.collect(p, true)
 }
 func (s *hub) collect(p *process, output bool) {

@@ -248,7 +248,7 @@ func (s *hub) handleRoom(c *client, i int, q session.Request) error {
 			return errors.New("unknown member · /members")
 		case "disband":
 			if r.busy() {
-				r.cancel("interrupted")
+				_ = r.cancel("interrupted")
 			}
 			for _, p := range r.members {
 				p.restart = false

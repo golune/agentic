@@ -46,11 +46,15 @@ func TestJournal(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(s.Dir, filepath.Dir(s.Path()))
-	os.WriteFile(filepath.Join(path, ".tmp-interrupted"), []byte("{"), 0600)
+	if err := os.WriteFile(filepath.Join(path, ".tmp-interrupted"), []byte("{"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	if j, err = s.Read(); err != nil || len(j.Events) != 18 {
 		t.Fatal(err)
 	}
-	os.WriteFile(filepath.Join(path, "protocol.json"), []byte("{"), 0600)
+	if err := os.WriteFile(filepath.Join(path, "protocol.json"), []byte("{"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	if !errors.Is(s.Append(e), ErrInvalid) {
 		t.Fatal("corruption overwritten")
 	}
@@ -73,7 +77,9 @@ func TestConfined(t *testing.T) {
 	if !strings.Contains(string(data), "Tester") {
 		t.Fatal("roster")
 	}
-	os.WriteFile(guide, []byte("edited"), 0600)
+	if err := os.WriteFile(guide, []byte("edited"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	if s.Configure(nil, false) == nil {
 		t.Fatal("edited guide overwritten")
 	}
@@ -86,7 +92,9 @@ func TestConfined(t *testing.T) {
 		s.Dir = t.TempDir()
 		dst := t.TempDir()
 		path := filepath.Join(s.Dir, part)
-		os.MkdirAll(filepath.Dir(path), 0700)
+		if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+			t.Fatal(err)
+		}
 		if err := os.Symlink(dst, path); err != nil {
 			t.Fatal(err)
 		}

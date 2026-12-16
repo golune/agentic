@@ -13,7 +13,7 @@ func TestRoomRPCToNative(t *testing.T) {
 	a.profile.Permission = "deny"
 	b.AgentID, b.rpc = "freebuff", nil
 	b.terminal = newTerminal(80, 20, 10)
-	defer b.vt.Close()
+	defer func() { _ = b.vt.Close() }()
 	if err := r.start(session.Request{Text: "review"}); err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestRoomNativeReply(t *testing.T) {
 	r, a, b := studio(t)
 	a.AgentID, a.rpc = "codex", nil
 	a.terminal = newTerminal(80, 20, 10)
-	defer a.vt.Close()
+	defer func() { _ = a.vt.Close() }()
 	r.Policy.Tokens = 1
 	if r.start(session.Request{Text: "review"}) == nil {
 		t.Fatal("metered PTY admitted")

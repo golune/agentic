@@ -136,7 +136,7 @@ func (s Store) open() (int, error) {
 			continue
 		}
 		next, e := directory(fd, name, false)
-		unix.Close(fd)
+		_ = unix.Close(fd)
 		if e != nil {
 			return -1, e
 		}
@@ -144,7 +144,7 @@ func (s Store) open() (int, error) {
 	}
 	for _, name := range []string{".agentic", "rooms", s.Room} {
 		next, e := directory(fd, name, true)
-		unix.Close(fd)
+		_ = unix.Close(fd)
 		if e != nil {
 			return -1, e
 		}
@@ -158,7 +158,7 @@ func read(fd int, name string) ([]byte, error) {
 		return nil, err
 	}
 	f := os.NewFile(uintptr(n), name)
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	st, err := f.Stat()
 	if err != nil || !st.Mode().IsRegular() || st.Size() > maxBytes || st.Size() == 0 {
 		return nil, ErrInvalid
@@ -175,7 +175,7 @@ func replace(fd int, name string, data []byte, exclusive bool) error {
 	if err != nil {
 		return err
 	}
-	defer unix.Unlinkat(fd, tmp, 0)
+	defer func() { _ = unix.Unlinkat(fd, tmp, 0) }()
 	f := os.NewFile(uintptr(n), tmp)
 	_, err = f.Write(data)
 	if err == nil {
@@ -203,7 +203,7 @@ func (s Store) transaction(fn func(int, *Journal) error) (Journal, error) {
 	if err != nil {
 		return j, err
 	}
-	defer unix.Close(fd)
+	defer func() { _ = unix.Close(fd) }()
 	// A bounded wait prevents a stalled writer from wedging the supervisor.
 	deadline := time.Now().Add(200 * time.Millisecond)
 	for {

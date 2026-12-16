@@ -30,14 +30,14 @@ func TestTerminal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.RemoveAll(home)
+	defer func() { _ = os.RemoveAll(home) }()
 	defer func() {
 		pids, _ := os.ReadFile(filepath.Join(home, "pids"))
 		for _, id := range strings.Fields(string(pids)) {
 			cmdline, _ := os.ReadFile("/proc/" + id + "/cmdline")
 			if bytes.Contains(cmdline, []byte(home+"/")) {
 				pid, _ := strconv.Atoi(id)
-				unix.Kill(pid, unix.SIGTERM)
+				_ = unix.Kill(pid, unix.SIGTERM)
 			}
 		}
 	}()
@@ -82,8 +82,8 @@ done
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer f.Close()
-			defer slave.Close()
+			defer func() { _ = f.Close() }()
+			defer func() { _ = slave.Close() }()
 			size := func(w, h int) {
 				if err := pty.Setsize(f, &pty.Winsize{Cols: uint16(w), Rows: uint16(h)}); err != nil {
 					t.Fatal(err)
@@ -105,10 +105,10 @@ done
 			if err := cmd.Start(); err != nil {
 				t.Fatal(err)
 			}
-			defer cmd.Process.Kill()
+			defer func() { _ = cmd.Process.Kill() }()
 			vt := cvt.NewEmulator(96, 24)
-			defer vt.Close()
-			go io.Copy(io.Discard, vt)
+			defer func() { _ = vt.Close() }()
+			go func() { _, _ = io.Copy(io.Discard, vt) }()
 			var raw bytes.Buffer
 			fd := int(f.Fd())
 			read := func() {
@@ -121,7 +121,9 @@ done
 					if n <= 0 {
 						return
 					}
-					vt.Write(buf[:n])
+					if _, err := vt.Write(buf[:n]); err != nil {
+						t.Fatal(err)
+					}
 					raw.Write(buf[:n])
 				}
 			}
@@ -146,7 +148,9 @@ done
 				width := max(81, len(home)+46)
 				size(width, 21)
 				vt.Resize(width, 21)
-				cmd.Process.Signal(unix.SIGWINCH)
+				if err := cmd.Process.Signal(unix.SIGWINCH); err != nil {
+					t.Fatal(err)
+				}
 				step(" ", "Start a session")
 				step("/th", "/theme")
 				step("eme\r", "Midnight")
@@ -169,13 +173,17 @@ done
 				step("\x1bOS", "background-finished")
 				size(46, 12)
 				vt.Resize(46, 12)
-				cmd.Process.Signal(unix.SIGWINCH)
+				if err := cmd.Process.Signal(unix.SIGWINCH); err != nil {
+					t.Fatal(err)
+				}
 				step("", "F2 menu")
 				step("\x1bOQ", "Agentic  /  Commands")
 				step("detach\r", "Start a session")
 				size(120, 28)
 				vt.Resize(120, 28)
-				cmd.Process.Signal(unix.SIGWINCH)
+				if err := cmd.Process.Signal(unix.SIGWINCH); err != nil {
+					t.Fatal(err)
+				}
 				step("/room Studio\r", "/add an agent")
 				step("/add codex-pty\r", "Directory")
 				step("\rShell\x13", "Participants")
@@ -199,7 +207,7 @@ done
 			if _, err := io.WriteString(f, "\x11"); err != nil {
 				t.Fatal(err)
 			}
-			timeout := time.AfterFunc(5*time.Second, func() { cmd.Process.Kill() })
+			timeout := time.AfterFunc(5*time.Second, func() { _ = cmd.Process.Kill() })
 			defer timeout.Stop()
 			if err := cmd.Wait(); err != nil {
 				t.Fatal(err, vt.String())

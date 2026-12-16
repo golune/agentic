@@ -50,15 +50,41 @@ func (p *process) writeRPC(msg object) error {
 	}
 }
 func (p *process) call(method string, params object) error {
-	p.rpc.seq++
-	return p.writeRPC(object{"method": method, "id": p.rpc.seq, "params": params})
+	next := p.rpc.seq + 1
+	if err := p.writeRPC(object{"method": method, "id": next, "params": params}); err != nil {
+		return err
+	}
+	p.rpc.seq = next
+	return nil
+}
+
+// Inbound notifications have no caller to return a write error to. Stop
+// accepting new work until restart and expose the failure in the transcript.
+func (p *process) transportFailure(err error) {
+	p.Status, p.Detail = "error", err.Error()
+	p.Initializing, p.Busy = false, false
+	if p.rpc != nil {
+		p.rpc.approvals = nil
+		p.nextApproval()
+	}
+	if p.rpc != nil || p.room != nil {
+		p.add("Error", "Agent transport · "+err.Error(), false)
+	} else {
+		p.Phase = "failed"
+	}
 }
 func (p *process) initialize() {
 	if p.ACP() {
-		p.call("initialize", object{"protocolVersion": 1, "clientCapabilities": object{}, "clientInfo": object{"name": "agentic", "version": "1"}})
+		if err := p.call("initialize", object{"protocolVersion": 1, "clientCapabilities": object{}, "clientInfo": object{"name": "agentic", "version": "1"}}); err != nil {
+			p.transportFailure(err)
+			return
+		}
 		return
 	}
-	p.call("initialize", object{"clientInfo": object{"name": "agentic", "title": "Agentic", "version": "1.0"}})
+	if err := p.call("initialize", object{"clientInfo": object{"name": "agentic", "title": "Agentic", "version": "1.0"}}); err != nil {
+		p.transportFailure(err)
+		return
+	}
 }
 func prefixed(prefix, text string) string {
 	if prefix == "" {
@@ -288,7 +314,10 @@ func (p *process) receive(b []byte) {
 			if p.Model != "" {
 				params["model"] = p.Model
 			}
-			p.call("thread/start", params)
+			if err := p.call("thread/start", params); err != nil {
+				p.transportFailure(err)
+				return
+			}
 			a.threadCall = a.seq
 			return
 		}
@@ -306,19 +335,28 @@ func (p *process) receive(b []byte) {
 	if m.Method == "" {
 		switch string(m.ID) {
 		case "1":
-			p.writeRPC(object{"method": "initialized"})
+			if err := p.writeRPC(object{"method": "initialized"}); err != nil {
+				p.transportFailure(err)
+				return
+			}
 			if a.resuming && a.resume != "" {
 				params := object{"threadId": a.resume, "cwd": p.CWD}
 				if p.Model != "" {
 					params["model"] = p.Model
 				}
-				p.call("thread/resume", params)
+				if err := p.call("thread/resume", params); err != nil {
+					p.transportFailure(err)
+					return
+				}
 			} else {
 				params := object{"cwd": p.CWD}
 				if p.Model != "" {
 					params["model"] = p.Model
 				}
-				p.call("thread/start", params)
+				if err := p.call("thread/start", params); err != nil {
+					p.transportFailure(err)
+					return
+				}
 			}
 			a.threadCall = a.seq
 		default:
@@ -336,13 +374,19 @@ func (p *process) receive(b []byte) {
 					p.profile.Provider = m.Result.ModelProvider
 				}
 				p.Initializing = a.thread == ""
-				p.writeRPC(object{"id": "catalog", "method": "model/list", "params": object{}})
+				if err := p.writeRPC(object{"id": "catalog", "method": "model/list", "params": object{}}); err != nil {
+					p.transportFailure(err)
+					return
+				}
 			}
 		}
 		if m.Result.Turn.ID != "" && a.turn == "" {
 			a.turn = m.Result.Turn.ID
 			if p.room != nil && p.room.stopReason != "" {
-				p.interrupt()
+				if err := p.interrupt(); err != nil {
+					p.transportFailure(err)
+					return
+				}
 			}
 		}
 		return
@@ -355,7 +399,10 @@ func (p *process) receive(b []byte) {
 		}
 		if !p.Busy || turn != "" && turn == a.lastTurn || v.ThreadID != "" && v.ThreadID != a.thread || a.turn != "" && turn != "" && turn != a.turn {
 			if m.ID != nil {
-				p.writeRPC(object{"id": m.ID, "error": object{"code": -32600, "message": "inactive turn"}})
+				if err := p.writeRPC(object{"id": m.ID, "error": object{"code": -32600, "message": "inactive turn"}}); err != nil {
+					p.transportFailure(err)
+					return
+				}
 			}
 			return
 		}
@@ -374,7 +421,10 @@ func (p *process) receive(b []byte) {
 		if a.turn == "" {
 			a.turn = v.Turn.ID
 			if p.room != nil && p.room.stopReason != "" {
-				p.interrupt()
+				if err := p.interrupt(); err != nil {
+					p.transportFailure(err)
+					return
+				}
 			}
 		}
 	case "turn/completed":
@@ -432,7 +482,11 @@ func (p *process) receive(b []byte) {
 				p.add("Output", v.Item.AggregatedOutput, false)
 			}
 			if v.Item.ExitCode != nil {
-				p.add("Result", fmt.Sprintf("Exit %d", *v.Item.ExitCode), false)
+				role := "Result"
+				if *v.Item.ExitCode != 0 {
+					role = "Error"
+				}
+				p.add(role, fmt.Sprintf("Exit %d", *v.Item.ExitCode), false)
 			}
 		}
 		if v.Item.Type == "agentMessage" && v.Item.Text != "" && !streamed {
@@ -441,18 +495,29 @@ func (p *process) receive(b []byte) {
 	case "item/commandExecution/requestApproval", "item/fileChange/requestApproval":
 		// Keep the full request visible. Never infer consent from composer input.
 		var raw struct{ Params json.RawMessage }
-		json.Unmarshal(b, &raw)
+		if err := json.Unmarshal(b, &raw); err != nil {
+			return
+		}
 		if p.room != nil && (p.profile.Permission == "deny" || p.room.stopReason != "") {
-			p.writeRPC(object{"id": m.ID, "result": object{"decision": "decline"}})
+			if err := p.writeRPC(object{"id": m.ID, "result": object{"decision": "decline"}}); err != nil {
+				p.transportFailure(err)
+				return
+			}
 			return
 		}
 		if len(raw.Params) > 8192 || len(a.approvals) >= 16 {
-			p.writeRPC(object{"id": m.ID, "result": object{"decision": "decline"}})
+			if err := p.writeRPC(object{"id": m.ID, "result": object{"decision": "decline"}}); err != nil {
+				p.transportFailure(err)
+				return
+			}
 			p.add("Error", "Approval too large or queue full. Declined.", false)
 			return
 		}
 		var detail bytes.Buffer
-		json.Indent(&detail, raw.Params, "", "  ")
+		if err := json.Indent(&detail, raw.Params, "", "  "); err != nil {
+			p.transportFailure(err)
+			return
+		}
 		a.approvals = append(a.approvals, approval{id: m.ID, token: rand.Text(), text: m.Method + "\n" + detail.String()})
 		p.nextApproval()
 	case "serverRequest/resolved":
@@ -465,7 +530,10 @@ func (p *process) receive(b []byte) {
 		p.nextApproval()
 	default:
 		if m.ID != nil {
-			p.writeRPC(object{"id": m.ID, "error": object{"code": -32601, "message": "unsupported client request"}})
+			if err := p.writeRPC(object{"id": m.ID, "error": object{"code": -32601, "message": "unsupported client request"}}); err != nil {
+				p.transportFailure(err)
+				return
+			}
 			p.add("Error", "Unsupported request "+m.Method+" · use the native Codex terminal", false)
 		}
 	}

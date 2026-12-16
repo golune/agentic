@@ -18,7 +18,7 @@ func TestMixedJournal(t *testing.T) {
 	b.profile.Role = "Reviewer"
 	c := &process{room: r, Session: session.Session{ID: "c", Title: "Shell", AgentID: "freebuff", PID: 100, Status: "running"}, in: make(chan string, 4)}
 	c.terminal = newTerminal(80, 24, 10)
-	defer c.vt.Close()
+	defer func() { _ = c.vt.Close() }()
 	r.members = append(r.members, c)
 	q := session.Request{Text: "private request", Prefix: "secret prefix", Token: "cycle_one"}
 	if err := r.start(q); err != nil {
@@ -82,5 +82,42 @@ func TestJournalRestored(t *testing.T) {
 	j, err := offline.journal().Read()
 	if err != nil || j.Events[len(j.Events)-1].Kind != "interrupted" || offline.busy() {
 		t.Fatal(j, err)
+	}
+}
+
+func TestFullWriterPreservesReview(t *testing.T) {
+	r, a, _ := studio(t)
+	a.AgentID, a.rpc = "freebuff", nil
+	a.terminal = newTerminal(80, 24, 10)
+	defer func() { _ = a.vt.Close() }()
+	a.in = make(chan string, 1)
+	a.in <- "busy"
+	if err := r.start(session.Request{Target: "A", Text: "review"}); err != nil {
+		t.Fatal(err)
+	}
+	c := &client{active: a.ID}
+	q := session.Request{Op: "deliver", Token: a.ticket, Text: a.preview()}
+	if r.nativeRequest(c, a, q) == nil || a.pending == "" || a.ticket != q.Token {
+		t.Fatal("lost pending review")
+	}
+	<-a.in
+	if err := r.nativeRequest(c, a, q); err != nil {
+		t.Fatal(err)
+	}
+	if got := <-a.in; got != q.Text+"\r" {
+		t.Fatal("incomplete delivery")
+	}
+	if r.nativeRequest(c, a, q) == nil {
+		t.Fatal("duplicate delivery")
+	}
+}
+
+func TestFullStructuredWriter(t *testing.T) {
+	for _, id := range []string{"kilo-acp", "codex-rpc"} {
+		p := &process{Session: session.Session{AgentID: id, Initializing: true}, rpc: &conversation{}, in: make(chan string)}
+		p.initialize()
+		if p.Initializing || p.Status != "error" || p.rpc.seq != 0 || len(p.rpc.history) == 0 {
+			t.Fatal("missing transport failure", id)
+		}
 	}
 }

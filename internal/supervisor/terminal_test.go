@@ -10,7 +10,7 @@ func TestHistoryWhileDetached(t *testing.T) {
 	c, other := &client{}, &client{}
 	h := hub{clients: map[*client]bool{c: true, other: true}}
 	p := &process{terminal: newTerminal(12, 2, 4)}
-	defer p.vt.Close()
+	defer func() { _ = p.vt.Close() }()
 	p.ID = "one"
 	write := func(s string) { h.writeTerminal(p, []byte(s)) }
 	frame := func(view *client) session.Snapshot {

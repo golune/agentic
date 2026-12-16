@@ -102,7 +102,7 @@ func (r *room) signal(p *process) {
 			to = "user"
 		}
 		from := "@" + p.Title
-		r.record(v.Kind, p, from, to)
+		_ = r.record(v.Kind, p, from, to)
 		role := "Transfer"
 		if v.Kind == "human" || v.Kind == "help" {
 			role = "Attention"
@@ -122,13 +122,13 @@ func (r *room) deliver(p *process) error {
 		if err := p.stage(prompt); err != nil {
 			return err
 		}
-		r.record("review", p, "host", "user")
+		_ = r.record("review", p, "host", "user")
 		return nil
 	}
 	if err := p.submit("", prompt); err != nil {
 		return err
 	}
 	// The bounded writer accepted this. The transport has not acknowledged it.
-	r.record("submitted", p, "host", "@"+p.Title)
+	_ = r.record("submitted", p, "host", "@"+p.Title)
 	return nil
 }

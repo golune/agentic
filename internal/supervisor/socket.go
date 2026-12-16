@@ -45,7 +45,7 @@ func Connect(dir string, limit int) (net.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer lock.Close()
+	defer func() { _ = lock.Close() }()
 	if err = syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
 		return nil, err
 	}
@@ -64,12 +64,12 @@ func Connect(dir string, limit int) (net.Conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	f, err := ln.File()
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	exe, err := os.Executable()
 	if err != nil {
 		return nil, err
@@ -82,7 +82,7 @@ func Connect(dir string, limit int) (net.Conn, error) {
 		return nil, err
 	}
 	ln.SetUnlinkOnClose(false)
-	go cmd.Wait()
+	go func() { _ = cmd.Wait() }()
 	return net.Dial("unix", path)
 }
 
@@ -96,11 +96,11 @@ func loadCustomAgents() {
 func Serve(limit int) error {
 	f := os.NewFile(3, "listener")
 	ln, err := net.FileListener(f)
-	f.Close()
+	_ = f.Close()
 	if err != nil {
 		return err
 	}
-	defer ln.Close()
+	defer func() { _ = ln.Close() }()
 	listener, ok := ln.(*net.UnixListener)
 	if !ok {
 		return errors.New("expected Unix listener")
@@ -125,12 +125,15 @@ func (s *hub) serve(ln *net.UnixListener) error {
 	for {
 		s.mu.Lock()
 		idle := s.idle()
+		var deadline time.Time
 		if idle {
-			ln.SetDeadline(time.Now().Add(5 * time.Second))
-		} else {
-			ln.SetDeadline(time.Time{})
+			deadline = time.Now().Add(5 * time.Second)
 		}
+		err := ln.SetDeadline(deadline)
 		s.mu.Unlock()
+		if err != nil {
+			return err
+		}
 		c, err := ln.Accept()
 		if err != nil {
 			if e, ok := err.(net.Error); ok && e.Timeout() {
@@ -164,10 +167,10 @@ func (s *hub) serve(ln *net.UnixListener) error {
 }
 
 func (s *hub) attach(c net.Conn, v *client) {
-	defer c.Close()
+	defer func() { _ = c.Close() }()
 	done := make(chan struct{})
 	go func() {
-		defer c.Close()
+		defer func() { _ = c.Close() }()
 		enc := json.NewEncoder(c)
 		for {
 			select {
@@ -178,7 +181,9 @@ func (s *hub) attach(c net.Conn, v *client) {
 			s.mu.Lock()
 			frame := s.snapshot(v)
 			s.mu.Unlock()
-			c.SetWriteDeadline(time.Now().Add(5 * time.Second))
+			if err := c.SetWriteDeadline(time.Now().Add(5 * time.Second)); err != nil {
+				return
+			}
 			if enc.Encode(frame) != nil {
 				return
 			}

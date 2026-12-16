@@ -62,7 +62,10 @@ func (p *process) receiveACP(b []byte) {
 			a.resuming, a.loading, a.sessionCall = false, false, 0
 			a.thread, a.resume = "", ""
 			p.setAgentSession("")
-			p.call("session/new", object{"cwd": p.CWD, "mcpServers": []object{}})
+			if err := p.call("session/new", object{"cwd": p.CWD, "mcpServers": []object{}}); err != nil {
+				p.transportFailure(err)
+				return
+			}
 			a.sessionCall = a.seq
 			return
 		}
@@ -89,9 +92,15 @@ func (p *process) receiveACP(b []byte) {
 			if a.resuming && a.resume != "" {
 				a.loading = true
 				a.thread = a.resume
-				p.call("session/load", object{"sessionId": a.resume, "cwd": p.CWD, "mcpServers": []object{}})
+				if err := p.call("session/load", object{"sessionId": a.resume, "cwd": p.CWD, "mcpServers": []object{}}); err != nil {
+					p.transportFailure(err)
+					return
+				}
 			} else {
-				p.call("session/new", object{"cwd": p.CWD, "mcpServers": []object{}})
+				if err := p.call("session/new", object{"cwd": p.CWD, "mcpServers": []object{}}); err != nil {
+					p.transportFailure(err)
+					return
+				}
 			}
 			a.sessionCall = a.seq
 		default:
@@ -125,7 +134,10 @@ func (p *process) receiveACP(b []byte) {
 				}
 				p.Models = models
 				if p.Model != "" {
-					p.call("session/set_config_option", object{"sessionId": a.thread, "configId": "model", "value": p.Model})
+					if err := p.call("session/set_config_option", object{"sessionId": a.thread, "configId": "model", "value": p.Model}); err != nil {
+						p.transportFailure(err)
+						return
+					}
 				} else {
 					p.Initializing = false
 				}
@@ -181,7 +193,10 @@ func (p *process) receiveACP(b []byte) {
 		// Only one-shot choices may be selected. Never turn a one-time decision
 		// into a persistent policy, even if the agent offers only persistent options.
 		if p.room != nil && (p.profile.Permission == "deny" || p.room.stopReason != "") {
-			p.acpReply(m.ID, "")
+			if err := p.acpReply(m.ID, ""); err != nil {
+				p.transportFailure(err)
+				return
+			}
 			p.room.note(p.Title + " · permission denied")
 			return
 		}
@@ -195,18 +210,27 @@ func (p *process) receiveACP(b []byte) {
 			}
 		}
 		if m.Params.SessionID != a.thread || len(m.Params.ToolCall) == 0 || len(m.Params.ToolCall) > 8192 || len(a.approvals) >= 16 || q.allow == "" {
-			p.acpReply(m.ID, "")
+			if err := p.acpReply(m.ID, ""); err != nil {
+				p.transportFailure(err)
+				return
+			}
 			p.add("Error", "Cannot review this request safely. Cancelled.", false)
 			return
 		}
 		var detail bytes.Buffer
-		json.Indent(&detail, m.Params.ToolCall, "", "  ")
+		if err := json.Indent(&detail, m.Params.ToolCall, "", "  "); err != nil {
+			p.transportFailure(err)
+			return
+		}
 		q.text = detail.String()
 		a.approvals = append(a.approvals, q)
 		p.nextApproval()
 	default:
 		if m.ID != nil {
-			p.writeRPC(object{"id": m.ID, "error": object{"code": -32601, "message": "unsupported client request"}})
+			if err := p.writeRPC(object{"id": m.ID, "error": object{"code": -32601, "message": "unsupported client request"}}); err != nil {
+				p.transportFailure(err)
+				return
+			}
 		}
 	}
 }

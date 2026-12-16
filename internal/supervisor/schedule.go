@@ -240,13 +240,18 @@ func (r *room) arm(p *process, d time.Duration, kill bool) {
 		if kill {
 			h.terminate(p)
 		} else {
-			r.cancel("timeout")
+			_ = r.cancel("timeout")
 		}
 		h.notify()
 	})
 	p.timer = timer
 }
-func (r *room) fail(why string) error { r.note(why); r.cancel("failed"); return errors.New(why) }
+func (r *room) fail(why string) error {
+	r.history = appendMessage(r.history, session.Message{Role: "Error", Text: why, Cycle: r.cycle}, false)
+	r.hub.saveRoomHistory(r)
+	_ = r.cancel("failed")
+	return errors.New(why)
+}
 func (r *room) cancel(reason string) error {
 	if !r.busy() && r.mode == "" {
 		return errors.New("room idle")
@@ -291,7 +296,7 @@ func (r *room) finish(phase string) {
 	default:
 		kind = "cancelled"
 	}
-	r.record(kind, nil, "host", "room")
+	_ = r.record(kind, nil, "host", "room")
 	r.requestID = ""
 	r.queue = nil
 	r.Phase = phase
@@ -324,17 +329,17 @@ func (r *room) advance(p *process) {
 		return
 	}
 	if p.Phase != "completed" || p.PID == 0 {
-		r.cancel("failed")
+		_ = r.cancel("failed")
 		return
 	}
 	r.signal(p)
-	r.record("complete", p, "@"+p.Title, "room")
+	_ = r.record("complete", p, "@"+p.Title, "room")
 	if (r.Policy.Tokens > 0 || r.Policy.Cents > 0) && p.usage == 0 {
-		r.cancel("usage unavailable")
+		_ = r.cancel("usage unavailable")
 		return
 	}
 	if r.Policy.Tokens > 0 && r.Spent >= int64(r.Policy.Tokens) || r.Policy.Cents > 0 && r.Cost >= int64(r.Policy.Cents)*10000 {
-		r.cancel("budget reached")
+		_ = r.cancel("budget reached")
 		return
 	}
 	if r.mode == "consensus" {
@@ -365,5 +370,5 @@ func (r *room) advance(p *process) {
 		}
 		r.hub.saveRoomHistory(r)
 	}
-	r.dispatch()
+	_ = r.dispatch()
 }
